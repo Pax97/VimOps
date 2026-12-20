@@ -318,14 +318,23 @@ end
 
 local duration_ms = (spec.duration_sec or 0) * 1000
 
+local start_ex = 1
+if not is_rush and spec.start_exercise then
+  local req = tonumber(spec.start_exercise) or 1
+  if req >= 1 and req <= #exercises then
+    start_ex = math.floor(req)
+  end
+end
+
 -- State
 local state = {
   deck = build_deck(nil),
   deck_pos = 1,
+  start_exercise = start_ex,
   ex_idx = 1,
   ex_keys = 0,
   total_keys = 0,
-  exercises_completed = 0,
+  exercises_completed = is_rush and 0 or (start_ex - 1),
   -- Rush scoring state
   score = 0,
   tasks_cleared = 0,
@@ -365,7 +374,18 @@ local state = {
   last_val_text = nil,
   last_val_tier = nil,
 }
-state.ex_idx = state.deck[1]
+state.ex_idx = is_rush and state.deck[1] or start_ex
+
+local function effective_total_par()
+  if is_rush or state.start_exercise <= 1 then
+    return spec.par_keys or 0
+  end
+  local sum = 0
+  for i = state.start_exercise, #exercises do
+    sum = sum + (exercises[i].par_keys or 0)
+  end
+  return sum
+end
 
 local function current_ex()
   return exercises[state.ex_idx]
@@ -856,15 +876,20 @@ end
 local function save_result(aborted)
   if not result_path or result_path == "" then return end
   if state.saved_result and not state.completed then return end
+  if not state.completed then
+    state.elapsed_ms = active_elapsed_ms()
+  end
+  local total_par = effective_total_par()
   local medal = ""
   if state.completed or (is_rush and state.tasks_cleared > 0) then
-    medal = compute_medal(state.total_keys, spec.par_keys)
+    medal = compute_medal(state.total_keys, total_par)
   end
   local payload = {
     id = spec.id or "",
     mode = spec.mode or "tutor",
     completed = state.completed,
     aborted = aborted and not state.completed,
+    start_exercise = state.start_exercise,
     exercises_completed = is_rush and state.tasks_cleared or state.exercises_completed,
     exercises_total = #exercises,
     score = state.score,
@@ -873,7 +898,7 @@ local function save_result(aborted)
     max_combo = state.max_combo,
     skips = state.skips,
     keystrokes = state.total_keys,
-    par_keys = spec.par_keys or 0,
+    par_keys = total_par,
     elapsed_ms = math.floor(state.elapsed_ms),
     medal = medal,
     arrow_warnings = state.arrow_warnings,
@@ -881,9 +906,15 @@ local function save_result(aborted)
   }
   write_file(result_path, vim.json.encode(payload))
   state.saved_result = true
-  debug_log(string.format("saved result mode=%s completed=%s score=%d cleared=%d max_combo=%d keys=%d medal=%s",
-    tostring(payload.mode), tostring(payload.completed), payload.score, payload.tasks_cleared,
-    payload.max_combo, payload.keystrokes, tostring(payload.medal)))
+  if is_rush then
+    debug_log(string.format("saved result mode=%s completed=%s score=%d cleared=%d max_combo=%d keys=%d medal=%s",
+      tostring(payload.mode), tostring(payload.completed), payload.score, payload.tasks_cleared,
+      payload.max_combo, payload.keystrokes, tostring(payload.medal)))
+  else
+    debug_log(string.format("saved result mode=%s completed=%s exercises=%d/%d start=%d keys=%d par=%d medal=%s",
+      tostring(payload.mode), tostring(payload.completed), payload.exercises_completed, payload.exercises_total,
+      payload.start_exercise, payload.keystrokes, payload.par_keys, tostring(payload.medal)))
+  end
 end
 
 local function render_targets()
@@ -1028,7 +1059,7 @@ local function render_hud()
 
     local key_stat = string.format("%s: %d / %s: %d", L.keys, state.ex_keys, L.par, ex.par_keys or 0)
     if #exercises > 1 then
-      key_stat = key_stat .. string.format(" (%s: %d/%d)", L.total, state.total_keys, spec.par_keys or 0)
+      key_stat = key_stat .. string.format(" (%s: %d/%d)", L.total, state.total_keys, effective_total_par())
     end
 
     local stat_parts = { key_stat }
@@ -1357,7 +1388,8 @@ end
 local function open_final_modal()
   close_preview()
   pcall(vim.cmd, "redraw")
-  local medal = compute_medal(state.total_keys, spec.par_keys)
+  local total_par = effective_total_par()
+  local medal = compute_medal(state.total_keys, total_par)
   local medal_txt = L.bronze
   if medal == "gold" then medal_txt = L.gold
   elseif medal == "silver" then medal_txt = L.silver
@@ -1382,7 +1414,7 @@ local function open_final_modal()
       "",
       "  " .. medal_txt,
       "",
-      string.format("  %s: %d   (%s: %d)", L.keys, state.total_keys, L.par, spec.par_keys or 0),
+      string.format("  %s: %d   (%s: %d)", L.keys, state.total_keys, L.par, total_par),
       string.format("  %s: %s", L.time, format_time(state.elapsed_ms)),
       "",
       "  " .. L.passed_hint,
@@ -1929,6 +1961,7 @@ restart_all_exercises = function()
   close_preview()
   state.deck = build_deck(nil)
   state.deck_pos = 1
+  state.start_exercise = 1
   state.ex_idx = state.deck[1]
   state.ex_keys = 0
   state.total_keys = 0

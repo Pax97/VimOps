@@ -75,6 +75,7 @@ type SessionSpec struct {
 	HelpRef          string                  `json:"help_ref"`
 	VimTutorRef      string                  `json:"vimtutor_ref,omitempty"`
 	ParKeys          int                     `json:"par_keys"`
+	StartExercise    int                     `json:"start_exercise,omitempty"`
 	DurationSec      int                     `json:"duration_sec"`
 	RushShuffle      bool                    `json:"rush_shuffle"`
 	StopOnComplete   bool                    `json:"stop_on_complete"`
@@ -92,6 +93,7 @@ type SessionResult struct {
 	Mode               string   `json:"mode"`
 	Completed          bool     `json:"completed"`
 	Aborted            bool     `json:"aborted"`
+	StartExercise      int      `json:"start_exercise,omitempty"`
 	ExercisesCompleted int      `json:"exercises_completed"`
 	ExercisesTotal     int      `json:"exercises_total"`
 	Score              int      `json:"score"`

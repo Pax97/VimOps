@@ -11,8 +11,11 @@ import (
 	"vimops/internal/model"
 )
 
-// MaxGameHistory bounds the number of recent Rush/Exam runs retained in progress.json.
+// MaxGameHistory bounds the number of recent Rush/Exam runs retained in progress.vops.
 const MaxGameHistory = 200
+
+// MaxLessonHistory bounds the number of recent Tutor learning runs retained in progress.vops.
+const MaxLessonHistory = 200
 
 // Store manages reading and saving UserProgress locally.
 type Store struct {
@@ -68,6 +71,9 @@ func (s *Store) Load(defaultLang model.Lang) (*model.UserProgress, error) {
 	if p.Games == nil {
 		p.Games = make(map[string]model.GameRecord)
 	}
+	if p.LessonHistory == nil {
+		p.LessonHistory = []model.LessonRunRecord{}
+	}
 	if p.GameHistory == nil {
 		p.GameHistory = []model.GameRunRecord{}
 	}
@@ -94,16 +100,32 @@ func (s *Store) Save(p *model.UserProgress) error {
 	return os.Rename(tmp, s.path)
 }
 
-// RecordLessonResult updates progress and XP for a completed/attempted Tutor lesson.
+// RecordLessonResult updates progress, partial completion, XP, and history for a Tutor lesson.
 func RecordLessonResult(p *model.UserProgress, res model.SessionResult) int {
+	return RecordLessonSession(p, res, "", "")
+}
+
+// RecordLessonSession records a completed or partially-progressed Tutor session into progress.vops.
+func RecordLessonSession(p *model.UserProgress, res model.SessionResult, lessonTitle, category string) int {
+	now := time.Now()
 	rec := p.Lessons[res.ID]
 	rec.Attempts++
-	rec.LastPlayed = time.Now()
+	rec.LastPlayed = now
 	xpGained := 0
+
+	if res.ExercisesTotal > 0 {
+		rec.ExercisesTotal = res.ExercisesTotal
+	}
+	prevCleared := rec.ExercisesCompleted
 
 	if res.Completed {
 		firstClear := !rec.Completed
 		rec.Completed = true
+		if rec.ExercisesTotal > 0 {
+			rec.ExercisesCompleted = rec.ExercisesTotal
+		} else if res.ExercisesCompleted > rec.ExercisesCompleted {
+			rec.ExercisesCompleted = res.ExercisesCompleted
+		}
 		if rec.BestKeys == 0 || res.Keystrokes < rec.BestKeys {
 			rec.BestKeys = res.Keystrokes
 		}
@@ -122,6 +144,50 @@ func RecordLessonResult(p *model.UserProgress, res model.SessionResult) int {
 			xpGained += 30
 		}
 		p.TotalXP += xpGained
+	} else if !rec.Completed && res.ExercisesCompleted > rec.ExercisesCompleted {
+		rec.ExercisesCompleted = res.ExercisesCompleted
+		if rec.ExercisesTotal > 0 && rec.ExercisesCompleted > rec.ExercisesTotal {
+			rec.ExercisesCompleted = rec.ExercisesTotal
+		}
+		newlyCleared := rec.ExercisesCompleted - prevCleared
+		if newlyCleared > 0 {
+			xpGained = newlyCleared * 15
+			p.TotalXP += xpGained
+		}
+	}
+
+	startEx := res.StartExercise
+	if startEx < 1 {
+		startEx = 1
+	}
+	madeProgress := res.Completed || (res.ExercisesCompleted > 0 && res.ExercisesCompleted >= startEx)
+	if madeProgress {
+		title := lessonTitle
+		if title == "" {
+			title = res.ID
+		}
+		exDone := res.ExercisesCompleted
+		exTotal := res.ExercisesTotal
+		if res.Completed && exTotal > 0 && exDone < exTotal {
+			exDone = exTotal
+		}
+		entry := model.LessonRunRecord{
+			PlayedAt:           now,
+			LessonID:           res.ID,
+			LessonTitle:        title,
+			Category:           category,
+			Completed:          res.Completed,
+			ExercisesCompleted: exDone,
+			ExercisesTotal:     exTotal,
+			Keystrokes:         res.Keystrokes,
+			ParKeys:            res.ParKeys,
+			ElapsedMs:          res.ElapsedMs,
+			Medal:              res.Medal,
+		}
+		p.LessonHistory = append([]model.LessonRunRecord{entry}, p.LessonHistory...)
+		if len(p.LessonHistory) > MaxLessonHistory {
+			p.LessonHistory = p.LessonHistory[:MaxLessonHistory]
+		}
 	}
 
 	p.Lessons[res.ID] = rec

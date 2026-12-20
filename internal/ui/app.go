@@ -57,6 +57,7 @@ type App struct {
 	theoryScroll  int
 	statsScroll   int
 	statsTab      int
+	historyScope  string // "", "tutor", "game"
 	historyFilter model.DifficultyFilter
 	tutorCategory string
 	gameCategory  string
@@ -199,7 +200,11 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				a.lastErr = ""
 			}
 			if a.activeLesson != nil {
-				a.lastXP = storage.RecordLessonResult(a.progress, res)
+				cat := ""
+				if tier := a.findTierForLesson(a.activeLesson.TierID); tier != nil {
+					cat = tier.EffectiveCategory()
+				}
+				a.lastXP = storage.RecordLessonSession(a.progress, res, a.activeLesson.Title.Get(a.progress.Lang), cat)
 			} else if a.activePack != nil {
 				a.lastXP = storage.RecordGameResult(a.progress, res, a.activePack.Title.Get(a.progress.Lang), a.rushOpts)
 			}
@@ -370,6 +375,11 @@ func (a *App) handleTutorTheoryKey(k string) (tea.Model, tea.Cmd) {
 			a.returnScreen = screenTutorTheory
 			return a.launchLesson(*a.activeLesson)
 		}
+	case "r":
+		if a.activeLesson != nil {
+			a.returnScreen = screenTutorTheory
+			return a.launchLessonAt(*a.activeLesson, 1)
+		}
 	}
 	return a, nil
 }
@@ -537,6 +547,17 @@ func cycleDurationPreset(cur, packDefault, delta int) int {
 	return presets[idx]
 }
 
+func cycleHistoryScope(cur string) string {
+	switch cur {
+	case "":
+		return "tutor"
+	case "tutor":
+		return "game"
+	default:
+		return ""
+	}
+}
+
 func cycleHistoryFilter(cur model.DifficultyFilter) model.DifficultyFilter {
 	order := []model.DifficultyFilter{
 		"",
@@ -619,6 +640,11 @@ func (a *App) handleStatsKey(k string) (tea.Model, tea.Cmd) {
 	case "3":
 		a.statsTab = 2
 		a.statsScroll = 0
+	case "m":
+		if a.statsTab == 2 {
+			a.historyScope = cycleHistoryScope(a.historyScope)
+			a.statsScroll = 0
+		}
 	case "f":
 		if a.statsTab == 2 {
 			a.historyFilter = cycleHistoryFilter(a.historyFilter)
@@ -636,8 +662,20 @@ func (a *App) handleStatsKey(k string) (tea.Model, tea.Cmd) {
 	return a, nil
 }
 
+func (a *App) lessonResumeExercise(l model.Lesson) int {
+	rec, ok := a.progress.Lessons[l.ID]
+	if !ok || rec.Completed || rec.ExercisesCompleted <= 0 || rec.ExercisesCompleted >= len(l.Exercises) {
+		return 1
+	}
+	return rec.ExercisesCompleted + 1
+}
+
 func (a *App) launchLesson(lesson model.Lesson) (tea.Model, tea.Cmd) {
-	spec := engine.LessonToSpec(lesson, a.progress.Lang, a.cfg)
+	return a.launchLessonAt(lesson, a.lessonResumeExercise(lesson))
+}
+
+func (a *App) launchLessonAt(lesson model.Lesson, startExercise int) (tea.Model, tea.Cmd) {
+	spec := engine.LessonToSpecAt(lesson, a.progress.Lang, a.cfg, startExercise)
 	return a.launchSpec(spec)
 }
 

@@ -34,8 +34,10 @@ type Strings struct {
 	ObjectiveLabel     string
 	ReferenceLabel     string
 	ParLabel           string
-	BestLabel          string
-	StartPractice      string
+	BestLabel            string
+	InProgressFmt        string
+	StartPractice        string
+	StartResumeFmt       string
 	GameHeader        string
 	GameRushSection   string
 	GameAuthorHint    string
@@ -68,16 +70,19 @@ type Strings struct {
 	SetupEmptyWarn     string
 	SetupResetHint     string
 	SetupStartPrompt   string
-	ResultPassed       string
-	ResultAborted      string
-	ResultKeys         string
-	ResultTime         string
-	ResultMedal        string
-	ResultXPGained     string
-	ResultArrowWarn    string
-	ActionNext         string
-	ActionRetry        string
-	ActionBack         string
+	ResultPassed         string
+	ResultPausedFmt      string
+	ResultAborted        string
+	ResultExercisesLabel string
+	ResultKeys           string
+	ResultTime           string
+	ResultMedal          string
+	ResultXPGained       string
+	ResultArrowWarn      string
+	ActionNext           string
+	ActionRetry          string
+	ActionResumeFmt      string
+	ActionBack           string
 	StatsHeader        string
 	StatsTabOverview   string
 	StatsTabAnalytics  string
@@ -86,10 +91,16 @@ type Strings struct {
 	StatsGameRecords   string
 	StatsByDifficulty  string
 	StatsByDuration    string
-	StatsHistoryTitle  string
-	StatsHistoryFilter string
-	StatsFilterAll     string
-	StatsNoHistory     string
+	StatsHistoryTitle   string
+	StatsTutorHistTitle string
+	StatsHistorySource  string
+	StatsSourceAll      string
+	StatsSourceTutor    string
+	StatsSourceGame     string
+	StatsHistoryFilter  string
+	StatsFilterAll      string
+	StatsNoHistory      string
+	StatsNoTutorHistory string
 	StatsNotPlayed     string
 	ErrorTitle         string
 	CategoryLabel      string
@@ -122,15 +133,17 @@ func getStrings(lang model.Lang) Strings {
 			FooterRushSetup:    "↑/↓: Chọn mục  •  ←/→ hoặc h/l: Đổi giá trị  •  Enter: Bắt đầu  •  r: Mặc định  •  Esc/b: Quay lại",
 			FooterResult:       "n: Gói/Bài kế tiếp  •  r: Chơi lại  •  Enter/b: Quay lại",
 			FooterStats:        "Tab hoặc 1/2/3 hoặc ←/→: Đổi tab  •  j/k: Cuộn  •  L: VI/EN  •  Esc/b: Về Menu",
-			FooterStatsHistory: "Tab hoặc 1/2/3: Đổi tab  •  f: Lọc cấp độ  •  j/k: Cuộn  •  L: VI/EN  •  Esc/b: Về Menu",
+			FooterStatsHistory: "Tab hoặc 1/2/3: Đổi tab  •  m: Nguồn  •  f: Lọc Rush  •  j/k: Cuộn  •  L: VI/EN  •  Esc/b: Menu",
 			TutorHeader:        "TUTOR — GIÁO TRÌNH TỪ CƠ BẢN ĐẾN MASTER",
 			TheoryHeader:       "LÝ THUYẾT & HƯỚNG DẪN",
 			KeysCheatsheet:     "Phím tắt trọng tâm",
 			ObjectiveLabel:     "Mục tiêu thực hành",
 			ReferenceLabel:     "Tài liệu gốc",
 			ParLabel:           "Phím chuẩn (Par)",
-			BestLabel:          "Kỷ lục cá nhân",
-			StartPractice:      "▶ Nhấn [Enter] để mở Neovim và bắt đầu thực hành!",
+			BestLabel:            "Kỷ lục cá nhân",
+			InProgressFmt:        "Đang học (%d/%d bài tập)",
+			StartPractice:        "▶ Nhấn [Enter] để mở Neovim và bắt đầu thực hành!",
+			StartResumeFmt:       "▶ [Enter] Tiếp tục từ bài %d/%d  •  [r] Làm lại từ đầu",
 			GameHeader:        "RUSH & EXAMS — LUYỆN PHẢN XẠ & KIỂM TRA (CƠ BẢN → MASTER)",
 			GameRushSection:   "⚡ GÓI GAME RUSH & BÀI KIỂM TRA (games/*.json)",
 			GameAuthorHint:    "Thêm đề mới: thả file .json vào ./games/ (xem games/AUTHORING_GUIDE.md)",
@@ -163,28 +176,37 @@ func getStrings(lang model.Lang) Strings {
 			SetupEmptyWarn:     "Không có câu hỏi nào ở cấp độ này trong gói hiện tại — hãy chọn cấp độ khác!",
 			SetupResetHint:     "Cấu hình tạm thời cho phiên này — tự trở về mặc định của gói khi thoát Rush.",
 			SetupStartPrompt:   "▶ Nhấn [Enter] để bắt đầu trong Neovim!",
-			ResultPassed:       "HOÀN THÀNH XUẤT SẮC!",
-			ResultAborted:      "ĐÃ DỪNG PHIÊN LUYỆN TẬP",
-			ResultKeys:         "Số phím đã bấm",
-			ResultTime:         "Thời gian",
-			ResultMedal:        "Huy chương",
-			ResultXPGained:     "Điểm kinh nghiệm",
-			ResultArrowWarn:    "Lưu ý: Bạn đã bấm phím mũi tên %d lần — hãy tập dùng h/j/k/l để tăng tốc!",
-			ActionNext:         "[n] Bài tiếp theo",
-			ActionRetry:        "[r] Thử lại để lấy Huy chương Vàng",
-			ActionBack:         "[b] Quay lại",
-			StatsHeader:        "THỐNG KÊ HỌC TẬP, PHÂN TÍCH & LỊCH SỬ",
-			StatsTabOverview:   "1. Tổng quan",
-			StatsTabAnalytics:  "2. Phân tích Rush",
-			StatsTabHistory:    "3. Lịch sử chơi",
-			StatsTutorByTier:   "Tiến độ Giáo trình theo Chặng",
-			StatsGameRecords:   "Kỷ lục Game Rush & Exam",
-			StatsByDifficulty:  "Thống kê theo Cấp độ (Difficulty)",
-			StatsByDuration:    "Thống kê theo Thời lượng (Duration)",
-			StatsHistoryTitle:  "Lịch sử các phiên Rush / Exam gần đây",
-			StatsHistoryFilter: "Bộ lọc cấp độ (phím f)",
-			StatsFilterAll:     "Tất cả",
-			StatsNoHistory:     "Chưa có lịch sử chơi Rush/Exam nào. Hãy thử 1 phiên ở mục 2!",
+			ResultPassed:         "HOÀN THÀNH XUẤT SẮC!",
+			ResultPausedFmt:      "TẠM DỪNG PHIÊN HỌC (%d/%d bài tập)",
+			ResultAborted:        "ĐÃ DỪNG PHIÊN LUYỆN TẬP",
+			ResultExercisesLabel: "Tiến độ bài tập",
+			ResultKeys:           "Số phím đã bấm",
+			ResultTime:           "Thời gian",
+			ResultMedal:          "Huy chương",
+			ResultXPGained:       "Điểm kinh nghiệm",
+			ResultArrowWarn:      "Lưu ý: Bạn đã bấm phím mũi tên %d lần — hãy tập dùng h/j/k/l để tăng tốc!",
+			ActionNext:           "[n] Bài tiếp theo",
+			ActionRetry:          "[r] Thử lại để lấy Huy chương Vàng",
+			ActionResumeFmt:      "[r] Tiếp tục từ bài %d/%d",
+			ActionBack:           "[b] Quay lại",
+			StatsHeader:          "THỐNG KÊ HỌC TẬP, PHÂN TÍCH & LỊCH SỬ",
+			StatsTabOverview:     "1. Tổng quan",
+			StatsTabAnalytics:    "2. Phân tích Rush",
+			StatsTabHistory:      "3. Lịch sử",
+			StatsTutorByTier:     "Tiến độ Giáo trình theo Chặng",
+			StatsGameRecords:     "Kỷ lục Game Rush & Exam",
+			StatsByDifficulty:    "Thống kê theo Cấp độ (Difficulty)",
+			StatsByDuration:      "Thống kê theo Thời lượng (Duration)",
+			StatsHistoryTitle:    "Lịch sử các phiên Rush / Exam gần đây",
+			StatsTutorHistTitle:  "Lịch sử học Tutor gần đây",
+			StatsHistorySource:   "Nguồn (m)",
+			StatsSourceAll:       "Tất cả",
+			StatsSourceTutor:     "Tutor",
+			StatsSourceGame:      "Rush & Exam",
+			StatsHistoryFilter:   "Cấp độ Rush (f)",
+			StatsFilterAll:       "Tất cả",
+			StatsNoHistory:       "Chưa có lịch sử chơi Rush/Exam nào. Hãy thử 1 phiên ở mục 2!",
+			StatsNoTutorHistory:  "Chưa có lịch sử học Tutor nào. Hoàn thành ít nhất 1 bài tập ở mục 1!",
 			StatsNotPlayed:     "Chưa chơi",
 			ErrorTitle:         "Không thể khởi chạy Neovim",
 			CategoryLabel:      "Nhóm (Tab)",
@@ -216,15 +238,17 @@ func getStrings(lang model.Lang) Strings {
 		FooterRushSetup:    "↑/↓: Select option  •  ←/→ or h/l: Change value  •  Enter: Start  •  r: Reset  •  Esc/b: Back",
 		FooterResult:       "n: Next  •  r: Retry  •  Enter/b: Back",
 		FooterStats:        "Tab or 1/2/3 or ←/→: Switch tab  •  j/k: Scroll  •  L: VI/EN  •  Esc/b: Home",
-		FooterStatsHistory: "Tab or 1/2/3: Switch tab  •  f: Filter level  •  j/k: Scroll  •  L: VI/EN  •  Esc/b: Home",
+		FooterStatsHistory: "Tab or 1/2/3: Switch tab  •  m: Source  •  f: Filter Rush  •  j/k: Scroll  •  L: VI/EN  •  Esc/b: Home",
 		TutorHeader:        "TUTOR — CURRICULUM FROM BASIC TO MASTER",
 		TheoryHeader:       "THEORY & REFERENCE",
 		KeysCheatsheet:     "Keybinding Cheatsheet",
 		ObjectiveLabel:     "Practice Objective",
 		ReferenceLabel:     "Official Reference",
 		ParLabel:           "Par Keystrokes",
-		BestLabel:          "Personal Best",
-		StartPractice:      "▶ Press [Enter] to launch real Neovim and practice!",
+		BestLabel:            "Personal Best",
+		InProgressFmt:        "In progress (%d/%d exercises)",
+		StartPractice:        "▶ Press [Enter] to launch real Neovim and practice!",
+		StartResumeFmt:       "▶ [Enter] Resume at Exercise %d/%d  •  [r] Restart from beginning",
 		GameHeader:        "RUSH & EXAMS — REFLEX DRILLS & LEVEL ASSESSMENTS",
 		GameRushSection:   "⚡ RUSH PACKS & SKILL EXAMS (games/*.json)",
 		GameAuthorHint:    "Add custom packs: drop a .json file in ./games/ (see games/AUTHORING_GUIDE.md)",
@@ -257,28 +281,37 @@ func getStrings(lang model.Lang) Strings {
 		SetupEmptyWarn:     "No tasks match this difficulty in this pack — pick another difficulty!",
 		SetupResetHint:     "Temporary session settings — automatically reset to pack defaults on exit.",
 		SetupStartPrompt:   "▶ Press [Enter] to launch in Neovim!",
-		ResultPassed:       "CHALLENGE PASSED!",
-		ResultAborted:      "SESSION EXITED EARLY",
-		ResultKeys:         "Keystrokes",
-		ResultTime:         "Elapsed Time",
-		ResultMedal:        "Medal",
-		ResultXPGained:     "XP Earned",
-		ResultArrowWarn:    "Coaching tip: You pressed arrow keys %d time(s) — practice h/j/k/l for speed!",
-		ActionNext:         "[n] Next Lesson",
-		ActionRetry:        "[r] Retry for Gold Medal",
-		ActionBack:         "[b] Back",
-		StatsHeader:        "LEARNING STATS, ANALYTICS & HISTORY",
-		StatsTabOverview:   "1. Overview",
-		StatsTabAnalytics:  "2. Rush Analytics",
-		StatsTabHistory:    "3. Match History",
-		StatsTutorByTier:   "Curriculum Progress by Tier",
-		StatsGameRecords:   "Rush & Exam High Scores",
-		StatsByDifficulty:  "Analytics by Difficulty",
-		StatsByDuration:    "Analytics by Duration",
-		StatsHistoryTitle:  "Recent Rush / Exam Match History",
-		StatsHistoryFilter: "Difficulty filter (f)",
-		StatsFilterAll:     "All",
-		StatsNoHistory:     "No Rush/Exam match history yet. Play a session in Rush & Exams!",
+		ResultPassed:         "CHALLENGE PASSED!",
+		ResultPausedFmt:      "SESSION PAUSED (%d/%d exercises)",
+		ResultAborted:        "SESSION EXITED EARLY",
+		ResultExercisesLabel: "Exercises done",
+		ResultKeys:           "Keystrokes",
+		ResultTime:           "Elapsed Time",
+		ResultMedal:          "Medal",
+		ResultXPGained:       "XP Earned",
+		ResultArrowWarn:      "Coaching tip: You pressed arrow keys %d time(s) — practice h/j/k/l for speed!",
+		ActionNext:           "[n] Next Lesson",
+		ActionRetry:          "[r] Retry for Gold Medal",
+		ActionResumeFmt:      "[r] Resume at Exercise %d/%d",
+		ActionBack:           "[b] Back",
+		StatsHeader:          "LEARNING STATS, ANALYTICS & HISTORY",
+		StatsTabOverview:     "1. Overview",
+		StatsTabAnalytics:    "2. Rush Analytics",
+		StatsTabHistory:      "3. History",
+		StatsTutorByTier:     "Curriculum Progress by Tier",
+		StatsGameRecords:     "Rush & Exam High Scores",
+		StatsByDifficulty:    "Analytics by Difficulty",
+		StatsByDuration:      "Analytics by Duration",
+		StatsHistoryTitle:    "Recent Rush / Exam Match History",
+		StatsTutorHistTitle:  "Recent Tutor Learning History",
+		StatsHistorySource:   "Source (m)",
+		StatsSourceAll:       "All",
+		StatsSourceTutor:     "Tutor",
+		StatsSourceGame:      "Rush & Exam",
+		StatsHistoryFilter:   "Rush filter (f)",
+		StatsFilterAll:       "All",
+		StatsNoHistory:       "No Rush/Exam match history yet. Play a session in Rush & Exams!",
+		StatsNoTutorHistory:  "No Tutor learning history yet. Clear at least 1 exercise in Tutor!",
 		StatsNotPlayed:     "Not played yet",
 		ErrorTitle:         "Unable to launch Neovim",
 		CategoryLabel:      "Track (Tab)",

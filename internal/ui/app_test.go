@@ -389,6 +389,89 @@ func TestResultScreenNvimDoneAndStatsInteractions(t *testing.T) {
 	}
 }
 
+func TestTutorPartialProgressResumeAndHistoryUI(t *testing.T) {
+	app, _ := makeSyntheticApp(t, model.LangVI)
+	// Give lesson l1 3 exercises so partial 1/3 -> resume at 2/3 is exercised cleanly
+	ex := app.tiers[0].Lessons[0].Exercises[0]
+	app.tiers[0].Lessons[0].Exercises = []model.Exercise{ex, ex, ex}
+	app.lessons[0] = app.tiers[0].Lessons[0]
+	l1 := app.lessons[0]
+
+	// 1. Unplayed lesson starts at Exercise 1
+	if got := app.lessonResumeExercise(l1); got != 1 {
+		t.Fatalf("unplayed lessonResumeExercise = %d, want 1", got)
+	}
+
+	// 2. Partial progress (1/3) renders [1/3] in TutorList, resume prompt in TutorTheory, and paused view in Result
+	app.progress.Lessons[l1.ID] = model.LessonProgress{
+		Completed:          false,
+		ExercisesCompleted: 1,
+		ExercisesTotal:     3,
+		Attempts:           1,
+	}
+	if got := app.lessonResumeExercise(l1); got != 2 {
+		t.Fatalf("partial 1/3 lessonResumeExercise = %d, want 2", got)
+	}
+
+	app.screen = screenTutorList
+	vList := app.View()
+	if !strings.Contains(vList, "[1/3]") {
+		t.Errorf("expected [1/3] badge in TutorList:\n%s", vList)
+	}
+
+	app.activeLesson = &l1
+	app.screen = screenTutorTheory
+	vTheory := app.View()
+	if !strings.Contains(vTheory, "1/3") || !strings.Contains(vTheory, "2/3") {
+		t.Errorf("expected partial progress & resume prompt in TutorTheory:\n%s", vTheory)
+	}
+	// Press 'r' on Theory to restart from Exercise 1 (attempts launchSpec)
+	sendKey(app, "r")
+
+	app.lastResult = model.SessionResult{
+		ID:                 l1.ID,
+		Completed:          false,
+		Aborted:            true,
+		StartExercise:      1,
+		ExercisesCompleted: 1,
+		ExercisesTotal:     3,
+		Keystrokes:         18,
+		ElapsedMs:          9500,
+	}
+	app.lastXP = 15
+	app.screen = screenResult
+	vPaused := app.View()
+	if !strings.Contains(vPaused, "1/3") || !strings.Contains(vPaused, "+15 XP") || !strings.Contains(vPaused, "2/3") {
+		t.Errorf("expected paused progress, XP, and resume prompt in Result view:\n%s", vPaused)
+	}
+
+	// 3. Stats Tab 3 with both Tutor LessonHistory & GameHistory + cycling 'm' scope in VI & EN
+	app.progress.LessonHistory = []model.LessonRunRecord{
+		{PlayedAt: time.Now(), LessonID: l1.ID, LessonTitle: "Bài 1", Category: "cka", Completed: true, ExercisesCompleted: 3, ExercisesTotal: 3, Keystrokes: 30, Medal: model.MedalGold},
+		{PlayedAt: time.Time{}, LessonID: l1.ID, LessonTitle: "Bài 1", Category: "", Completed: false, ExercisesCompleted: 1, ExercisesTotal: 3, Keystrokes: 18},
+		{PlayedAt: time.Now(), LessonID: "l2", LessonTitle: "Bài 2", Category: "vim", Completed: true, ExercisesCompleted: 0, ExercisesTotal: 0, Keystrokes: 10},
+		{PlayedAt: time.Now(), LessonID: "l2", LessonTitle: "Bài 2", Category: "vim", Completed: false, ExercisesCompleted: 0, ExercisesTotal: 0, Keystrokes: 5},
+	}
+	app.screen = screenStats
+	app.statsTab = 2
+	for _, lang := range []model.Lang{model.LangVI, model.LangEN} {
+		app.progress.Lang = lang
+		for i := 0; i < 4; i++ {
+			vHist := app.View()
+			if i == 0 && !strings.Contains(vHist, "CKA") {
+				t.Errorf("expected CKA Tutor history row in All scope (%s):\n%s", lang, vHist)
+			}
+			sendKey(app, "m")
+		}
+	}
+	// Empty Tutor history branch
+	app.progress.LessonHistory = []model.LessonRunRecord{}
+	app.historyScope = "tutor"
+	if vEmpty := app.View(); !strings.Contains(vEmpty, "Tutor") {
+		t.Errorf("expected empty Tutor history notice:\n%s", vEmpty)
+	}
+}
+
 func TestUIFormattingAndStyleHelpers(t *testing.T) {
 	app, _ := makeSyntheticApp(t, model.LangVI)
 	sVI := getStrings(model.LangVI)

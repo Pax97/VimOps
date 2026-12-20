@@ -221,3 +221,128 @@ func TestStoreDefaultsCorruptAndLessonRecording(t *testing.T) {
 		t.Errorf("expected Save error when parent path is a regular file")
 	}
 }
+
+func TestLessonPartialProgressResumeAndHistory(t *testing.T) {
+	tmp := t.TempDir()
+	store, err := NewStore(filepath.Join(tmp, "progress.vops"))
+	if err != nil {
+		t.Fatalf("NewStore: %v", err)
+	}
+
+	// Legacy progress file without lesson_history initializes empty slice safely
+	legacy := `{"lang":"vi","total_xp":0,"lessons":{},"games":{}}`
+	if err := os.WriteFile(store.Path(), []byte(legacy), 0o644); err != nil {
+		t.Fatalf("write legacy: %v", err)
+	}
+	prog, err := store.Load(model.LangVI)
+	if err != nil || prog.LessonHistory == nil || len(prog.LessonHistory) != 0 {
+		t.Fatalf("Load legacy lesson_history failed: %+v err=%v", prog, err)
+	}
+
+	// 1. Fresh run: pass Exercise 1/3 then :q -> saves 1/3, +15 XP, 1 history entry
+	xp1 := RecordLessonSession(prog, model.SessionResult{
+		ID:                 "cka-t1-01",
+		Completed:          false,
+		Aborted:            true,
+		StartExercise:      1,
+		ExercisesCompleted: 1,
+		ExercisesTotal:     3,
+		Keystrokes:         31,
+		ParKeys:            126,
+		ElapsedMs:          23000,
+	}, "1.1 Scheduling", "cka")
+	if xp1 != 15 || prog.TotalXP != 15 {
+		t.Errorf("partial 1/3 xp = %d (total %d), want 15", xp1, prog.TotalXP)
+	}
+	rec := prog.Lessons["cka-t1-01"]
+	if rec.Completed || rec.ExercisesCompleted != 1 || rec.ExercisesTotal != 3 || rec.Attempts != 1 {
+		t.Errorf("unexpected partial LessonProgress: %+v", rec)
+	}
+	if len(prog.LessonHistory) != 1 || prog.LessonHistory[0].Category != "cka" || prog.LessonHistory[0].ExercisesCompleted != 1 {
+		t.Errorf("unexpected LessonHistory after 1/3: %+v", prog.LessonHistory)
+	}
+
+	// 2. Resumed at Exercise 2/3 and immediately :q (0 new exercises cleared) -> 0 XP, no duplicate history entry
+	xpNoop := RecordLessonSession(prog, model.SessionResult{
+		ID:                 "cka-t1-01",
+		Completed:          false,
+		Aborted:            true,
+		StartExercise:      2,
+		ExercisesCompleted: 1,
+		ExercisesTotal:     3,
+		Keystrokes:         3,
+		ParKeys:            92,
+		ElapsedMs:          1500,
+	}, "1.1 Scheduling", "cka")
+	if xpNoop != 0 || len(prog.LessonHistory) != 1 {
+		t.Errorf("resumed no-op abort should add 0 XP and no history, got xp=%d hist=%d", xpNoop, len(prog.LessonHistory))
+	}
+
+	// 3. Resumed at Exercise 2/3, cleared Ex 2/3 then :q -> +15 XP, exercises_completed=2, 2 history entries
+	xp2 := RecordLessonSession(prog, model.SessionResult{
+		ID:                 "cka-t1-01",
+		Completed:          false,
+		Aborted:            true,
+		StartExercise:      2,
+		ExercisesCompleted: 2,
+		ExercisesTotal:     3,
+		Keystrokes:         40,
+		ParKeys:            92,
+		ElapsedMs:          19000,
+	}, "1.1 Scheduling", "cka")
+	if xp2 != 15 || prog.Lessons["cka-t1-01"].ExercisesCompleted != 2 || len(prog.LessonHistory) != 2 {
+		t.Errorf("resumed 2/3 failed: xp=%d rec=%+v hist=%d", xp2, prog.Lessons["cka-t1-01"], len(prog.LessonHistory))
+	}
+
+	// 4. Resumed at Exercise 3/3 and finished (Completed=true, Gold) -> +130 XP, Completed=true, 3/3, 3 history entries
+	xp3 := RecordLessonSession(prog, model.SessionResult{
+		ID:                 "cka-t1-01",
+		Completed:          true,
+		StartExercise:      3,
+		ExercisesCompleted: 2, // exercises_total=3 should normalize completed count to 3
+		ExercisesTotal:     3,
+		Keystrokes:         30,
+		ParKeys:            50,
+		ElapsedMs:          15000,
+		Medal:              model.MedalGold,
+	}, "", "cka")
+	if xp3 != 130 || !prog.Lessons["cka-t1-01"].Completed || prog.Lessons["cka-t1-01"].ExercisesCompleted != 3 {
+		t.Errorf("resumed completion failed: xp=%d rec=%+v", xp3, prog.Lessons["cka-t1-01"])
+	}
+	if len(prog.LessonHistory) != 3 || prog.LessonHistory[0].LessonTitle != "cka-t1-01" || prog.LessonHistory[0].ExercisesCompleted != 3 {
+		t.Errorf("unexpected newest LessonHistory entry: %+v", prog.LessonHistory[0])
+	}
+
+	// 5. Partial overflow clamp (> total) + disk Save/Load roundtrip
+	RecordLessonSession(prog, model.SessionResult{
+		ID:                 "clamp-lesson",
+		Completed:          false,
+		ExercisesCompleted: 5,
+		ExercisesTotal:     2,
+	}, "Clamp", "vim")
+	if prog.Lessons["clamp-lesson"].ExercisesCompleted != 2 {
+		t.Errorf("expected clamped exercises_completed=2, got %d", prog.Lessons["clamp-lesson"].ExercisesCompleted)
+	}
+
+	if err := store.Save(prog); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+	reloaded, err := store.Load(model.LangEN)
+	if err != nil {
+		t.Fatalf("Load reloaded: %v", err)
+	}
+	if len(reloaded.LessonHistory) != 4 || reloaded.Lessons["cka-t1-01"].ExercisesCompleted != 3 {
+		t.Errorf("roundtrip mismatch: hist=%d rec=%+v", len(reloaded.LessonHistory), reloaded.Lessons["cka-t1-01"])
+	}
+
+	// 6. Cap at MaxLessonHistory
+	capProg := model.NewUserProgress(model.LangEN)
+	for i := 0; i < MaxLessonHistory+15; i++ {
+		RecordLessonSession(capProg, model.SessionResult{
+			ID: "l-cap", Completed: true, ExercisesCompleted: 1, ExercisesTotal: 1, Keystrokes: i + 1,
+		}, "Cap Lesson", "vim")
+	}
+	if len(capProg.LessonHistory) != MaxLessonHistory || capProg.LessonHistory[0].Keystrokes != MaxLessonHistory+15 {
+		t.Errorf("LessonHistory cap failed: len=%d newestKeys=%d", len(capProg.LessonHistory), capProg.LessonHistory[0].Keystrokes)
+	}
+}

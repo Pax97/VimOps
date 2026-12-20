@@ -235,6 +235,12 @@ func (a *App) viewTutorList() string {
 			check := styleMuted.Render("[ ]")
 			if rec.Completed {
 				check = styleSuccess.Render("[✓]")
+			} else if rec.ExercisesCompleted > 0 && len(l.Exercises) > 0 {
+				doneEx := rec.ExercisesCompleted
+				if doneEx > len(l.Exercises) {
+					doneEx = len(l.Exercises)
+				}
+				check = styleGold.Render(fmt.Sprintf("[%d/%d]", doneEx, len(l.Exercises)))
 			}
 			medalStr := ""
 			if rec.BestMedal != model.MedalNone {
@@ -365,9 +371,16 @@ func (a *App) viewTutorTheory() string {
 	}
 
 	rec := a.progress.Lessons[l.ID]
+	resumeEx := a.lessonResumeExercise(l)
 	bestStr := s.StatsNotPlayed
 	if rec.Completed {
 		bestStr = fmt.Sprintf("%d keys • %s • %s", rec.BestKeys, formatDurationMs(rec.BestTimeMs), renderMedalBadge(rec.BestMedal))
+	} else if rec.ExercisesCompleted > 0 && len(l.Exercises) > 0 {
+		doneEx := rec.ExercisesCompleted
+		if doneEx > len(l.Exercises) {
+			doneEx = len(l.Exercises)
+		}
+		bestStr = styleGold.Render(fmt.Sprintf(s.InProgressFmt, doneEx, len(l.Exercises)))
 	}
 
 	var exLines []string
@@ -376,11 +389,22 @@ func (a *App) viewTutorTheory() string {
 		if exTitle == "" {
 			exTitle = ex.Objective.Get(lang)
 		}
-		exLines = append(exLines, fmt.Sprintf("  %d/%d. %s %s",
-			i+1, len(l.Exercises),
-			truncateText(exTitle, w-20),
+		prefix := styleMuted.Render("○")
+		if rec.Completed || i < rec.ExercisesCompleted {
+			prefix = styleSuccess.Render("✓")
+		} else if resumeEx > 1 && i+1 == resumeEx {
+			prefix = styleGold.Render("▶")
+		}
+		exLines = append(exLines, fmt.Sprintf("  %s %d/%d. %s %s",
+			prefix, i+1, len(l.Exercises),
+			truncateText(exTitle, w-22),
 			styleMuted.Render(fmt.Sprintf("(Par %d)", ex.ParKeys)),
 		))
+	}
+
+	startPrompt := s.StartPractice
+	if resumeEx > 1 {
+		startPrompt = fmt.Sprintf(s.StartResumeFmt, resumeEx, len(l.Exercises))
 	}
 
 	missionParts := []string{
@@ -394,7 +418,7 @@ func (a *App) viewTutorTheory() string {
 			styleMuted.Render(s.BestLabel),
 			bestStr,
 		),
-		styleSuccess.Render(s.StartPractice),
+		styleSuccess.Render(startPrompt),
 	)
 	mission := strings.Join(missionParts, "\n")
 
@@ -773,6 +797,9 @@ func (a *App) viewResult() string {
 	} else if a.lastResult.Completed {
 		cardStyle = styleSuccessCard
 		headline = styleSuccess.Render("✓ " + s.ResultPassed)
+	} else if a.lastResult.ExercisesCompleted > 0 && a.lastResult.ExercisesTotal > 0 {
+		cardStyle = styleHighlightCard
+		headline = styleGold.Render("⏸ " + fmt.Sprintf(s.ResultPausedFmt, a.lastResult.ExercisesCompleted, a.lastResult.ExercisesTotal))
 	} else {
 		cardStyle = styleWarnCard
 		headline = styleDanger.Render("✕ " + s.ResultAborted)
@@ -818,10 +845,22 @@ func (a *App) viewResult() string {
 			fmt.Sprintf("%-20s %s", styleSubtitle.Render(s.ResultXPGained+":"), styleGold.Render(fmt.Sprintf("+%d XP", a.lastXP))),
 		)
 	} else {
+		if a.lastResult.ExercisesTotal > 0 {
+			rows = append(rows, fmt.Sprintf("%-20s %s",
+				styleSubtitle.Render(s.ResultExercisesLabel+":"),
+				styleGold.Render(fmt.Sprintf("%d/%d", a.lastResult.ExercisesCompleted, a.lastResult.ExercisesTotal)),
+			))
+		}
 		rows = append(rows,
 			fmt.Sprintf("%-20s %d", styleSubtitle.Render(s.ResultKeys+":"), a.lastResult.Keystrokes),
 			fmt.Sprintf("%-20s %s", styleSubtitle.Render(s.ResultTime+":"), formatDurationMs(a.lastResult.ElapsedMs)),
 		)
+		if a.lastXP > 0 {
+			rows = append(rows, fmt.Sprintf("%-20s %s",
+				styleSubtitle.Render(s.ResultXPGained+":"),
+				styleGold.Render(fmt.Sprintf("+%d XP", a.lastXP)),
+			))
+		}
 	}
 
 	if a.lastResult.ArrowWarnings > 0 {
@@ -835,8 +874,14 @@ func (a *App) viewResult() string {
 	if next := a.nextLabel(s); next != "" {
 		rows = append(rows, styleSuccess.Render("  "+truncateText(next, w-8)))
 	}
+	retryLabel := s.ActionRetry
+	if a.activeLesson != nil {
+		if resumeEx := a.lessonResumeExercise(*a.activeLesson); resumeEx > 1 {
+			retryLabel = fmt.Sprintf(s.ActionResumeFmt, resumeEx, len(a.activeLesson.Exercises))
+		}
+	}
 	rows = append(rows,
-		styleGold.Render("  "+s.ActionRetry),
+		styleGold.Render("  "+retryLabel),
 		styleSubtitle.Render("  "+s.ActionBack),
 	)
 
@@ -1021,64 +1066,149 @@ func (a *App) renderStatsAnalytics(s Strings, w, innerW int) string {
 }
 
 func (a *App) renderStatsHistory(s Strings, w, innerW int) string {
+	sourceLabel := s.StatsSourceAll
+	switch a.historyScope {
+	case "tutor":
+		sourceLabel = s.StatsSourceTutor
+	case "game":
+		sourceLabel = s.StatsSourceGame
+	}
+
 	filterLabel := s.StatsFilterAll
 	if a.historyFilter != "" {
 		filterLabel = a.formatShortFilter(a.historyFilter, s)
 	}
 
-	var filtered []model.GameRunRecord
+	var filteredGames []model.GameRunRecord
 	for _, r := range a.progress.GameHistory {
 		if a.historyFilter == "" || r.Difficulty == a.historyFilter {
-			filtered = append(filtered, r)
+			filteredGames = append(filteredGames, r)
 		}
 	}
 
-	filterBar := fmt.Sprintf("%s: %s   %s",
+	filterBar := fmt.Sprintf("%s: %s   |   %s: %s",
+		styleSection.Render(s.StatsHistorySource),
+		styleSelected.Render(" "+sourceLabel+" "),
 		styleSection.Render(s.StatsHistoryFilter),
 		styleSelected.Render(" "+filterLabel+" "),
-		styleMuted.Render(fmt.Sprintf("(%d/%d)", len(filtered), len(a.progress.GameHistory))),
 	)
-
-	var lines []string
-	lines = append(lines, styleSection.Render(s.StatsHistoryTitle))
-	if len(filtered) == 0 {
-		lines = append(lines, styleMuted.Render("  "+truncateText(s.StatsNoHistory, innerW-2)))
-	} else {
-		packW := innerW - 44
-		if packW < 16 {
-			packW = 16
-		}
-		if packW > 64 {
-			packW = 64
-		}
-		hdr := fmt.Sprintf("  %-11s %s %-9s %5s %4s %4s %s",
-			"Time", padRight("Pack", packW), "Cfg", "Pts", "Clr", "Cmb", "Medal")
-		if a.progress.Lang == model.LangVI {
-			hdr = fmt.Sprintf("  %-11s %s %-9s %5s %4s %4s %s",
-				"Thời điểm", padRight("Gói Rush", packW), "Cấu hình", "Điểm", "Câu", "Cmb", "HC")
-		}
-		lines = append(lines, styleMuted.Render(hdr))
-		for _, r := range filtered {
-			ts := r.PlayedAt.Format("01-02 15:04")
-			if r.PlayedAt.IsZero() {
-				ts = "—"
-			}
-			cfgTag := fmt.Sprintf("%s/%s", shortDiffCode(r.Difficulty), formatDurationPreset(r.DurationSec))
-			medalShort := renderCompactMedal(r.Medal)
-			lines = append(lines, fmt.Sprintf("  %-11s %s %-9s %5s %4d %4s %s",
-				ts,
-				padRight(truncateText(r.PackTitle, packW), packW),
-				cfgTag,
-				styleGold.Render(fmt.Sprintf("%d", r.Score)),
-				r.TasksCleared,
-				fmt.Sprintf("x%d", r.MaxCombo),
-				medalShort,
-			))
-		}
+	if a.historyScope == "tutor" {
+		filterBar = fmt.Sprintf("%s: %s   %s",
+			styleSection.Render(s.StatsHistorySource),
+			styleSelected.Render(" "+sourceLabel+" "),
+			styleMuted.Render(fmt.Sprintf("(%d)", len(a.progress.LessonHistory))),
+		)
+	} else if a.historyScope == "game" {
+		filterBar = fmt.Sprintf("%s: %s   |   %s: %s %s",
+			styleSection.Render(s.StatsHistorySource),
+			styleSelected.Render(" "+sourceLabel+" "),
+			styleSection.Render(s.StatsHistoryFilter),
+			styleSelected.Render(" "+filterLabel+" "),
+			styleMuted.Render(fmt.Sprintf("(%d/%d)", len(filteredGames), len(a.progress.GameHistory))),
+		)
 	}
 
-	return styleCompactCard.Width(w).Render(filterBar) + "\n" +
-		styleListCard.Width(w).Render(strings.Join(lines, "\n"))
+	var cards []string
+	cards = append(cards, styleCompactCard.Width(w).Render(filterBar))
+
+	if a.historyScope == "" || a.historyScope == "tutor" {
+		var tLines []string
+		tLines = append(tLines, styleSection.Render(fmt.Sprintf("%s (%d)", s.StatsTutorHistTitle, len(a.progress.LessonHistory))))
+		if len(a.progress.LessonHistory) == 0 {
+			tLines = append(tLines, styleMuted.Render("  "+truncateText(s.StatsNoTutorHistory, innerW-2)))
+		} else {
+			titleW := innerW - 38
+			if titleW < 16 {
+				titleW = 16
+			}
+			if titleW > 60 {
+				titleW = 60
+			}
+			hdr := fmt.Sprintf("  %-11s %-5s %s %-6s %5s %s",
+				"Time", "Track", padRight("Lesson", titleW), "Prog", "Keys", "M")
+			if a.progress.Lang == model.LangVI {
+				hdr = fmt.Sprintf("  %-11s %-5s %s %-6s %5s %s",
+					"Thời điểm", "Nhóm", padRight("Bài học", titleW), "Tiến", "Phím", "HC")
+			}
+			tLines = append(tLines, styleMuted.Render(hdr))
+			for _, r := range a.progress.LessonHistory {
+				ts := r.PlayedAt.Format("01-02 15:04")
+				if r.PlayedAt.IsZero() {
+					ts = "—"
+				}
+				catTag := strings.ToUpper(r.Category)
+				if catTag == "" {
+					catTag = "TUT"
+				}
+				catTag = truncateText(catTag, 5)
+				progPlain := fmt.Sprintf("%d/%d", r.ExercisesCompleted, r.ExercisesTotal)
+				if r.ExercisesTotal <= 0 {
+					if r.Completed {
+						progPlain = "OK"
+					} else {
+						progPlain = "—"
+					}
+				}
+				progStyled := styleGold.Render(padRight(progPlain, 6))
+				if r.Completed {
+					progStyled = styleSuccess.Render(padRight(progPlain, 6))
+				}
+				medalShort := renderCompactMedal(r.Medal)
+				tLines = append(tLines, fmt.Sprintf("  %-11s %-5s %s %s %5d %s",
+					ts,
+					catTag,
+					padRight(truncateText(r.LessonTitle, titleW), titleW),
+					progStyled,
+					r.Keystrokes,
+					medalShort,
+				))
+			}
+		}
+		cards = append(cards, styleListCard.Width(w).Render(strings.Join(tLines, "\n")))
+	}
+
+	if a.historyScope == "" || a.historyScope == "game" {
+		var lines []string
+		lines = append(lines, styleSection.Render(fmt.Sprintf("%s (%d/%d)", s.StatsHistoryTitle, len(filteredGames), len(a.progress.GameHistory))))
+		if len(filteredGames) == 0 {
+			lines = append(lines, styleMuted.Render("  "+truncateText(s.StatsNoHistory, innerW-2)))
+		} else {
+			packW := innerW - 44
+			if packW < 16 {
+				packW = 16
+			}
+			if packW > 64 {
+				packW = 64
+			}
+			hdr := fmt.Sprintf("  %-11s %s %-9s %5s %4s %4s %s",
+				"Time", padRight("Pack", packW), "Cfg", "Pts", "Clr", "Cmb", "Medal")
+			if a.progress.Lang == model.LangVI {
+				hdr = fmt.Sprintf("  %-11s %s %-9s %5s %4s %4s %s",
+					"Thời điểm", padRight("Gói Rush", packW), "Cấu hình", "Điểm", "Câu", "Cmb", "HC")
+			}
+			lines = append(lines, styleMuted.Render(hdr))
+			for _, r := range filteredGames {
+				ts := r.PlayedAt.Format("01-02 15:04")
+				if r.PlayedAt.IsZero() {
+					ts = "—"
+				}
+				cfgTag := fmt.Sprintf("%s/%s", shortDiffCode(r.Difficulty), formatDurationPreset(r.DurationSec))
+				medalShort := renderCompactMedal(r.Medal)
+				lines = append(lines, fmt.Sprintf("  %-11s %s %-9s %5s %4d %4s %s",
+					ts,
+					padRight(truncateText(r.PackTitle, packW), packW),
+					cfgTag,
+					styleGold.Render(fmt.Sprintf("%d", r.Score)),
+					r.TasksCleared,
+					fmt.Sprintf("x%d", r.MaxCombo),
+					medalShort,
+				))
+			}
+		}
+		cards = append(cards, styleListCard.Width(w).Render(strings.Join(lines, "\n")))
+	}
+
+	return strings.Join(cards, "\n")
 }
 
 func (a *App) formatShortFilter(f model.DifficultyFilter, s Strings) string {

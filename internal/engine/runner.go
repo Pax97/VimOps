@@ -210,8 +210,16 @@ func (p *PreparedSession) CollectResult() model.SessionResult {
 	return res
 }
 
-// LessonToSpec builds a multi-exercise SessionSpec (including theory & cheatsheet) from a Tutor Lesson.
+// LessonToSpec builds a multi-exercise SessionSpec starting at exercise 1.
 func LessonToSpec(lesson model.Lesson, lang model.Lang, cfg config.Config) model.SessionSpec {
+	return LessonToSpecAt(lesson, lang, cfg, 1)
+}
+
+// LessonToSpecAt builds a multi-exercise SessionSpec starting at a 1-based startExercise index (for resuming).
+func LessonToSpecAt(lesson model.Lesson, lang model.Lang, cfg config.Config, startExercise int) model.SessionSpec {
+	if startExercise < 1 || startExercise > len(lesson.Exercises) {
+		startExercise = 1
+	}
 	keys := make([]model.SessionKeyItem, 0, len(lesson.Keys))
 	for _, k := range lesson.Keys {
 		keys = append(keys, model.SessionKeyItem{
@@ -276,6 +284,7 @@ func LessonToSpec(lesson model.Lesson, lang model.Lang, cfg config.Config) model
 		HelpRef:          lesson.HelpRef,
 		VimTutorRef:      lesson.VimTutorRef,
 		ParKeys:          totalPar,
+		StartExercise:    startExercise,
 		DiscourageArrows: lesson.DiscourageArrows,
 		Exercises:        exercises,
 		Neovim:           cfg.Neovim,

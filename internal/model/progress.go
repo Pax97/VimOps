@@ -2,14 +2,31 @@ package model
 
 import "time"
 
-// LessonProgress tracks completion and best efficiency for a Tutor lesson.
+// LessonProgress tracks completion, partial exercise progress, and best efficiency for a Tutor lesson.
 type LessonProgress struct {
-	Completed  bool      `json:"completed"`
-	BestKeys   int       `json:"best_keys"`
-	BestTimeMs int64     `json:"best_time_ms"`
-	BestMedal  Medal     `json:"best_medal"`
-	Attempts   int       `json:"attempts"`
-	LastPlayed time.Time `json:"last_played"`
+	Completed          bool      `json:"completed"`
+	ExercisesCompleted int       `json:"exercises_completed,omitempty"`
+	ExercisesTotal     int       `json:"exercises_total,omitempty"`
+	BestKeys           int       `json:"best_keys"`
+	BestTimeMs         int64     `json:"best_time_ms"`
+	BestMedal          Medal     `json:"best_medal"`
+	Attempts           int       `json:"attempts"`
+	LastPlayed         time.Time `json:"last_played"`
+}
+
+// LessonRunRecord captures a single Tutor practice session (completed or partial) for learning history.
+type LessonRunRecord struct {
+	PlayedAt           time.Time `json:"played_at"`
+	LessonID           string    `json:"lesson_id"`
+	LessonTitle        string    `json:"lesson_title"`
+	Category           string    `json:"category,omitempty"`
+	Completed          bool      `json:"completed"`
+	ExercisesCompleted int       `json:"exercises_completed"`
+	ExercisesTotal     int       `json:"exercises_total"`
+	Keystrokes         int       `json:"keystrokes"`
+	ParKeys            int       `json:"par_keys"`
+	ElapsedMs          int64     `json:"elapsed_ms"`
+	Medal              Medal     `json:"medal"`
 }
 
 // GameRecord tracks high scores for a  Game pack.
@@ -46,12 +63,13 @@ type GameRunRecord struct {
 
 // UserProgress is persisted locally to disk.
 type UserProgress struct {
-	Lang        Lang                      `json:"lang"`
-	TotalXP     int                       `json:"total_xp"`
-	Lessons     map[string]LessonProgress `json:"lessons"`
-	Games       map[string]GameRecord     `json:"games"`
-	GameHistory []GameRunRecord           `json:"game_history,omitempty"`
-	UpdatedAt   time.Time                 `json:"updated_at"`
+	Lang          Lang                      `json:"lang"`
+	TotalXP       int                       `json:"total_xp"`
+	Lessons       map[string]LessonProgress `json:"lessons"`
+	Games         map[string]GameRecord     `json:"games"`
+	LessonHistory []LessonRunRecord         `json:"lesson_history,omitempty"`
+	GameHistory   []GameRunRecord           `json:"game_history,omitempty"`
+	UpdatedAt     time.Time                 `json:"updated_at"`
 }
 
 // NewUserProgress returns an initialized progress struct.
@@ -60,10 +78,11 @@ func NewUserProgress(defaultLang Lang) *UserProgress {
 		defaultLang = LangVI
 	}
 	return &UserProgress{
-		Lang:        defaultLang,
-		Lessons:     make(map[string]LessonProgress),
-		Games:       make(map[string]GameRecord),
-		GameHistory: []GameRunRecord{},
-		UpdatedAt:   time.Now(),
+		Lang:          defaultLang,
+		Lessons:       make(map[string]LessonProgress),
+		Games:         make(map[string]GameRecord),
+		LessonHistory: []LessonRunRecord{},
+		GameHistory:   []GameRunRecord{},
+		UpdatedAt:     time.Now(),
 	}
 }

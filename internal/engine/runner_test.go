@@ -344,4 +344,16 @@ func TestLessonToSpecAndRushPackToSpec(t *testing.T) {
 	if bin := resolveVopsBinary(); bin == "" {
 		t.Errorf("resolveVopsBinary() returned empty string")
 	}
+
+	// LessonToSpecAt start_exercise clamping & propagation
+	resumeSpec := LessonToSpecAt(lesson, model.LangVI, cfg, 2)
+	if resumeSpec.StartExercise != 2 {
+		t.Errorf("LessonToSpecAt(2).StartExercise = %d, want 2", resumeSpec.StartExercise)
+	}
+	if clampedLow := LessonToSpecAt(lesson, model.LangVI, cfg, 0); clampedLow.StartExercise != 1 {
+		t.Errorf("LessonToSpecAt(0).StartExercise = %d, want 1", clampedLow.StartExercise)
+	}
+	if clampedHigh := LessonToSpecAt(lesson, model.LangVI, cfg, 99); clampedHigh.StartExercise != 1 {
+		t.Errorf("LessonToSpecAt(99).StartExercise = %d, want 1", clampedHigh.StartExercise)
+	}
 }

@@ -591,4 +591,77 @@ send('<Space>c', 500)
 			t.Errorf("expected Gold medal and <=16 keys (<Space>c must roll back helper keys), got medal=%q keys=%d par=%d", res.Medal, res.Keystrokes, res.ParKeys)
 		}
 	})
+
+	t.Run("TutorPartialExitAndResume", func(t *testing.T) {
+		tmp := t.TempDir()
+		logPath := filepath.Join(tmp, "resume.log")
+		customCfg := config.Default()
+		customCfg.Debug.Enabled = true
+		customCfg.Debug.LogPath = logPath
+
+		log, err := logger.New(true, logPath)
+		if err != nil {
+			t.Fatalf("logger.New: %v", err)
+		}
+		defer func() { _ = log.Close() }()
+
+		lesson := model.Lesson{
+			ID:       "fixture-tutor-resume",
+			Title:    model.BilingualText{EN: "Resume Fixture", VI: "Bài mẫu Resume"},
+			Theory:   model.BilingualText{EN: "Resume theory", VI: "Lý thuyết resume"},
+			HelpRef:  ":help r",
+			Filetype: "text",
+			Exercises: []model.Exercise{
+				{
+					Objective:     model.BilingualText{EN: "Change A to B", VI: "Đổi A sang B"},
+					Hint:          model.BilingualText{EN: "rB", VI: "rB"},
+					InitialLines:  []string{"A"},
+					InitialCursor: model.CursorPos{Row: 1, Col: 0},
+					Validation:    model.ValidationSpec{Type: model.ValidateText, RequireNormal: true, ExpectedLines: []string{"B"}},
+					ParKeys:       4,
+				},
+				{
+					Objective:     model.BilingualText{EN: "Change C to D", VI: "Đổi C sang D"},
+					Hint:          model.BilingualText{EN: "rD", VI: "rD"},
+					InitialLines:  []string{"C"},
+					InitialCursor: model.CursorPos{Row: 1, Col: 0},
+					Validation:    model.ValidationSpec{Type: model.ValidateText, RequireNormal: true, ExpectedLines: []string{"D"}},
+					ParKeys:       4,
+				},
+				{
+					Objective:     model.BilingualText{EN: "Change E to F", VI: "Đổi E sang F"},
+					Hint:          model.BilingualText{EN: "rF", VI: "rF"},
+					InitialLines:  []string{"E"},
+					InitialCursor: model.CursorPos{Row: 1, Col: 0},
+					Validation:    model.ValidationSpec{Type: model.ValidateText, RequireNormal: true, ExpectedLines: []string{"F"}},
+					ParKeys:       4,
+				},
+			},
+		}
+
+		// Run 1: pass Exercise 1/3, press <CR> to enter Exercise 2/3, then :q to abort mid-lesson
+		spec1 := engine.LessonToSpecAt(lesson, model.LangVI, customCfg, 1)
+		res1 := runHeadlessNeovimWithConfig(t, spec1, customCfg, log, runStepsLua("rB", ":q<CR>"))
+		if res1.Completed || !res1.Aborted || res1.StartExercise != 1 || res1.ExercisesCompleted != 1 || res1.ExercisesTotal != 3 {
+			t.Fatalf("expected partial 1/3 abort result, got %+v", res1)
+		}
+
+		logBytes, err := os.ReadFile(logPath)
+		if err != nil {
+			t.Fatalf("read resume debug log: %v", err)
+		}
+		if !strings.Contains(string(logBytes), "exercises=1/3 start=1") {
+			t.Errorf("expected Tutor debug log with exercises=1/3 start=1, got:\n%s", string(logBytes))
+		}
+
+		// Run 2: resume directly at Exercise 2/3 and complete Ex 2 & Ex 3!
+		spec2 := engine.LessonToSpecAt(lesson, model.LangVI, customCfg, 2)
+		res2 := runHeadlessNeovimWithConfig(t, spec2, customCfg, log, runStepsLua("rD", "rF"))
+		if !res2.Completed || res2.StartExercise != 2 || res2.ExercisesCompleted != 3 || res2.ExercisesTotal != 3 {
+			t.Fatalf("expected resumed completion 3/3, got %+v", res2)
+		}
+		if res2.ParKeys != 8 || res2.Medal != model.MedalGold {
+			t.Errorf("expected resumed ParKeys=8 (ex2+ex3) and Gold medal, got par=%d medal=%q keys=%d", res2.ParKeys, res2.Medal, res2.Keystrokes)
+		}
+	})
 }
