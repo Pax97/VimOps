@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -8,11 +9,13 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"vimops/internal/config"
 	"vimops/internal/game"
 	"vimops/internal/logger"
 	"vimops/internal/model"
+	"vimops/internal/validator"
 )
 
 // EnvStatus reports whether Neovim is installed and its version.
@@ -49,7 +52,7 @@ func CheckEnvironment(customNvimPath string) EnvStatus {
 	}
 }
 
-// PreparedSession holds temporary files and the exec.Cmd ready for tea.ExecProcess.
+// PreparedSession holds temporary files, optional SSH tunnel, and the exec.Cmd ready for tea.ExecProcess.
 type PreparedSession struct {
 	Spec       model.SessionSpec
 	TempDir    string
@@ -57,6 +60,7 @@ type PreparedSession struct {
 	KeepTemp   bool
 	Log        *logger.Logger
 	Cmd        *exec.Cmd
+	Tunnel     *validator.SSHTunnel
 }
 
 // Prepare writes spec.json and init.lua into a temporary session folder and builds the nvim command.
@@ -100,6 +104,27 @@ func Prepare(assets fs.FS, spec model.SessionSpec, cfg config.Config, log *logge
 	resultPath := filepath.Join(tmpDir, "result.vops")
 	realFilePath := filepath.Join(tmpDir, "practice.txt")
 
+	vopsBin := resolveVopsBinary()
+
+	var tunnel *validator.SSHTunnel
+	if cfg.Validators.Enabled && cfg.Validators.K8s.Mode == "ssh_tunnel" && sessionNeedsSemanticValidator(spec) {
+		waitDur := time.Duration(cfg.Validators.ExternalTimeoutSec) * time.Second
+		if waitDur <= 0 || waitDur > 8*time.Second {
+			waitDur = 6 * time.Second
+		}
+		tun, tunErr := validator.StartSSHTunnel(context.Background(), "ssh", cfg.Validators.K8s.SSH, waitDur)
+		if tunErr != nil {
+			if cfg.Validators.StrictExternal {
+				_ = os.RemoveAll(tmpDir)
+				return nil, fmt.Errorf("start ssh tunnel for strict external validation: %w", tunErr)
+			}
+			log.Printf("ssh tunnel skipped (offline fallback): %v", tunErr)
+		} else {
+			tunnel = tun
+			log.Printf("ssh tunnel ready at %s", tun.LocalAddr())
+		}
+	}
+
 	cmd := exec.Command(nvimPath, "--clean", "-i", "NONE", "-u", luaPath)
 	cmd.Dir = tmpDir
 	env := append(os.Environ(),
@@ -107,6 +132,7 @@ func Prepare(assets fs.FS, spec model.SessionSpec, cfg config.Config, log *logge
 		"VOPS_RESULT="+resultPath,
 		"VOPS_REALFILE="+realFilePath,
 		"VOPS_SESSIONDIR="+tmpDir,
+		"VOPS_BIN="+vopsBin,
 		"XDG_STATE_HOME="+tmpDir,
 	)
 	if cfg.Debug.Enabled {
@@ -126,12 +152,35 @@ func Prepare(assets fs.FS, spec model.SessionSpec, cfg config.Config, log *logge
 		KeepTemp:   cfg.Debug.KeepTemp,
 		Log:        log,
 		Cmd:        cmd,
+		Tunnel:     tunnel,
 	}, nil
 }
 
-// CollectResult reads result.json written by Neovim and cleans up TempDir unless KeepTemp is true.
+func resolveVopsBinary() string {
+	if override := strings.TrimSpace(os.Getenv("VOPS_BIN")); override != "" {
+		return override
+	}
+	if exe, err := os.Executable(); err == nil && exe != "" {
+		return exe
+	}
+	return "vops"
+}
+
+func sessionNeedsSemanticValidator(spec model.SessionSpec) bool {
+	for _, ex := range spec.Exercises {
+		if ex.Validation.Type == model.ValidateConfigSemantic {
+			return true
+		}
+	}
+	return false
+}
+
+// CollectResult reads result.vops written by Neovim, closes any SSH tunnel, and cleans up TempDir unless KeepTemp is true.
 func (p *PreparedSession) CollectResult() model.SessionResult {
 	defer func() {
+		if p.Tunnel != nil {
+			_ = p.Tunnel.Close()
+		}
 		if p.KeepTemp {
 			p.Log.Printf("keep_temp=true: preserving session directory %s", p.TempDir)
 			return
@@ -188,6 +237,7 @@ func LessonToSpec(lesson model.Lesson, lang model.Lang, cfg config.Config) model
 		}
 		useReal := ex.Validation.Type == model.ValidateWrite ||
 			ex.Validation.Type == model.ValidateMultiBuffer ||
+			ex.Validation.Type == model.ValidateConfigSemantic ||
 			len(ex.ExtraBuffers) > 0
 		exercises = append(exercises, model.SessionExercise{
 			Title:         exTitle,
@@ -218,6 +268,7 @@ func LessonToSpec(lesson model.Lesson, lang model.Lang, cfg config.Config) model
 		Exercises:        exercises,
 		Neovim:           cfg.Neovim,
 		Practice:         cfg.Practice,
+		Validators:       cfg.Validators,
 	}
 }
 
@@ -246,6 +297,7 @@ func RushPackToSpec(pack model.RushPack, opts model.RushRunOptions, lang model.L
 		}
 		useReal := task.Validation.Type == model.ValidateWrite ||
 			task.Validation.Type == model.ValidateMultiBuffer ||
+			task.Validation.Type == model.ValidateConfigSemantic ||
 			len(task.ExtraBuffers) > 0
 		taskKeys := make([]model.SessionKeyItem, 0, len(task.RecommendedKeys))
 		for _, tk := range task.RecommendedKeys {
@@ -306,6 +358,7 @@ func RushPackToSpec(pack model.RushPack, opts model.RushRunOptions, lang model.L
 		Exercises:        exercises,
 		Neovim:           cfg.Neovim,
 		Practice:         cfg.Practice,
+		Validators:       cfg.Validators,
 	}
 }
 

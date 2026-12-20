@@ -508,4 +508,85 @@ assert(vim.g.vops_cfg_ok == 1, "extra_commands")
 			t.Errorf("expected Neovim options logged in [LUA], got:\n%s", logText)
 		}
 	})
+
+	t.Run("ConfigSemanticK8sAndVimDualScoring", func(t *testing.T) {
+		tmp := t.TempDir()
+		vopsBin := filepath.Join(tmp, "vops")
+		buildCmd := exec.Command("go", "build", "-o", vopsBin, "./cmd/vops")
+		if out, err := buildCmd.CombinedOutput(); err != nil {
+			t.Fatalf("build vops helper binary failed: %v\n%s", err, string(out))
+		}
+		t.Setenv("VOPS_BIN", vopsBin)
+
+		customCfg := config.Default()
+		customCfg.Validators.DefaultDebounceMs = 50
+
+		lesson := model.Lesson{
+			ID:       "fixture-k8s-semantic",
+			Title:    model.BilingualText{EN: "K8s Semantic Fixture", VI: "Bài mẫu K8s ngữ nghĩa"},
+			Theory:   model.BilingualText{EN: "Scale Deployment and harden SecurityContext", VI: "Scale Deployment và bảo mật SecurityContext"},
+			HelpRef:  ":help CTRL-A",
+			Filetype: "yaml",
+			Keys: []model.KeyItem{
+				{Keys: "3 Ctrl-a", Desc: model.BilingualText{EN: "Increment replicas by 3", VI: "Tăng replicas thêm 3"}},
+			},
+			Exercises: []model.Exercise{
+				{
+					Title:         model.BilingualText{EN: "Scale & Secure", VI: "Tăng bản sao & Bảo mật"},
+					Objective:     model.BilingualText{EN: "Set replicas to 5 and runAsNonRoot to true", VI: "Đặt replicas=5 và runAsNonRoot=true"},
+					Hint:          model.BilingualText{EN: "3 Ctrl-a then cw true", VI: "3 Ctrl-a rồi cw true"},
+					Filetype:      "yaml",
+					InitialLines:  []string{"apiVersion: apps/v1", "kind: Deployment", "metadata:", "  name: api", "spec:", "  replicas: 2", "  template:", "    spec:", "      securityContext:", "        runAsNonRoot: false"},
+					InitialCursor: model.CursorPos{Row: 6, Col: 0},
+					Validation: model.ValidationSpec{
+						Type:          model.ValidateConfigSemantic,
+						Format:        "k8s_yaml",
+						RequireNormal: true,
+						ExternalCheck: "k8s_dry_run_server",
+						ExpectedLines: []string{"apiVersion: apps/v1", "kind: Deployment", "metadata:", "  name: api", "spec:", "  replicas: 5", "  template:", "    spec:", "      securityContext:", "        runAsNonRoot: true"},
+						Assertions: []model.SemanticAssertion{
+							{
+								Label:    model.BilingualText{EN: "replicas == 5", VI: "replicas == 5"},
+								DocMatch: &model.DocMatch{Kind: "Deployment", Name: "api"},
+								Path:     "spec.replicas",
+								Op:       "equals",
+								Value:    5,
+							},
+							{
+								Label:    model.BilingualText{EN: "runAsNonRoot == true", VI: "runAsNonRoot == true"},
+								DocMatch: &model.DocMatch{Kind: "Deployment", Name: "api"},
+								Path:     "spec.template.spec.securityContext.runAsNonRoot",
+								Op:       "equals",
+								Value:    true,
+							},
+						},
+					},
+					ParKeys: 16,
+				},
+			},
+		}
+
+		spec := engine.LessonToSpec(lesson, model.LangVI, customCfg)
+		// Press <Space>c twice before editing (4 helper keys must roll back so Par=16 stays Gold!),
+		// then edit with Vim (3<C-a> = 2 keys, 4jf:wcwtrue<Esc> = 12 keys -> total 14 <= 16), then press <Space>c again.
+		lua := `
+vim.o.columns = 120
+local function send(s, wait_ms)
+  vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(s, true, false, true), 'tx', false)
+  vim.wait(wait_ms or 120, function() return false end)
+end
+send('<Space>c', 300)
+send('<Space>c', 300)
+send('3<C-a>', 100)
+send('4jf:wcwtrue<Esc>', 100)
+send('<Space>c', 500)
+`
+		res := runHeadlessNeovimWithConfig(t, spec, customCfg, nil, lua)
+		if !res.Completed || res.ExercisesCompleted != 1 {
+			t.Fatalf("expected config_semantic exercise to complete, got %+v", res)
+		}
+		if res.Keystrokes > 16 || res.Medal != model.MedalGold {
+			t.Errorf("expected Gold medal and <=16 keys (<Space>c must roll back helper keys), got medal=%q keys=%d par=%d", res.Medal, res.Keystrokes, res.ParKeys)
+		}
+	})
 }

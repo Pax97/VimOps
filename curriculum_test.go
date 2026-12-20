@@ -1,6 +1,7 @@
 package vimops
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -8,48 +9,63 @@ import (
 	"strings"
 	"testing"
 
+	"vimops/internal/config"
 	"vimops/internal/curriculum"
 	"vimops/internal/game"
 	"vimops/internal/model"
+	"vimops/internal/validator"
 )
 
-// TestCurriculumIntegrity generically validates all embedded curriculum/*.json tiers & lessons
+// TestCurriculumIntegrity generically validates all embedded and disk curriculum/*.json tiers & lessons
 // without hardcoding specific lesson counts or IDs.
 func TestCurriculumIntegrity(t *testing.T) {
 	tiers, err := curriculum.LoadFromFS(EmbeddedAssets, "curriculum")
 	if err != nil {
 		t.Fatalf("failed to load embedded curriculum: %v", err)
 	}
+	validateCurriculumSlice(t, "embedded", tiers)
+
+	if info, err := os.Stat("curriculum"); err == nil && info.IsDir() {
+		diskTiers, err := curriculum.LoadFromDisk("curriculum")
+		if err != nil {
+			t.Fatalf("failed to load disk curriculum from ./curriculum: %v", err)
+		}
+		validateCurriculumSlice(t, "disk", diskTiers)
+	}
+}
+
+func validateCurriculumSlice(t *testing.T, source string, tiers []model.Tier) {
+	t.Helper()
 	if len(tiers) == 0 {
-		t.Fatalf("expected at least 1 curriculum tier")
+		t.Fatalf("[%s] expected at least 1 curriculum tier", source)
 	}
 
 	seenIDs := make(map[string]bool)
 	for _, tier := range tiers {
 		if tier.Title.EN == "" || tier.Title.VI == "" {
-			t.Errorf("tier %s missing bilingual title", tier.ID)
+			t.Errorf("[%s] tier %s missing bilingual title", source, tier.ID)
 		}
 		for _, l := range tier.Lessons {
 			if seenIDs[l.ID] {
-				t.Errorf("duplicate lesson ID: %s", l.ID)
+				t.Errorf("[%s] duplicate lesson ID: %s", source, l.ID)
 			}
 			seenIDs[l.ID] = true
 
 			if l.Title.EN == "" || l.Title.VI == "" {
-				t.Errorf("lesson %s missing bilingual title", l.ID)
+				t.Errorf("[%s] lesson %s missing bilingual title", source, l.ID)
 			}
 			if l.Theory.EN == "" || l.Theory.VI == "" {
-				t.Errorf("lesson %s missing bilingual theory", l.ID)
+				t.Errorf("[%s] lesson %s missing bilingual theory", source, l.ID)
 			}
 			if l.HelpRef == "" {
-				t.Errorf("lesson %s missing :help reference", l.ID)
+				t.Errorf("[%s] lesson %s missing :help reference", source, l.ID)
 			}
 			if len(l.Exercises) < 3 {
-				t.Errorf("lesson %s must have at least 3 exercises, got %d", l.ID, len(l.Exercises))
+				t.Errorf("[%s] lesson %s must have at least 3 exercises, got %d", source, l.ID, len(l.Exercises))
 			}
 
 			for exIdx, ex := range l.Exercises {
-				label := fmt.Sprintf("%s[ex%d]", l.ID, exIdx+1)
+				label := fmt.Sprintf("[%s] %s[ex%d]", source, l.ID, exIdx+1)
 				if ex.Objective.EN == "" || ex.Objective.VI == "" {
 					t.Errorf("%s missing bilingual objective", label)
 				}
@@ -234,6 +250,48 @@ func checkValidationSpec(t *testing.T, label string, initialLines []string, extr
 	case model.ValidateMultiBuffer:
 		if len(extraBufs) == 0 {
 			t.Errorf("%s (multi_buffer) missing extra_buffers", label)
+		}
+	case model.ValidateConfigSemantic:
+		format := v.Format
+		if format == "" {
+			format = validator.FormatK8sYAML
+		}
+		if !validator.IsKnownFormat(format) {
+			t.Errorf("%s (config_semantic) unknown format %q", label, format)
+		}
+		if v.ExternalCheck != "" && !validator.IsAllowlistedExternalCheck(v.ExternalCheck) {
+			t.Errorf("%s (config_semantic) external_check %q is not allowlisted", label, v.ExternalCheck)
+		}
+		if len(v.Assertions) == 0 {
+			t.Errorf("%s (config_semantic) missing assertions", label)
+		}
+		for idx, a := range v.Assertions {
+			if a.Label.EN == "" || a.Label.VI == "" {
+				t.Errorf("%s assertion[%d] missing bilingual label", label, idx)
+			}
+			if strings.TrimSpace(a.Path) == "" {
+				t.Errorf("%s assertion[%d] missing path", label, idx)
+			}
+			if !validator.IsValidOperator(a.Op) {
+				t.Errorf("%s assertion[%d] has unsupported operator %q", label, idx, a.Op)
+			}
+		}
+		if len(v.ExpectedLines) == 0 {
+			t.Errorf("%s (config_semantic) missing expected_lines reference solution", label)
+			return
+		}
+		reg := validator.NewDefaultRegistry()
+		valCfg := config.Default().Validators
+		expYAML := strings.Join(v.ExpectedLines, "\n")
+		expRep := reg.Validate(context.Background(), expYAML, v, model.LangEN, valCfg, "offline")
+		if !expRep.SyntaxOK || !expRep.Passed {
+			t.Errorf("%s expected_lines failed config_semantic validation (syntax=%v err=%q): %+v",
+				label, expRep.SyntaxOK, expRep.SyntaxError, expRep.Assertions)
+		}
+		initYAML := strings.Join(initialLines, "\n")
+		initRep := reg.Validate(context.Background(), initYAML, v, model.LangEN, valCfg, "offline")
+		if initRep.Passed {
+			t.Errorf("%s initial_lines already passes all config_semantic assertions!", label)
 		}
 	default:
 		t.Errorf("%s has unknown validation.type %q", label, v.Type)

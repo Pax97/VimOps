@@ -1,0 +1,2177 @@
+{
+  "id": "cka-certification-exam",
+  "order": 4,
+  "category": "cka",
+  "difficulty": "advanced",
+  "title": {
+    "en": "CKA Mock Exam — Scheduling, Storage, Networking & Troubleshooting (16 Tasks)",
+    "vi": "Đề thi thử CKA — Lập lịch, Lưu trữ, Mạng & Gỡ lỗi (16 Câu)"
+  },
+  "description": {
+    "en": "16 CKA cluster-operator scenarios across 4 tiers with dual K8s Semantic Validation + Vim Par Scoring: NodeAffinity, Tolerations, PV/PVC/StorageClass, StatefulSet/DaemonSet/HPA/PDB, Ingress TLS & Troubleshooting.",
+    "vi": "16 tình huống thi thử CKA chia 4 cấp độ với chấm điểm kép Ngữ nghĩa K8s + Thao tác Vim (Par): NodeAffinity, Tolerations, PV/PVC/StorageClass, StatefulSet/DaemonSet/HPA/PDB, Ingress TLS & Gỡ lỗi."
+  },
+  "duration_sec": 300,
+  "shuffle": false,
+  "stop_on_complete": true,
+  "filetype": "yaml",
+  "help_ref": ":help usr_10.txt",
+  "discourage_arrows": true,
+  "recommended_keys": [
+    {
+      "keys": "<Space>c",
+      "desc": {
+        "en": "Run K8s semantic + dry-run check (free)",
+        "vi": "Kiểm tra ngữ nghĩa K8s + dry-run (không tính Par)"
+      }
+    },
+    {
+      "keys": "V + > / <",
+      "desc": {
+        "en": "Repair broken YAML indentation",
+        "vi": "Sửa thụt lề YAML bị gãy"
+      }
+    },
+    {
+      "keys": ":%s / /---",
+      "desc": {
+        "en": "Sync multi-doc manifests fast",
+        "vi": "Đồng bộ nhanh YAML đa tài liệu"
+      }
+    },
+    {
+      "keys": "f: w C / ci[",
+      "desc": {
+        "en": "Edit selectors, ports & lists",
+        "vi": "Sửa nhanh selector, cổng & mảng"
+      }
+    }
+  ],
+  "tasks": [
+    {
+      "id": "cka-01-nodeselector-ssd",
+      "title": {
+        "en": "Scheduling: Pin Pod to NVMe Nodes",
+        "vi": "Lập lịch: Ghim Pod lên Node NVMe"
+      },
+      "difficulty": "beginner",
+      "tags": [
+        "cka",
+        "scheduling"
+      ],
+      "prompt": {
+        "en": "Schedule Pod db-cache onto nodes labeled storage=nvme and tier=data",
+        "vi": "Lập lịch Pod db-cache lên node có nhãn storage=nvme và tier=data"
+      },
+      "tip_keys": "f: w C / yyp",
+      "recommended_keys": [
+        {
+          "keys": "cw",
+          "desc": {
+            "en": "Replace label value",
+            "vi": "Sửa giá trị nhãn"
+          }
+        },
+        {
+          "keys": "yyp",
+          "desc": {
+            "en": "Duplicate label line",
+            "vi": "Nhân đôi dòng nhãn"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKA: nodeSelector constrains Pods to nodes carrying ALL listed key:value labels. Vim: yyp + cw adds sibling YAML keys in seconds.",
+        "vi": "CKA: nodeSelector yêu cầu Node phải có ĐỦ mọi nhãn được liệt kê. Vim: yyp + cw thêm khóa YAML cùng cấp cực nhanh."
+      },
+      "help_ref": ":help y",
+      "hint": {
+        "en": "Change hdd -> nvme, duplicate line with yyp, and edit to 'tier: data'.",
+        "vi": "Đổi hdd -> nvme, nhân đôi dòng bằng yyp rồi sửa thành 'tier: data'."
+      },
+      "filetype": "yaml",
+      "highlight_row": 7,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: Pod",
+        "metadata:",
+        "  name: db-cache",
+        "spec:",
+        "  nodeSelector:",
+        "    storage: hdd",
+        "  containers:",
+        "    - name: redis",
+        "      image: redis:7.4-alpine"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: Pod",
+          "metadata:",
+          "  name: db-cache",
+          "spec:",
+          "  nodeSelector:",
+          "    storage: nvme",
+          "    tier: data",
+          "  containers:",
+          "    - name: redis",
+          "      image: redis:7.4-alpine"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "storage=nvme selector",
+              "vi": "Nhãn storage=nvme"
+            },
+            "path": "spec.nodeSelector.storage",
+            "op": "equals",
+            "value": "nvme"
+          },
+          {
+            "label": {
+              "en": "tier=data selector",
+              "vi": "Nhãn tier=data"
+            },
+            "path": "spec.nodeSelector.tier",
+            "op": "equals",
+            "value": "data"
+          }
+        ]
+      },
+      "par_keys": 30
+    },
+    {
+      "id": "cka-02-toleration-gpu",
+      "title": {
+        "en": "Taints & Tolerations: GPU Node Pool",
+        "vi": "Taints & Tolerations: Nhóm Node GPU"
+      },
+      "difficulty": "beginner",
+      "tags": [
+        "cka",
+        "taints",
+        "tolerations"
+      ],
+      "prompt": {
+        "en": "Configure toleration matching taint accelerator=nvidia:NoSchedule",
+        "vi": "Cấu hình toleration khớp taint accelerator=nvidia:NoSchedule"
+      },
+      "tip_keys": "ci\"",
+      "recommended_keys": [
+        {
+          "keys": "ci\"",
+          "desc": {
+            "en": "Edit quoted field",
+            "vi": "Sửa chuỗi trong ngoặc kép"
+          }
+        },
+        {
+          "keys": "j",
+          "desc": {
+            "en": "Next toleration line",
+            "vi": "Xuống dòng tiếp theo"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKA: Tolerations match node taints via key, operator (Equal/Exists), value, and effect. Vim: ci\" swaps quoted strings cleanly.",
+        "vi": "CKA: Toleration khớp taint qua key, operator (Equal/Exists), value và effect. Vim: ci\" thay chuỗi trong ngoặc kép rất gọn."
+      },
+      "help_ref": ":help i\"",
+      "hint": {
+        "en": "Update key, value, and effect quoted strings inside spec.tolerations[0] using ci\".",
+        "vi": "Sửa key, value và effect trong spec.tolerations[0] bằng ci\"."
+      },
+      "filetype": "yaml",
+      "highlight_row": 9,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: Pod",
+        "metadata:",
+        "  name: cuda-job",
+        "spec:",
+        "  tolerations:",
+        "    - key: \"accelerator\"",
+        "      operator: \"Equal\"",
+        "      value: \"cpu\"",
+        "      effect: \"PreferNoSchedule\"",
+        "  containers:",
+        "    - name: worker",
+        "      image: python:3.12-slim"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: Pod",
+          "metadata:",
+          "  name: cuda-job",
+          "spec:",
+          "  tolerations:",
+          "    - key: \"accelerator\"",
+          "      operator: \"Equal\"",
+          "      value: \"nvidia\"",
+          "      effect: \"NoSchedule\"",
+          "  containers:",
+          "    - name: worker",
+          "      image: python:3.12-slim"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "Matches accelerator=nvidia:NoSchedule",
+              "vi": "Khớp accelerator=nvidia:NoSchedule"
+            },
+            "path": "spec.tolerations",
+            "op": "contains",
+            "value": {
+              "key": "accelerator",
+              "operator": "Equal",
+              "value": "nvidia",
+              "effect": "NoSchedule"
+            }
+          }
+        ]
+      },
+      "par_keys": 28
+    },
+    {
+      "id": "cka-03-pdb-v1",
+      "title": {
+        "en": "Availability: Upgrade & Tune PDB",
+        "vi": "Độ sẵn sàng: Nâng cấp & Chỉnh PDB"
+      },
+      "difficulty": "beginner",
+      "tags": [
+        "cka",
+        "pdb"
+      ],
+      "prompt": {
+        "en": "Upgrade PDB apiVersion to policy/v1, set minAvailable to 2, and match app=gateway",
+        "vi": "Nâng cấp apiVersion PDB lên policy/v1, đặt minAvailable=2 và khớp nhãn app=gateway"
+      },
+      "tip_keys": "f: w C / Ctrl-a",
+      "recommended_keys": [
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Update apiVersion & label",
+            "vi": "Sửa apiVersion & nhãn"
+          }
+        },
+        {
+          "keys": "Ctrl-a",
+          "desc": {
+            "en": "Increment minAvailable",
+            "vi": "Tăng minAvailable"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKA: policy/v1beta1 was removed in modern K8s — always use policy/v1 for PodDisruptionBudget. Vim: f: w C updates version strings fast.",
+        "vi": "CKA: policy/v1beta1 đã bị gỡ — luôn dùng policy/v1 cho PodDisruptionBudget. Vim: f: w C sửa chuỗi phiên bản rất nhanh."
+      },
+      "help_ref": ":help CTRL-A",
+      "hint": {
+        "en": "Fix apiVersion -> policy/v1, press Ctrl-a on minAvailable, and fix app label to gateway.",
+        "vi": "Sửa apiVersion -> policy/v1, bấm Ctrl-a ở minAvailable và đổi nhãn app thành gateway."
+      },
+      "filetype": "yaml",
+      "highlight_row": 1,
+      "initial_lines": [
+        "apiVersion: policy/v1beta1",
+        "kind: PodDisruptionBudget",
+        "metadata:",
+        "  name: gw-pdb",
+        "spec:",
+        "  minAvailable: 1",
+        "  selector:",
+        "    matchLabels:",
+        "      app: old-gw"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: policy/v1",
+          "kind: PodDisruptionBudget",
+          "metadata:",
+          "  name: gw-pdb",
+          "spec:",
+          "  minAvailable: 2",
+          "  selector:",
+          "    matchLabels:",
+          "      app: gateway"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "apiVersion == policy/v1",
+              "vi": "apiVersion == policy/v1"
+            },
+            "path": "apiVersion",
+            "op": "equals",
+            "value": "policy/v1"
+          },
+          {
+            "label": {
+              "en": "minAvailable == 2",
+              "vi": "minAvailable == 2"
+            },
+            "path": "spec.minAvailable",
+            "op": "equals",
+            "value": 2
+          },
+          {
+            "label": {
+              "en": "Selector app=gateway",
+              "vi": "Selector là app=gateway"
+            },
+            "path": "spec.selector.matchLabels.app",
+            "op": "equals",
+            "value": "gateway"
+          }
+        ]
+      },
+      "par_keys": 28
+    },
+    {
+      "id": "cka-04-storageclass-wffc",
+      "title": {
+        "en": "StorageClass: WaitForFirstConsumer & Retain",
+        "vi": "StorageClass: WaitForFirstConsumer & Retain"
+      },
+      "difficulty": "beginner",
+      "tags": [
+        "cka",
+        "storageclass"
+      ],
+      "prompt": {
+        "en": "Set StorageClass zonal-ssd reclaimPolicy to Retain, volumeBindingMode to WaitForFirstConsumer, and allowVolumeExpansion to true",
+        "vi": "Đặt StorageClass zonal-ssd với reclaimPolicy=Retain, volumeBindingMode=WaitForFirstConsumer và allowVolumeExpansion=true"
+      },
+      "tip_keys": "f: w C",
+      "recommended_keys": [
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Replace YAML field values",
+            "vi": "Sửa giá trị YAML"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKA: WaitForFirstConsumer ensures PVs are provisioned in the same AZ as the scheduled Pod. Vim: f: w C handles unquoted YAML scalars cleanly.",
+        "vi": "CKA: WaitForFirstConsumer đảm bảo ổ đĩa tạo đúng vùng AZ với Pod. Vim: f: w C sửa trường YAML không ngoặc cực mượt."
+      },
+      "help_ref": ":help C",
+      "hint": {
+        "en": "Edit reclaimPolicy, volumeBindingMode, and allowVolumeExpansion line by line with f: w C.",
+        "vi": "Sửa lần lượt reclaimPolicy, volumeBindingMode và allowVolumeExpansion bằng f: w C."
+      },
+      "filetype": "yaml",
+      "highlight_row": 6,
+      "initial_lines": [
+        "apiVersion: storage.k8s.io/v1",
+        "kind: StorageClass",
+        "metadata:",
+        "  name: zonal-ssd",
+        "provisioner: pd.csi.storage.gke.io",
+        "reclaimPolicy: Delete",
+        "volumeBindingMode: Immediate",
+        "allowVolumeExpansion: false"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: storage.k8s.io/v1",
+          "kind: StorageClass",
+          "metadata:",
+          "  name: zonal-ssd",
+          "provisioner: pd.csi.storage.gke.io",
+          "reclaimPolicy: Retain",
+          "volumeBindingMode: WaitForFirstConsumer",
+          "allowVolumeExpansion: true"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "reclaimPolicy == Retain",
+              "vi": "reclaimPolicy == Retain"
+            },
+            "path": "reclaimPolicy",
+            "op": "equals",
+            "value": "Retain"
+          },
+          {
+            "label": {
+              "en": "volumeBindingMode == WaitForFirstConsumer",
+              "vi": "volumeBindingMode == WaitForFirstConsumer"
+            },
+            "path": "volumeBindingMode",
+            "op": "equals",
+            "value": "WaitForFirstConsumer"
+          },
+          {
+            "label": {
+              "en": "allowVolumeExpansion == true",
+              "vi": "allowVolumeExpansion == true"
+            },
+            "path": "allowVolumeExpansion",
+            "op": "equals",
+            "value": true
+          }
+        ]
+      },
+      "par_keys": 44
+    },
+    {
+      "id": "cka-05-hpa-autoscaling",
+      "title": {
+        "en": "Autoscaling: Tune HPA v2 Target & Bounds",
+        "vi": "Co giãn tự động: Chỉnh HPA v2"
+      },
+      "difficulty": "intermediate",
+      "tags": [
+        "cka",
+        "hpa"
+      ],
+      "prompt": {
+        "en": "Point HPA checkout-hpa to Deployment checkout-api with minReplicas=2, maxReplicas=12, and CPU target 65%",
+        "vi": "Trỏ HPA checkout-hpa tới Deployment checkout-api với minReplicas=2, maxReplicas=12 và ngưỡng CPU 65%"
+      },
+      "tip_keys": "f: w C / Ctrl-a",
+      "recommended_keys": [
+        {
+          "keys": "{n}Ctrl-a/x",
+          "desc": {
+            "en": "Adjust min/max/utilization",
+            "vi": "Chỉnh min/max/ngưỡng CPU"
+          }
+        },
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Fix target Deployment name",
+            "vi": "Sửa tên Deployment đích"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKA: autoscaling/v2 HPA uses spec.metrics[].resource.target.averageUtilization. Vim: {n}Ctrl-a/x edits numeric targets in Normal mode.",
+        "vi": "CKA: HPA autoscaling/v2 dùng spec.metrics[].resource.target.averageUtilization. Vim: {n}Ctrl-a/x tăng giảm số cực nhanh."
+      },
+      "help_ref": ":help CTRL-A",
+      "hint": {
+        "en": "Fix scaleTargetRef.name -> checkout-api, then adjust minReplicas, maxReplicas, and averageUtilization with Ctrl-a/Ctrl-x.",
+        "vi": "Sửa scaleTargetRef.name -> checkout-api, rồi chỉnh minReplicas, maxReplicas và averageUtilization bằng Ctrl-a/Ctrl-x."
+      },
+      "filetype": "yaml",
+      "highlight_row": 9,
+      "initial_lines": [
+        "apiVersion: autoscaling/v2",
+        "kind: HorizontalPodAutoscaler",
+        "metadata:",
+        "  name: checkout-hpa",
+        "spec:",
+        "  scaleTargetRef:",
+        "    apiVersion: apps/v1",
+        "    kind: Deployment",
+        "    name: wrong-target",
+        "  minReplicas: 1",
+        "  maxReplicas: 4",
+        "  metrics:",
+        "    - type: Resource",
+        "      resource:",
+        "        name: cpu",
+        "        target:",
+        "          type: Utilization",
+        "          averageUtilization: 85"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: autoscaling/v2",
+          "kind: HorizontalPodAutoscaler",
+          "metadata:",
+          "  name: checkout-hpa",
+          "spec:",
+          "  scaleTargetRef:",
+          "    apiVersion: apps/v1",
+          "    kind: Deployment",
+          "    name: checkout-api",
+          "  minReplicas: 2",
+          "  maxReplicas: 12",
+          "  metrics:",
+          "    - type: Resource",
+          "      resource:",
+          "        name: cpu",
+          "        target:",
+          "          type: Utilization",
+          "          averageUtilization: 65"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "Targets checkout-api",
+              "vi": "Trỏ tới checkout-api"
+            },
+            "path": "spec.scaleTargetRef.name",
+            "op": "equals",
+            "value": "checkout-api"
+          },
+          {
+            "label": {
+              "en": "minReplicas == 2",
+              "vi": "minReplicas == 2"
+            },
+            "path": "spec.minReplicas",
+            "op": "equals",
+            "value": 2
+          },
+          {
+            "label": {
+              "en": "maxReplicas == 12",
+              "vi": "maxReplicas == 12"
+            },
+            "path": "spec.maxReplicas",
+            "op": "equals",
+            "value": 12
+          },
+          {
+            "label": {
+              "en": "CPU averageUtilization == 65",
+              "vi": "Ngưỡng CPU là 65"
+            },
+            "path": "spec.metrics[0].resource.target.averageUtilization",
+            "op": "equals",
+            "value": 65
+          }
+        ]
+      },
+      "par_keys": 36
+    },
+    {
+      "id": "cka-06-resource-quota",
+      "title": {
+        "en": "Governance: Namespace ResourceQuota",
+        "vi": "Quản trị: ResourceQuota theo Namespace"
+      },
+      "difficulty": "intermediate",
+      "tags": [
+        "cka",
+        "quota"
+      ],
+      "prompt": {
+        "en": "Set ResourceQuota finance-quota: pods='12', requests.cpu='6', requests.memory='8Gi', limits.memory='16Gi'",
+        "vi": "Đặt ResourceQuota finance-quota: pods='12', requests.cpu='6', requests.memory='8Gi', limits.memory='16Gi'"
+      },
+      "tip_keys": "ci\"",
+      "recommended_keys": [
+        {
+          "keys": "ci\"",
+          "desc": {
+            "en": "Edit quota value in quotes",
+            "vi": "Sửa giá trị quota trong ngoặc kép"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKA: Once a ResourceQuota requires cpu/memory, every Pod in that namespace must declare resources (or have a LimitRange). Vim: ci\" shines on quoted YAML maps.",
+        "vi": "CKA: Khi namespace có ResourceQuota CPU/RAM, mọi Pod phải khai báo resources (hoặc có LimitRange). Vim: ci\" sửa cực nhanh các giá trị chuỗi."
+      },
+      "help_ref": ":help i\"",
+      "hint": {
+        "en": "Edit each quoted quota limit under spec.hard using ci\".",
+        "vi": "Dùng ci\" sửa từng ngưỡng quota trong ngoặc kép dưới spec.hard."
+      },
+      "filetype": "yaml",
+      "highlight_row": 8,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: ResourceQuota",
+        "metadata:",
+        "  name: finance-quota",
+        "  namespace: finance",
+        "spec:",
+        "  hard:",
+        "    pods: \"4\"",
+        "    requests.cpu: \"2\"",
+        "    requests.memory: \"2Gi\"",
+        "    limits.memory: \"4Gi\""
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: ResourceQuota",
+          "metadata:",
+          "  name: finance-quota",
+          "  namespace: finance",
+          "spec:",
+          "  hard:",
+          "    pods: \"12\"",
+          "    requests.cpu: \"6\"",
+          "    requests.memory: \"8Gi\"",
+          "    limits.memory: \"16Gi\""
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "pods == 12",
+              "vi": "pods == 12"
+            },
+            "path": "spec.hard.pods",
+            "op": "equals",
+            "value": "12"
+          },
+          {
+            "label": {
+              "en": "requests.cpu == 6",
+              "vi": "requests.cpu == 6"
+            },
+            "path": "spec.hard['requests.cpu']",
+            "op": "equals",
+            "value": "6"
+          },
+          {
+            "label": {
+              "en": "requests.memory == 8Gi",
+              "vi": "requests.memory == 8Gi"
+            },
+            "path": "spec.hard['requests.memory']",
+            "op": "equals",
+            "value": "8Gi"
+          },
+          {
+            "label": {
+              "en": "limits.memory == 16Gi",
+              "vi": "limits.memory == 16Gi"
+            },
+            "path": "spec.hard['limits.memory']",
+            "op": "equals",
+            "value": "16Gi"
+          }
+        ]
+      },
+      "par_keys": 36
+    },
+    {
+      "id": "cka-07-daemonset-controlplane",
+      "title": {
+        "en": "DaemonSet: Run on Control-Plane Nodes",
+        "vi": "DaemonSet: Chạy trên cả Control-Plane"
+      },
+      "difficulty": "intermediate",
+      "tags": [
+        "cka",
+        "daemonset"
+      ],
+      "prompt": {
+        "en": "Update DaemonSet metrics-node toleration to match node-role.kubernetes.io/control-plane (operator: Exists, effect: NoSchedule)",
+        "vi": "Chỉnh toleration của DaemonSet metrics-node khớp node-role.kubernetes.io/control-plane (operator: Exists, effect: NoSchedule)"
+      },
+      "tip_keys": "f: w C",
+      "recommended_keys": [
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Replace taint key & operator",
+            "vi": "Sửa khóa taint & operator"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKA: Since K8s 1.24+, the standard control-plane taint key is node-role.kubernetes.io/control-plane:NoSchedule. Vim: f: w C replaces full keys cleanly.",
+        "vi": "CKA: Từ K8s 1.24+, khóa taint chuẩn là node-role.kubernetes.io/control-plane:NoSchedule. Vim: f: w C thay trọn khóa không sót ký tự."
+      },
+      "help_ref": ":help C",
+      "hint": {
+        "en": "Replace key with node-role.kubernetes.io/control-plane and operator with Exists.",
+        "vi": "Đổi key thành node-role.kubernetes.io/control-plane và operator thành Exists."
+      },
+      "filetype": "yaml",
+      "highlight_row": 16,
+      "initial_lines": [
+        "apiVersion: apps/v1",
+        "kind: DaemonSet",
+        "metadata:",
+        "  name: metrics-node",
+        "  namespace: monitoring",
+        "spec:",
+        "  selector:",
+        "    matchLabels:",
+        "      app: metrics-node",
+        "  template:",
+        "    metadata:",
+        "      labels:",
+        "        app: metrics-node",
+        "    spec:",
+        "      tolerations:",
+        "        - key: node-role.kubernetes.io/master",
+        "          operator: Equal",
+        "          effect: NoSchedule",
+        "      containers:",
+        "        - name: exporter",
+        "          image: prom/node-exporter:v1.8.2"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: apps/v1",
+          "kind: DaemonSet",
+          "metadata:",
+          "  name: metrics-node",
+          "  namespace: monitoring",
+          "spec:",
+          "  selector:",
+          "    matchLabels:",
+          "      app: metrics-node",
+          "  template:",
+          "    metadata:",
+          "      labels:",
+          "        app: metrics-node",
+          "    spec:",
+          "      tolerations:",
+          "        - key: node-role.kubernetes.io/control-plane",
+          "          operator: Exists",
+          "          effect: NoSchedule",
+          "      containers:",
+          "        - name: exporter",
+          "          image: prom/node-exporter:v1.8.2"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "Tolerates control-plane NoSchedule",
+              "vi": "Chịu được taint control-plane NoSchedule"
+            },
+            "path": "spec.template.spec.tolerations",
+            "op": "contains",
+            "value": {
+              "key": "node-role.kubernetes.io/control-plane",
+              "operator": "Exists",
+              "effect": "NoSchedule"
+            }
+          }
+        ]
+      },
+      "par_keys": 36
+    },
+    {
+      "id": "cka-08-ingress-tls",
+      "title": {
+        "en": "Networking: Enable TLS on Ingress",
+        "vi": "Mạng: Bật TLS trên Ingress"
+      },
+      "difficulty": "intermediate",
+      "tags": [
+        "cka",
+        "ingress",
+        "tls"
+      ],
+      "prompt": {
+        "en": "Configure Ingress admin-ing TLS for host admin.acme.io with secretName admin-tls-cert",
+        "vi": "Cấu hình TLS trên Ingress admin-ing cho host admin.acme.io với secretName admin-tls-cert"
+      },
+      "tip_keys": "f: w C / cw",
+      "recommended_keys": [
+        {
+          "keys": "f- w C",
+          "desc": {
+            "en": "Edit YAML list item",
+            "vi": "Sửa phần tử danh sách YAML"
+          }
+        },
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Edit secretName",
+            "vi": "Sửa secretName"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKA: Ingress TLS hostnames must match the rules[].host entry and reference a TLS Secret in the same namespace.",
+        "vi": "CKA: Tên miền trong spec.tls[].hosts phải khớp rules[].host và trỏ TLS Secret cùng namespace."
+      },
+      "help_ref": ":help C",
+      "hint": {
+        "en": "Fix the TLS host entry to admin.acme.io and secretName to admin-tls-cert.",
+        "vi": "Sửa dòng host trong tls thành admin.acme.io và secretName thành admin-tls-cert."
+      },
+      "filetype": "yaml",
+      "highlight_row": 9,
+      "initial_lines": [
+        "apiVersion: networking.k8s.io/v1",
+        "kind: Ingress",
+        "metadata:",
+        "  name: admin-ing",
+        "spec:",
+        "  ingressClassName: nginx",
+        "  tls:",
+        "    - hosts:",
+        "        - wrong.acme.io",
+        "      secretName: selfsigned-old",
+        "  rules:",
+        "    - host: admin.acme.io",
+        "      http:",
+        "        paths:",
+        "          - path: /",
+        "            pathType: Prefix",
+        "            backend:",
+        "              service:",
+        "                name: admin-svc",
+        "                port:",
+        "                  number: 80"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: networking.k8s.io/v1",
+          "kind: Ingress",
+          "metadata:",
+          "  name: admin-ing",
+          "spec:",
+          "  ingressClassName: nginx",
+          "  tls:",
+          "    - hosts:",
+          "        - admin.acme.io",
+          "      secretName: admin-tls-cert",
+          "  rules:",
+          "    - host: admin.acme.io",
+          "      http:",
+          "        paths:",
+          "          - path: /",
+          "            pathType: Prefix",
+          "            backend:",
+          "              service:",
+          "                name: admin-svc",
+          "                port:",
+          "                  number: 80"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "TLS host includes admin.acme.io",
+              "vi": "TLS host có admin.acme.io"
+            },
+            "path": "spec.tls[0].hosts",
+            "op": "contains",
+            "value": "admin.acme.io"
+          },
+          {
+            "label": {
+              "en": "TLS secretName is admin-tls-cert",
+              "vi": "TLS secretName là admin-tls-cert"
+            },
+            "path": "spec.tls[0].secretName",
+            "op": "equals",
+            "value": "admin-tls-cert"
+          }
+        ]
+      },
+      "par_keys": 32
+    },
+    {
+      "id": "cka-09-node-affinity-zones",
+      "title": {
+        "en": "Scheduling: Required NodeAffinity by Zone",
+        "vi": "Lập lịch: NodeAffinity Bắt buộc theo Zone"
+      },
+      "difficulty": "advanced",
+      "tags": [
+        "cka",
+        "affinity"
+      ],
+      "prompt": {
+        "en": "Require Pods to schedule in topology.kubernetes.io/zone In [\"eu-west-1a\", \"eu-west-1b\"]",
+        "vi": "Ép Pod lập lịch vào topology.kubernetes.io/zone với toán tử In [\"eu-west-1a\", \"eu-west-1b\"]"
+      },
+      "tip_keys": "f: w C / ci[",
+      "recommended_keys": [
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Edit key & operator",
+            "vi": "Sửa key & operator"
+          }
+        },
+        {
+          "keys": "ci[",
+          "desc": {
+            "en": "Replace zone values list",
+            "vi": "Thay mảng zone values"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKA: requiredDuringSchedulingIgnoredDuringExecution acts as a hard scheduling constraint. Vim: ci[ rewrites inline arrays rapidly.",
+        "vi": "CKA: requiredDuringSchedulingIgnoredDuringExecution là ràng buộc lập lịch cứng. Vim: ci[ sửa nhanh mảng inline."
+      },
+      "help_ref": ":help ci",
+      "hint": {
+        "en": "Update key to topology.kubernetes.io/zone, operator to In, and values list with ci[.",
+        "vi": "Sửa key thành topology.kubernetes.io/zone, operator thành In và mảng values bằng ci[."
+      },
+      "filetype": "yaml",
+      "highlight_row": 20,
+      "initial_lines": [
+        "apiVersion: apps/v1",
+        "kind: Deployment",
+        "metadata:",
+        "  name: eu-api",
+        "spec:",
+        "  replicas: 2",
+        "  selector:",
+        "    matchLabels:",
+        "      app: eu-api",
+        "  template:",
+        "    metadata:",
+        "      labels:",
+        "        app: eu-api",
+        "    spec:",
+        "      affinity:",
+        "        nodeAffinity:",
+        "          requiredDuringSchedulingIgnoredDuringExecution:",
+        "            nodeSelectorTerms:",
+        "              - matchExpressions:",
+        "                  - key: zone-old",
+        "                    operator: NotIn",
+        "                    values: [\"us-west-1a\"]",
+        "      containers:",
+        "        - name: api",
+        "          image: ghcr.io/acme/eu-api:1.2.0"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: apps/v1",
+          "kind: Deployment",
+          "metadata:",
+          "  name: eu-api",
+          "spec:",
+          "  replicas: 2",
+          "  selector:",
+          "    matchLabels:",
+          "      app: eu-api",
+          "  template:",
+          "    metadata:",
+          "      labels:",
+          "        app: eu-api",
+          "    spec:",
+          "      affinity:",
+          "        nodeAffinity:",
+          "          requiredDuringSchedulingIgnoredDuringExecution:",
+          "            nodeSelectorTerms:",
+          "              - matchExpressions:",
+          "                  - key: topology.kubernetes.io/zone",
+          "                    operator: In",
+          "                    values: [\"eu-west-1a\", \"eu-west-1b\"]",
+          "      containers:",
+          "        - name: api",
+          "          image: ghcr.io/acme/eu-api:1.2.0"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "Key is topology.kubernetes.io/zone",
+              "vi": "Key là topology.kubernetes.io/zone"
+            },
+            "path": "spec.template.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[0].matchExpressions[0].key",
+            "op": "equals",
+            "value": "topology.kubernetes.io/zone"
+          },
+          {
+            "label": {
+              "en": "Operator is In",
+              "vi": "Toán tử là In"
+            },
+            "path": "spec.template.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[0].matchExpressions[0].operator",
+            "op": "equals",
+            "value": "In"
+          },
+          {
+            "label": {
+              "en": "Values match EU zones",
+              "vi": "Giá trị khớp 2 zone EU"
+            },
+            "path": "spec.template.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[0].matchExpressions[0].values",
+            "op": "equals",
+            "value": [
+              "eu-west-1a",
+              "eu-west-1b"
+            ]
+          }
+        ]
+      },
+      "par_keys": 66
+    },
+    {
+      "id": "cka-10-troubleshoot-indent-vol",
+      "title": {
+        "en": "Troubleshoot: Misaligned volumeMounts & Volume Name",
+        "vi": "Gỡ lỗi: Lệch Thụt lề volumeMounts & Tên Volume"
+      },
+      "difficulty": "advanced",
+      "tags": [
+        "cka",
+        "troubleshooting",
+        "indent"
+      ],
+      "prompt": {
+        "en": "Indent volumeMounts inside container 'app' and align volume name to 'app-conf'",
+        "vi": "Đẩy thụt lề volumeMounts vào đúng trong container 'app' và đồng bộ tên volume thành 'app-conf'"
+      },
+      "tip_keys": "V2j > / cw",
+      "recommended_keys": [
+        {
+          "keys": "V2j>",
+          "desc": {
+            "en": "Indent 3-line volumeMounts block",
+            "vi": "Thụt vào khối volumeMounts 3 dòng"
+          }
+        },
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Fix volume name",
+            "vi": "Sửa tên volume"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKA: Misplaced YAML indentation causes silent validation failures on kubectl apply. Vim: V + > shifts entire blocks cleanly.",
+        "vi": "CKA: Lệch cấp thụt lề YAML là lỗi kinh điển khiến kubectl apply từ chối manifest. Vim: V + > dịch khối chuẩn xác."
+      },
+      "help_ref": ":help v_>",
+      "hint": {
+        "en": "Select volumeMounts + 2 lines with V2j> to indent under container, then rename 'conf-typo' -> 'app-conf'.",
+        "vi": "Chọn 3 dòng volumeMounts bằng V2j> để thụt vào trong container, rồi sửa 'conf-typo' -> 'app-conf'."
+      },
+      "filetype": "yaml",
+      "highlight_row": 9,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: Pod",
+        "metadata:",
+        "  name: broken-conf",
+        "spec:",
+        "  containers:",
+        "    - name: app",
+        "      image: nginx:1.27.3",
+        "  volumeMounts:",
+        "    - name: app-conf",
+        "      mountPath: /etc/nginx/conf.d",
+        "  volumes:",
+        "    - name: conf-typo",
+        "      configMap:",
+        "        name: nginx-settings"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: Pod",
+          "metadata:",
+          "  name: broken-conf",
+          "spec:",
+          "  containers:",
+          "    - name: app",
+          "      image: nginx:1.27.3",
+          "      volumeMounts:",
+          "        - name: app-conf",
+          "          mountPath: /etc/nginx/conf.d",
+          "  volumes:",
+          "    - name: app-conf",
+          "      configMap:",
+          "        name: nginx-settings"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "volumeMounts inside app container",
+              "vi": "volumeMounts nằm trong container app"
+            },
+            "path": "spec.containers[name=app].volumeMounts",
+            "op": "contains",
+            "value": {
+              "name": "app-conf",
+              "mountPath": "/etc/nginx/conf.d"
+            }
+          },
+          {
+            "label": {
+              "en": "No top-level spec.volumeMounts",
+              "vi": "Không còn spec.volumeMounts sai vị trí"
+            },
+            "path": "spec.volumeMounts",
+            "op": "not_exists"
+          },
+          {
+            "label": {
+              "en": "Volume named app-conf",
+              "vi": "Volume mang tên app-conf"
+            },
+            "path": "spec.volumes[name=app-conf].configMap.name",
+            "op": "equals",
+            "value": "nginx-settings"
+          }
+        ]
+      },
+      "par_keys": 30
+    },
+    {
+      "id": "cka-11-troubleshoot-selector-port",
+      "title": {
+        "en": "Troubleshoot: Broken Deployment & Service Wiring",
+        "vi": "Gỡ lỗi: Đứt Kết nối Deployment & Service"
+      },
+      "difficulty": "advanced",
+      "tags": [
+        "cka",
+        "troubleshooting",
+        "service"
+      ],
+      "prompt": {
+        "en": "Align Deployment template label, Service selector to app=ledger, and Service targetPort to 8443",
+        "vi": "Đồng bộ template label của Deployment, selector của Service thành app=ledger và targetPort=8443"
+      },
+      "tip_keys": "f: w C / /",
+      "recommended_keys": [
+        {
+          "keys": "/ledger",
+          "desc": {
+            "en": "Verify label consistency",
+            "vi": "Kiểm tra đồng nhất nhãn"
+          }
+        },
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Fix broken fields",
+            "vi": "Sửa nhanh các trường sai"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKA: Always trace 3 hops when debugging empty Endpoints: Deployment matchLabels -> Pod labels -> Service selector -> containerPort/targetPort.",
+        "vi": "CKA: Khi Service không có Endpoints, kiểm tra đủ 3 mắt xích: matchLabels -> Pod labels -> Service selector -> containerPort/targetPort."
+      },
+      "help_ref": ":help /",
+      "hint": {
+        "en": "Fix template label -> ledger, Service selector -> ledger, and targetPort -> 8443.",
+        "vi": "Sửa template label -> ledger, Service selector -> ledger và targetPort -> 8443."
+      },
+      "filetype": "yaml",
+      "highlight_row": 13,
+      "initial_lines": [
+        "apiVersion: apps/v1",
+        "kind: Deployment",
+        "metadata:",
+        "  name: ledger",
+        "spec:",
+        "  replicas: 2",
+        "  selector:",
+        "    matchLabels:",
+        "      app: ledger",
+        "  template:",
+        "    metadata:",
+        "      labels:",
+        "        app: ledgr-typo",
+        "    spec:",
+        "      containers:",
+        "        - name: ledger",
+        "          image: ghcr.io/acme/ledger:1.4.0",
+        "          ports:",
+        "            - containerPort: 8443",
+        "---",
+        "apiVersion: v1",
+        "kind: Service",
+        "metadata:",
+        "  name: ledger-svc",
+        "spec:",
+        "  selector:",
+        "    app: ledger-v0",
+        "  ports:",
+        "    - port: 443",
+        "      targetPort: 8080"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: apps/v1",
+          "kind: Deployment",
+          "metadata:",
+          "  name: ledger",
+          "spec:",
+          "  replicas: 2",
+          "  selector:",
+          "    matchLabels:",
+          "      app: ledger",
+          "  template:",
+          "    metadata:",
+          "      labels:",
+          "        app: ledger",
+          "    spec:",
+          "      containers:",
+          "        - name: ledger",
+          "          image: ghcr.io/acme/ledger:1.4.0",
+          "          ports:",
+          "            - containerPort: 8443",
+          "---",
+          "apiVersion: v1",
+          "kind: Service",
+          "metadata:",
+          "  name: ledger-svc",
+          "spec:",
+          "  selector:",
+          "    app: ledger",
+          "  ports:",
+          "    - port: 443",
+          "      targetPort: 8443"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "Deployment template label app=ledger",
+              "vi": "Template label là app=ledger"
+            },
+            "path": "spec.template.metadata.labels.app",
+            "op": "equals",
+            "value": "ledger",
+            "doc_match": {
+              "kind": "Deployment"
+            }
+          },
+          {
+            "label": {
+              "en": "Service selector app=ledger",
+              "vi": "Service selector là app=ledger"
+            },
+            "path": "spec.selector.app",
+            "op": "equals",
+            "value": "ledger",
+            "doc_match": {
+              "kind": "Service"
+            }
+          },
+          {
+            "label": {
+              "en": "Service targetPort == 8443",
+              "vi": "Service targetPort == 8443"
+            },
+            "path": "spec.ports[0].targetPort",
+            "op": "equals",
+            "value": 8443,
+            "doc_match": {
+              "kind": "Service"
+            }
+          }
+        ]
+      },
+      "par_keys": 38
+    },
+    {
+      "id": "cka-12-limitrange-defaults",
+      "title": {
+        "en": "Governance: Container LimitRange Defaults",
+        "vi": "Quản trị: Mặc định LimitRange cho Container"
+      },
+      "difficulty": "advanced",
+      "tags": [
+        "cka",
+        "limitrange"
+      ],
+      "prompt": {
+        "en": "Set Container defaultRequest (cpu=150m, memory=128Mi) and default limit (cpu=600m, memory=512Mi)",
+        "vi": "Đặt Container defaultRequest (cpu=150m, memory=128Mi) và default limit (cpu=600m, memory=512Mi)"
+      },
+      "tip_keys": "f: w C",
+      "recommended_keys": [
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Edit each quantity",
+            "vi": "Sửa từng giá trị tài nguyên"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKA: LimitRange automatically injects default requests/limits into containers that omit them, preventing ResourceQuota rejections.",
+        "vi": "CKA: LimitRange tự bơm requests/limits mặc định cho container quên khai báo để không bị ResourceQuota từ chối."
+      },
+      "help_ref": ":help C",
+      "hint": {
+        "en": "Update the 4 cpu/memory lines cleanly using f: w C.",
+        "vi": "Sửa 4 dòng cpu/memory bằng f: w C."
+      },
+      "filetype": "yaml",
+      "highlight_row": 10,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: LimitRange",
+        "metadata:",
+        "  name: ns-defaults",
+        "  namespace: dev",
+        "spec:",
+        "  limits:",
+        "    - type: Container",
+        "      defaultRequest:",
+        "        cpu: 50m",
+        "        memory: 64Mi",
+        "      default:",
+        "        cpu: 200m",
+        "        memory: 256Mi"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: LimitRange",
+          "metadata:",
+          "  name: ns-defaults",
+          "  namespace: dev",
+          "spec:",
+          "  limits:",
+          "    - type: Container",
+          "      defaultRequest:",
+          "        cpu: 150m",
+          "        memory: 128Mi",
+          "      default:",
+          "        cpu: 600m",
+          "        memory: 512Mi"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "defaultRequest cpu == 150m",
+              "vi": "defaultRequest cpu == 150m"
+            },
+            "path": "spec.limits[type=Container].defaultRequest.cpu",
+            "op": "equals",
+            "value": "150m"
+          },
+          {
+            "label": {
+              "en": "defaultRequest memory == 128Mi",
+              "vi": "defaultRequest memory == 128Mi"
+            },
+            "path": "spec.limits[type=Container].defaultRequest.memory",
+            "op": "equals",
+            "value": "128Mi"
+          },
+          {
+            "label": {
+              "en": "default cpu == 600m",
+              "vi": "default cpu == 600m"
+            },
+            "path": "spec.limits[type=Container].default.cpu",
+            "op": "equals",
+            "value": "600m"
+          },
+          {
+            "label": {
+              "en": "default memory == 512Mi",
+              "vi": "default memory == 512Mi"
+            },
+            "path": "spec.limits[type=Container].default.memory",
+            "op": "equals",
+            "value": "512Mi"
+          }
+        ]
+      },
+      "par_keys": 40
+    },
+    {
+      "id": "cka-13-pv-pvc-pod-stack",
+      "title": {
+        "en": "Full Storage Stack: PV + PVC + Pod Binding",
+        "vi": "Chuỗi Lưu trữ Đầy đủ: PV + PVC + Pod"
+      },
+      "difficulty": "master",
+      "tags": [
+        "cka",
+        "storage",
+        "multi-doc"
+      ],
+      "prompt": {
+        "en": "Sync storageClassName to 'fast-local' on PV & PVC, set PV reclaimPolicy Retain, PVC request 10Gi, and mount PVC 'pvc-app' in Pod at /data",
+        "vi": "Đồng bộ storageClassName='fast-local' cho PV & PVC, PV reclaimPolicy=Retain, PVC 10Gi và gắn PVC 'pvc-app' vào Pod tại /data"
+      },
+      "tip_keys": ":%s / f: w C",
+      "recommended_keys": [
+        {
+          "keys": ":%s/a/b/g",
+          "desc": {
+            "en": "Sync storageClassName everywhere",
+            "vi": "Đồng bộ storageClassName"
+          }
+        },
+        {
+          "keys": "/---",
+          "desc": {
+            "en": "Jump between YAML docs",
+            "vi": "Nhảy giữa các tài liệu YAML"
+          }
+        },
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Edit storage fields",
+            "vi": "Sửa nhanh trường lưu trữ"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKA: End-to-end storage tasks require PV capacity >= PVC request, matching storageClassName & accessModes, and matching Pod claimName. Vim: :%s updates all docs together.",
+        "vi": "CKA: Bài thi lưu trữ đầy đủ đòi hỏi khớp storageClassName, dung lượng PV >= PVC và đúng claimName trong Pod. Vim: :%s đồng bộ nhiều tài liệu trong 1 lệnh."
+      },
+      "help_ref": ":help :substitute",
+      "hint": {
+        "en": "Run :%s/wrong-class/fast-local/g<CR>, set Retain, set PVC storage 10Gi, and update Pod claimName -> pvc-app & mountPath -> /data.",
+        "vi": "Chạy :%s/wrong-class/fast-local/g<CR>, đặt Retain, sửa PVC 10Gi, rồi sửa claimName -> pvc-app và mountPath -> /data."
+      },
+      "filetype": "yaml",
+      "highlight_row": 10,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: PersistentVolume",
+        "metadata:",
+        "  name: pv-app",
+        "spec:",
+        "  capacity:",
+        "    storage: 10Gi",
+        "  accessModes:",
+        "    - ReadWriteOnce",
+        "  persistentVolumeReclaimPolicy: Delete",
+        "  storageClassName: wrong-class",
+        "  hostPath:",
+        "    path: /srv/app",
+        "---",
+        "apiVersion: v1",
+        "kind: PersistentVolumeClaim",
+        "metadata:",
+        "  name: pvc-app",
+        "spec:",
+        "  accessModes:",
+        "    - ReadWriteOnce",
+        "  storageClassName: wrong-class",
+        "  resources:",
+        "    requests:",
+        "      storage: 20Gi",
+        "---",
+        "apiVersion: v1",
+        "kind: Pod",
+        "metadata:",
+        "  name: data-writer",
+        "spec:",
+        "  containers:",
+        "    - name: writer",
+        "      image: busybox:1.36",
+        "      command: [\"sleep\", \"3600\"]",
+        "      volumeMounts:",
+        "        - name: vol",
+        "          mountPath: /wrong",
+        "  volumes:",
+        "    - name: vol",
+        "      persistentVolumeClaim:",
+        "        claimName: pvc-wrong"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: PersistentVolume",
+          "metadata:",
+          "  name: pv-app",
+          "spec:",
+          "  capacity:",
+          "    storage: 10Gi",
+          "  accessModes:",
+          "    - ReadWriteOnce",
+          "  persistentVolumeReclaimPolicy: Retain",
+          "  storageClassName: fast-local",
+          "  hostPath:",
+          "    path: /srv/app",
+          "---",
+          "apiVersion: v1",
+          "kind: PersistentVolumeClaim",
+          "metadata:",
+          "  name: pvc-app",
+          "spec:",
+          "  accessModes:",
+          "    - ReadWriteOnce",
+          "  storageClassName: fast-local",
+          "  resources:",
+          "    requests:",
+          "      storage: 10Gi",
+          "---",
+          "apiVersion: v1",
+          "kind: Pod",
+          "metadata:",
+          "  name: data-writer",
+          "spec:",
+          "  containers:",
+          "    - name: writer",
+          "      image: busybox:1.36",
+          "      command: [\"sleep\", \"3600\"]",
+          "      volumeMounts:",
+          "        - name: vol",
+          "          mountPath: /data",
+          "  volumes:",
+          "    - name: vol",
+          "      persistentVolumeClaim:",
+          "        claimName: pvc-app"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "PV storageClassName == fast-local",
+              "vi": "PV storageClassName == fast-local"
+            },
+            "path": "spec.storageClassName",
+            "op": "equals",
+            "value": "fast-local",
+            "doc_match": {
+              "kind": "PersistentVolume"
+            }
+          },
+          {
+            "label": {
+              "en": "PV reclaimPolicy == Retain",
+              "vi": "PV reclaimPolicy == Retain"
+            },
+            "path": "spec.persistentVolumeReclaimPolicy",
+            "op": "equals",
+            "value": "Retain",
+            "doc_match": {
+              "kind": "PersistentVolume"
+            }
+          },
+          {
+            "label": {
+              "en": "PVC storageClassName == fast-local",
+              "vi": "PVC storageClassName == fast-local"
+            },
+            "path": "spec.storageClassName",
+            "op": "equals",
+            "value": "fast-local",
+            "doc_match": {
+              "kind": "PersistentVolumeClaim"
+            }
+          },
+          {
+            "label": {
+              "en": "PVC requests 10Gi",
+              "vi": "PVC yêu cầu 10Gi"
+            },
+            "path": "spec.resources.requests.storage",
+            "op": "equals",
+            "value": "10Gi",
+            "doc_match": {
+              "kind": "PersistentVolumeClaim"
+            }
+          },
+          {
+            "label": {
+              "en": "Pod mounts pvc-app at /data",
+              "vi": "Pod gắn pvc-app tại /data"
+            },
+            "path": "spec.containers[name=writer].volumeMounts",
+            "op": "contains",
+            "value": {
+              "name": "vol",
+              "mountPath": "/data"
+            },
+            "doc_match": {
+              "kind": "Pod"
+            }
+          },
+          {
+            "label": {
+              "en": "Pod claimName == pvc-app",
+              "vi": "Pod claimName == pvc-app"
+            },
+            "path": "spec.volumes[name=vol].persistentVolumeClaim.claimName",
+            "op": "equals",
+            "value": "pvc-app",
+            "doc_match": {
+              "kind": "Pod"
+            }
+          }
+        ]
+      },
+      "par_keys": 62
+    },
+    {
+      "id": "cka-14-statefulset-headless",
+      "title": {
+        "en": "StatefulSet + Headless Service & PVC Template",
+        "vi": "StatefulSet + Headless Service & PVC Template"
+      },
+      "difficulty": "master",
+      "tags": [
+        "cka",
+        "statefulset",
+        "headless"
+      ],
+      "prompt": {
+        "en": "Set Service clusterIP: None, point StatefulSet serviceName to 'kafka-hl', scale to 3, and set volumeClaimTemplates storage to 20Gi",
+        "vi": "Đặt Service clusterIP=None, trỏ StatefulSet serviceName='kafka-hl', replicas=3 và volumeClaimTemplates storage=20Gi"
+      },
+      "tip_keys": "o / Ctrl-a / f: w C",
+      "recommended_keys": [
+        {
+          "keys": "o",
+          "desc": {
+            "en": "Insert clusterIP: None",
+            "vi": "Thêm dòng clusterIP: None"
+          }
+        },
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Update serviceName & storage",
+            "vi": "Sửa serviceName & dung lượng"
+          }
+        },
+        {
+          "keys": "2 Ctrl-a",
+          "desc": {
+            "en": "Scale to 3",
+            "vi": "Tăng lên 3"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKA: StatefulSet gives each Pod a stable DNS identity (<pod>-0.<serviceName>) and dedicated PVC via volumeClaimTemplates.",
+        "vi": "CKA: StatefulSet cấp định danh DNS ổn định (<pod>-0.<serviceName>) và PVC riêng từng Pod qua volumeClaimTemplates."
+      },
+      "help_ref": ":help o",
+      "hint": {
+        "en": "Add 'clusterIP: None' in Service, fix serviceName -> kafka-hl, increment replicas to 3, and change 5Gi -> 20Gi.",
+        "vi": "Thêm 'clusterIP: None' ở Service, sửa serviceName -> kafka-hl, tăng replicas lên 3 và đổi 5Gi -> 20Gi."
+      },
+      "filetype": "yaml",
+      "highlight_row": 6,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: Service",
+        "metadata:",
+        "  name: kafka-hl",
+        "spec:",
+        "  selector:",
+        "    app: kafka",
+        "  ports:",
+        "    - port: 9092",
+        "---",
+        "apiVersion: apps/v1",
+        "kind: StatefulSet",
+        "metadata:",
+        "  name: kafka",
+        "spec:",
+        "  serviceName: wrong-hl",
+        "  replicas: 1",
+        "  selector:",
+        "    matchLabels:",
+        "      app: kafka",
+        "  template:",
+        "    metadata:",
+        "      labels:",
+        "        app: kafka",
+        "    spec:",
+        "      containers:",
+        "        - name: kafka",
+        "          image: apache/kafka:3.8.0",
+        "  volumeClaimTemplates:",
+        "    - metadata:",
+        "        name: data",
+        "      spec:",
+        "        accessModes: [\"ReadWriteOnce\"]",
+        "        resources:",
+        "          requests:",
+        "            storage: 5Gi"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: Service",
+          "metadata:",
+          "  name: kafka-hl",
+          "spec:",
+          "  clusterIP: None",
+          "  selector:",
+          "    app: kafka",
+          "  ports:",
+          "    - port: 9092",
+          "---",
+          "apiVersion: apps/v1",
+          "kind: StatefulSet",
+          "metadata:",
+          "  name: kafka",
+          "spec:",
+          "  serviceName: kafka-hl",
+          "  replicas: 3",
+          "  selector:",
+          "    matchLabels:",
+          "      app: kafka",
+          "  template:",
+          "    metadata:",
+          "      labels:",
+          "        app: kafka",
+          "    spec:",
+          "      containers:",
+          "        - name: kafka",
+          "          image: apache/kafka:3.8.0",
+          "  volumeClaimTemplates:",
+          "    - metadata:",
+          "        name: data",
+          "      spec:",
+          "        accessModes: [\"ReadWriteOnce\"]",
+          "        resources:",
+          "          requests:",
+          "            storage: 20Gi"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "Service clusterIP is None",
+              "vi": "Service clusterIP là None"
+            },
+            "path": "spec.clusterIP",
+            "op": "equals",
+            "value": "None",
+            "doc_match": {
+              "kind": "Service"
+            }
+          },
+          {
+            "label": {
+              "en": "StatefulSet serviceName is kafka-hl",
+              "vi": "StatefulSet serviceName là kafka-hl"
+            },
+            "path": "spec.serviceName",
+            "op": "equals",
+            "value": "kafka-hl",
+            "doc_match": {
+              "kind": "StatefulSet"
+            }
+          },
+          {
+            "label": {
+              "en": "StatefulSet replicas is 3",
+              "vi": "StatefulSet replicas là 3"
+            },
+            "path": "spec.replicas",
+            "op": "equals",
+            "value": 3,
+            "doc_match": {
+              "kind": "StatefulSet"
+            }
+          },
+          {
+            "label": {
+              "en": "PVC template requests 20Gi",
+              "vi": "PVC template yêu cầu 20Gi"
+            },
+            "path": "spec.volumeClaimTemplates[0].spec.resources.requests.storage",
+            "op": "equals",
+            "value": "20Gi",
+            "doc_match": {
+              "kind": "StatefulSet"
+            }
+          }
+        ]
+      },
+      "par_keys": 52
+    },
+    {
+      "id": "cka-15-pod-antiaffinity-ha",
+      "title": {
+        "en": "HA Scheduling: PodAntiAffinity Across Nodes",
+        "vi": "Lập lịch HA: Phân tán Pod bằng PodAntiAffinity"
+      },
+      "difficulty": "master",
+      "tags": [
+        "cka",
+        "affinity",
+        "ha"
+      ],
+      "prompt": {
+        "en": "Configure required podAntiAffinity on Deployment 'core-dns-cache' using topologyKey 'kubernetes.io/hostname' matching app=core-dns-cache",
+        "vi": "Cấu hình required podAntiAffinity trên Deployment 'core-dns-cache' với topologyKey 'kubernetes.io/hostname' khớp app=core-dns-cache"
+      },
+      "tip_keys": "f: w C / ci[",
+      "recommended_keys": [
+        {
+          "keys": "ci[",
+          "desc": {
+            "en": "Edit anti-affinity values",
+            "vi": "Sửa mảng values anti-affinity"
+          }
+        },
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Set topologyKey",
+            "vi": "Đặt topologyKey"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKA: podAntiAffinity with topologyKey kubernetes.io/hostname guarantees two replicas never land on the same node.",
+        "vi": "CKA: podAntiAffinity với topologyKey kubernetes.io/hostname đảm bảo 2 replica không bao giờ rơi vào cùng 1 node."
+      },
+      "help_ref": ":help ci",
+      "hint": {
+        "en": "Fix labelSelector values to [\"core-dns-cache\"] and topologyKey to kubernetes.io/hostname.",
+        "vi": "Sửa mảng values thành [\"core-dns-cache\"] và topologyKey thành kubernetes.io/hostname."
+      },
+      "filetype": "yaml",
+      "highlight_row": 22,
+      "initial_lines": [
+        "apiVersion: apps/v1",
+        "kind: Deployment",
+        "metadata:",
+        "  name: core-dns-cache",
+        "spec:",
+        "  replicas: 3",
+        "  selector:",
+        "    matchLabels:",
+        "      app: core-dns-cache",
+        "  template:",
+        "    metadata:",
+        "      labels:",
+        "        app: core-dns-cache",
+        "    spec:",
+        "      affinity:",
+        "        podAntiAffinity:",
+        "          requiredDuringSchedulingIgnoredDuringExecution:",
+        "            - labelSelector:",
+        "                matchExpressions:",
+        "                  - key: app",
+        "                    operator: In",
+        "                    values: [\"wrong-app\"]",
+        "              topologyKey: wrong-topology",
+        "      containers:",
+        "        - name: cache",
+        "          image: coredns/coredns:1.11.3"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: apps/v1",
+          "kind: Deployment",
+          "metadata:",
+          "  name: core-dns-cache",
+          "spec:",
+          "  replicas: 3",
+          "  selector:",
+          "    matchLabels:",
+          "      app: core-dns-cache",
+          "  template:",
+          "    metadata:",
+          "      labels:",
+          "        app: core-dns-cache",
+          "    spec:",
+          "      affinity:",
+          "        podAntiAffinity:",
+          "          requiredDuringSchedulingIgnoredDuringExecution:",
+          "            - labelSelector:",
+          "                matchExpressions:",
+          "                  - key: app",
+          "                    operator: In",
+          "                    values: [\"core-dns-cache\"]",
+          "              topologyKey: kubernetes.io/hostname",
+          "      containers:",
+          "        - name: cache",
+          "          image: coredns/coredns:1.11.3"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "Anti-affinity targets core-dns-cache",
+              "vi": "Anti-affinity chọn core-dns-cache"
+            },
+            "path": "spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution[0].labelSelector.matchExpressions[0].values",
+            "op": "contains",
+            "value": "core-dns-cache"
+          },
+          {
+            "label": {
+              "en": "topologyKey is kubernetes.io/hostname",
+              "vi": "topologyKey là kubernetes.io/hostname"
+            },
+            "path": "spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution[0].topologyKey",
+            "op": "equals",
+            "value": "kubernetes.io/hostname"
+          }
+        ]
+      },
+      "par_keys": 44
+    },
+    {
+      "id": "cka-16-priority-deployment",
+      "title": {
+        "en": "Multi-Doc: PriorityClass + Critical Workload",
+        "vi": "Đa tài liệu: PriorityClass + Workload Quan trọng"
+      },
+      "difficulty": "master",
+      "tags": [
+        "cka",
+        "priorityclass",
+        "multi-doc"
+      ],
+      "prompt": {
+        "en": "Set PriorityClass 'high-priority' value=100000, preemptionPolicy=Never, and assign priorityClassName 'high-priority' on Deployment 'ingester'",
+        "vi": "Đặt PriorityClass 'high-priority' value=100000, preemptionPolicy=Never và gán priorityClassName='high-priority' cho Deployment 'ingester'"
+      },
+      "tip_keys": "f: w C / o",
+      "recommended_keys": [
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Edit value & preemptionPolicy",
+            "vi": "Sửa value & preemptionPolicy"
+          }
+        },
+        {
+          "keys": "/containers",
+          "desc": {
+            "en": "Jump to pod spec",
+            "vi": "Nhảy tới pod spec"
+          }
+        },
+        {
+          "keys": "O",
+          "desc": {
+            "en": "Insert priorityClassName above",
+            "vi": "Chèn priorityClassName phía trên"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKA: Assigning priorityClassName ensures critical workloads schedule first when cluster resources are tight.",
+        "vi": "CKA: Gán priorityClassName đảm bảo workload quan trọng được ưu tiên lập lịch khi tài nguyên cluster khan hiếm."
+      },
+      "help_ref": ":help O",
+      "hint": {
+        "en": "Fix value -> 100000 and preemptionPolicy -> Never in doc 1, then add 'priorityClassName: high-priority' under Deployment pod spec.",
+        "vi": "Sửa value -> 100000 và preemptionPolicy -> Never ở doc 1, rồi thêm 'priorityClassName: high-priority' vào pod spec của Deployment."
+      },
+      "filetype": "yaml",
+      "highlight_row": 5,
+      "initial_lines": [
+        "apiVersion: scheduling.k8s.io/v1",
+        "kind: PriorityClass",
+        "metadata:",
+        "  name: high-priority",
+        "value: 100",
+        "globalDefault: false",
+        "preemptionPolicy: PreemptLowerPriority",
+        "---",
+        "apiVersion: apps/v1",
+        "kind: Deployment",
+        "metadata:",
+        "  name: ingester",
+        "spec:",
+        "  replicas: 2",
+        "  selector:",
+        "    matchLabels:",
+        "      app: ingester",
+        "  template:",
+        "    metadata:",
+        "      labels:",
+        "        app: ingester",
+        "    spec:",
+        "      containers:",
+        "        - name: ingester",
+        "          image: ghcr.io/acme/ingester:1.0.0"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: scheduling.k8s.io/v1",
+          "kind: PriorityClass",
+          "metadata:",
+          "  name: high-priority",
+          "value: 100000",
+          "globalDefault: false",
+          "preemptionPolicy: Never",
+          "---",
+          "apiVersion: apps/v1",
+          "kind: Deployment",
+          "metadata:",
+          "  name: ingester",
+          "spec:",
+          "  replicas: 2",
+          "  selector:",
+          "    matchLabels:",
+          "      app: ingester",
+          "  template:",
+          "    metadata:",
+          "      labels:",
+          "        app: ingester",
+          "    spec:",
+          "      priorityClassName: high-priority",
+          "      containers:",
+          "        - name: ingester",
+          "          image: ghcr.io/acme/ingester:1.0.0"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "PriorityClass value is 100000",
+              "vi": "PriorityClass value là 100000"
+            },
+            "path": "value",
+            "op": "equals",
+            "value": 100000,
+            "doc_match": {
+              "kind": "PriorityClass"
+            }
+          },
+          {
+            "label": {
+              "en": "preemptionPolicy is Never",
+              "vi": "preemptionPolicy là Never"
+            },
+            "path": "preemptionPolicy",
+            "op": "equals",
+            "value": "Never",
+            "doc_match": {
+              "kind": "PriorityClass"
+            }
+          },
+          {
+            "label": {
+              "en": "Deployment sets priorityClassName: high-priority",
+              "vi": "Deployment đặt priorityClassName: high-priority"
+            },
+            "path": "spec.template.spec.priorityClassName",
+            "op": "equals",
+            "value": "high-priority",
+            "doc_match": {
+              "kind": "Deployment"
+            }
+          }
+        ]
+      },
+      "par_keys": 52
+    }
+  ]
+}

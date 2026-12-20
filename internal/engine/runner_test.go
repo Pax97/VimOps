@@ -114,6 +114,37 @@ func TestPrepareAndCollectResult(t *testing.T) {
 	if !badRes.Aborted {
 		t.Errorf("expected aborted fallback on corrupt result.json, got %+v", badRes)
 	}
+
+	// 6. VOPS_BIN propagation & SSH tunnel fallback / strict failure for config_semantic sessions
+	t.Setenv("VOPS_BIN", "/custom/bin/vops")
+	semSpec := model.SessionSpec{
+		ID:   "sem-spec",
+		Mode: model.ModeTutor,
+		Exercises: []model.SessionExercise{
+			{
+				Validation: model.ValidationSpec{Type: model.ValidateConfigSemantic, Format: "k8s_yaml"},
+			},
+		},
+	}
+	tunCfg := cfg
+	tunCfg.Validators.Enabled = true
+	tunCfg.Validators.K8s.Mode = "ssh_tunnel"
+	tunCfg.Validators.K8s.SSH.Host = "" // causes StartSSHTunnel error
+	tunCfg.Validators.StrictExternal = false
+
+	prepFallback, err := Prepare(assets, semSpec, tunCfg, log)
+	if err != nil {
+		t.Fatalf("expected offline fallback when ssh_tunnel fails and strict_external=false, got: %v", err)
+	}
+	if !strings.Contains(strings.Join(prepFallback.Cmd.Env, "\n"), "VOPS_BIN=/custom/bin/vops") {
+		t.Errorf("expected VOPS_BIN override in env")
+	}
+	_ = prepFallback.CollectResult()
+
+	tunCfg.Validators.StrictExternal = true
+	if _, err := Prepare(assets, semSpec, tunCfg, log); err == nil {
+		t.Errorf("expected error when ssh_tunnel fails and strict_external=true")
+	}
 }
 
 func TestLessonToSpecAndRushPackToSpec(t *testing.T) {

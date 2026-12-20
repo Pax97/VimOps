@@ -2,5 +2,5 @@ package vimops
 
 import "embed"
 
-//go:embed curriculum/*.json games/*.json internal/engine/lua/init.lua
+//go:embed curriculum games internal/engine/lua/init.lua
 var EmbeddedAssets embed.FS

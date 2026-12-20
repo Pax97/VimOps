@@ -9,6 +9,7 @@ local uv = vim.uv or vim.loop
 local spec_path = vim.env.VOPS_SPEC
 local result_path = vim.env.VOPS_RESULT
 local real_file_path = vim.env.VOPS_REALFILE
+local vops_bin = vim.env.VOPS_BIN or ""
 local session_dir = vim.env.VOPS_SESSIONDIR or ""
 if session_dir ~= "" then
   session_dir = uv.fs_realpath(session_dir) or session_dir
@@ -84,7 +85,17 @@ if lang == "vi" then
     exercise_label = "Bài tập",
     controls = "<Space>h Gợi ý  |  <Space>d Đáp án  |  <Space>t Lý thuyết  |  <Space>r Làm lại  |  :q Thoát",
     controls_motion = "<Space>h Gợi ý  |  <Space>t Lý thuyết  |  <Space>r Làm lại  |  :q Thoát",
+    controls_config = "<Space>c Kiểm tra  |  <Space>h Gợi ý  |  <Space>d Đáp án  |  <Space>t Lý thuyết  |  <Space>r Làm lại  |  :q Thoát",
     controls_rush = "<Space>s Bỏ qua  |  <Space>r Đặt lại  |  <Space>h Gợi ý: %s  |  <Space>d Đáp án  |  <Space>t Bộ phím  |  :q Dừng",
+    controls_rush_config = "<Space>c Kiểm tra  |  <Space>s Bỏ qua  |  <Space>r Đặt lại  |  <Space>h Gợi ý: %s  |  <Space>d Đáp án  |  <Space>t Bộ phím  |  :q Dừng",
+    sidebar_checks = "▸ Kiểm tra cấu hình (<Space>c):",
+    config_checking = "⏳ Đang kiểm tra cấu hình...",
+    config_yaml_err = "⚠ Lỗi cú pháp YAML (dòng %d): %s",
+    config_ext_ok = "✓ Kiểm tra ngoài (%s): Đạt",
+    config_ext_skip = "ℹ Bỏ qua kiểm tra ngoài: %s",
+    config_ext_fail = "✗ Lỗi kiểm tra ngoài (%s): %s",
+    config_need_full = "✓ Offline đạt! Nhấn <Space>c hoặc :w để chạy dry-run ngoài",
+    config_bin_missing = "⚠ Thiếu VOPS_BIN để kiểm tra config_semantic",
     hint_on = "BẬT",
     hint_off = "TẮT",
     hint_disabled_msg = "Đã tắt gợi ý & chỉ dẫn dòng (<Space>h để bật lại)",
@@ -143,7 +154,17 @@ else
     exercise_label = "Exercise",
     controls = "<Space>h Hint  |  <Space>d Expected  |  <Space>t Theory  |  <Space>r Reset  |  :q Quit",
     controls_motion = "<Space>h Hint  |  <Space>t Theory  |  <Space>r Reset  |  :q Quit",
+    controls_config = "<Space>c Check  |  <Space>h Hint  |  <Space>d Expected  |  <Space>t Theory  |  <Space>r Reset  |  :q Quit",
     controls_rush = "<Space>s Skip  |  <Space>r Reset  |  <Space>h Hints: %s  |  <Space>d Expected  |  <Space>t Keys  |  :q Stop",
+    controls_rush_config = "<Space>c Check  |  <Space>s Skip  |  <Space>r Reset  |  <Space>h Hints: %s  |  <Space>d Expected  |  <Space>t Keys  |  :q Stop",
+    sidebar_checks = "▸ Config Checks (<Space>c):",
+    config_checking = "⏳ Validating config...",
+    config_yaml_err = "⚠ YAML syntax error (line %d): %s",
+    config_ext_ok = "✓ External check (%s): Passed",
+    config_ext_skip = "ℹ External check skipped: %s",
+    config_ext_fail = "✗ External check failed (%s): %s",
+    config_need_full = "✓ Offline checks passed! Press <Space>c or :w for external dry-run",
+    config_bin_missing = "⚠ VOPS_BIN is not set for config_semantic validation",
     hint_on = "ON",
     hint_off = "OFF",
     hint_disabled_msg = "Hints & row markers OFF (<Space>h to turn back ON)",
@@ -190,6 +211,7 @@ end
 
 local nvim_cfg = spec.neovim or {}
 local prac_cfg = spec.practice or {}
+local val_cfg = spec.validators or {}
 
 local function bool_opt(val, default_val)
   if val == nil then return default_val end
@@ -335,6 +357,13 @@ local state = {
   ignore_keys = false,
   extra_bufs = {},
   prev_real_file = nil,
+  -- Semantic config validation (config_semantic) async state
+  val_req_id = 0,
+  val_timer = nil,
+  val_checking = false,
+  last_val_report = nil,
+  last_val_text = nil,
+  last_val_tier = nil,
 }
 state.ex_idx = state.deck[1]
 
@@ -347,6 +376,7 @@ local ns_hud = vim.api.nvim_create_namespace("vimops_hud")
 local ns_keys = vim.api.nvim_create_namespace("vimops_keys")
 local ns_preview = vim.api.nvim_create_namespace("vimops_preview")
 local ns_theory = vim.api.nvim_create_namespace("vimops_theory")
+local ns_diag = vim.api.nvim_create_namespace("vimops_diag")
 
 -- Primary practice editor window & buffer
 local edit_win = vim.api.nvim_get_current_win()
@@ -421,6 +451,48 @@ local function render_theory_sidebar()
       local kstr = string.format("  %-14s", ki.keys or "")
       local full = kstr .. " " .. (ki.desc or "")
       push(full, "VimOpsKeyBadge", 0, #kstr)
+    end
+    push("")
+  end
+
+  -- Live Config Checks panel for config_semantic exercises (zero obstruction of edit_win!)
+  if cur and cur.validation and cur.validation.type == "config_semantic" and bool_opt(val_cfg.show_diagnostics_panel, true) then
+    push(L.sidebar_checks, "VimOpsSidebarSection")
+    local rep = state.last_val_report
+    if rep then
+      if not rep.syntax_ok then
+        push("  ✗ " .. string.format(L.config_yaml_err, rep.error_line or 1, rep.syntax_error or ""), "VimOpsDiffBad")
+      elseif rep.assertions and #rep.assertions > 0 then
+        for _, a in ipairs(rep.assertions) do
+          local mark = a.passed and "  ✓ " or "  ✗ "
+          local hl = a.passed and "VimOpsDiffOk" or "VimOpsDiffBad"
+          local txt = mark .. (a.label or "")
+          if not a.passed and a.detail and a.detail ~= "" then
+            txt = txt .. " (" .. a.detail .. ")"
+          end
+          push(txt, hl)
+        end
+      end
+      if rep.external then
+        local ext = rep.external
+        if ext.passed and not ext.skipped then
+          push("  " .. string.format(L.config_ext_ok, ext.tool or ext.mode or "cli"), "VimOpsDiffOk")
+        elseif ext.skipped then
+          push("  " .. string.format(L.config_ext_skip, ext.message or ""), "VimOpsMuted")
+        else
+          push("  " .. string.format(L.config_ext_fail, ext.tool or ext.mode or "cli", ext.message or ""), "VimOpsDiffBad")
+        end
+      end
+    elseif cur.validation.assertions and #cur.validation.assertions > 0 then
+      for _, a in ipairs(cur.validation.assertions) do
+        local lbl = ""
+        if type(a.label) == "table" then
+          lbl = (lang == "vi" and a.label.vi and a.label.vi ~= "") and a.label.vi or (a.label.en or "")
+        elseif type(a.label) == "string" then
+          lbl = a.label
+        end
+        push("  ○ " .. lbl, "VimOpsMuted")
+      end
     end
     push("")
   end
@@ -588,6 +660,28 @@ local function cleanup_extra_buffers()
   state.extra_bufs = {}
 end
 
+local function stop_val_timer()
+  if state.val_timer then
+    pcall(function()
+      state.val_timer:stop()
+      state.val_timer:close()
+    end)
+    state.val_timer = nil
+  end
+end
+
+local function clear_semantic_state()
+  state.val_req_id = (state.val_req_id or 0) + 1
+  stop_val_timer()
+  state.val_checking = false
+  state.last_val_report = nil
+  state.last_val_text = nil
+  state.last_val_tier = nil
+  if vim.api.nvim_buf_is_valid(edit_buf) then
+    vim.api.nvim_buf_clear_namespace(edit_buf, ns_diag, 0, -1)
+  end
+end
+
 local function setup_current_exercise()
   local ex = current_ex()
   state.ignore_keys = true
@@ -595,6 +689,7 @@ local function setup_current_exercise()
   state.ex_keys = 0
   state.target_index = 1
   state.wrote_file = false
+  clear_semantic_state()
 
   close_extra_practice_windows()
 
@@ -620,7 +715,13 @@ local function setup_current_exercise()
   end
 
   if ex.use_real_file and real_file_path and real_file_path ~= "" then
-    local ex_file = string.format("%s/ex%d_practice.txt", session_dir, state.ex_idx)
+    local ext = "txt"
+    if ex.filetype == "yaml" or ex.filetype == "yml" then
+      ext = "yaml"
+    elseif ex.filetype == "json" then
+      ext = "json"
+    end
+    local ex_file = string.format("%s/ex%d_practice.%s", session_dir, state.ex_idx, ext)
     if session_dir == "" then ex_file = real_file_path end
     state.prev_real_file = ex_file
     pcall(vim.api.nvim_buf_set_name, edit_buf, ex_file)
@@ -887,12 +988,18 @@ local function render_hud()
     end
     table.insert(stat_parts, string.format("Combo: %s", combo_badge))
     table.insert(stat_parts, string.format("%s: %d/%d", L.keys, state.ex_keys, ex.par_keys or 0))
+    if ex.validation and ex.validation.type == "config_semantic" then
+      local total_c = (ex.validation.assertions and #ex.validation.assertions) or 0
+      local pass_c = (state.last_val_report and state.last_val_report.passed_count) or 0
+      table.insert(stat_parts, string.format("Checks: %d/%d", pass_c, total_c))
+    end
     if bool_opt(prac_cfg.show_keystrokes, true) then
       table.insert(stat_parts, string.format("%s: %s", L.recent, recent_str))
     end
     line3 = " " .. table.concat(stat_parts, "  |  ")
     local hint_state = state.show_hint and L.hint_on or L.hint_off
-    line4 = " " .. string.format(L.controls_rush, hint_state)
+    local rush_ctrl_tpl = (ex.validation and ex.validation.type == "config_semantic") and L.controls_rush_config or L.controls_rush
+    line4 = " " .. string.format(rush_ctrl_tpl, hint_state)
   else
     local ex_tag = ""
     if #exercises > 1 then
@@ -910,6 +1017,10 @@ local function render_hud()
       local done_cnt = math.min(state.target_index - 1, #ex.validation.target_positions)
       if state.step_passed or state.completed then done_cnt = #ex.validation.target_positions end
       progress_str = string.format("  |  %s: %d/%d", L.target_progress, done_cnt, #ex.validation.target_positions)
+    elseif ex.validation and ex.validation.type == "config_semantic" then
+      local total_c = (ex.validation.assertions and #ex.validation.assertions) or 0
+      local pass_c = (state.last_val_report and state.last_val_report.passed_count) or 0
+      progress_str = string.format("  |  Checks: %d/%d", pass_c, total_c)
     end
 
     local key_stat = string.format("%s: %d / %s: %d", L.keys, state.ex_keys, L.par, ex.par_keys or 0)
@@ -927,13 +1038,20 @@ local function render_hud()
     end
     line3 = " " .. table.concat(stat_parts, "  |  ")
 
-    local ctrl = (ex.validation and ex.validation.type == "cursor_sequence") and L.controls_motion or L.controls
+    local ctrl = L.controls
+    if ex.validation and ex.validation.type == "cursor_sequence" then
+      ctrl = L.controls_motion
+    elseif ex.validation and ex.validation.type == "config_semantic" then
+      ctrl = L.controls_config
+    end
     line4 = " " .. ctrl
   end
 
   line5 = ""
   local line5_hl = state.status_hl
-  if state.show_hint and ex.hint and ex.hint ~= "" then
+  if state.val_checking or (state.status_msg ~= "" and (state.status_hl == "VimOpsWarn" or state.status_hl == "VimOpsPass")) then
+    line5 = " " .. state.status_msg
+  elseif state.show_hint and ex.hint and ex.hint ~= "" then
     line5 = string.format(" %s: %s", L.hint_label, ex.hint)
     line5_hl = "VimOpsHint"
   elseif state.status_msg ~= "" then
@@ -1470,6 +1588,215 @@ local function trigger_exercise_pass()
   end
 end
 
+local function render_semantic_diag_marks(rep)
+  if not vim.api.nvim_buf_is_valid(edit_buf) then return end
+  vim.api.nvim_buf_clear_namespace(edit_buf, ns_diag, 0, -1)
+  if not rep or rep.syntax_ok then return end
+  local err_line = rep.error_line or 1
+  local line_count = vim.api.nvim_buf_line_count(edit_buf)
+  if err_line < 1 then err_line = 1 end
+  if err_line > line_count then err_line = line_count end
+  local short_err = (rep.syntax_error or "syntax error"):gsub("\n", " ")
+  if #short_err > 70 then
+    short_err = short_err:sub(1, 67) .. "..."
+  end
+  vim.api.nvim_buf_set_extmark(edit_buf, ns_diag, err_line - 1, 0, {
+    virt_text = { { " ◄ ⚠ " .. short_err .. " ", "VimOpsWarn" } },
+    virt_text_pos = "eol",
+  })
+end
+
+local function requires_explicit_external_pass(v)
+  if not v or not v.external_check or v.external_check == "" then
+    return false
+  end
+  if not bool_opt(val_cfg.strict_external, false) then
+    return false
+  end
+  local k8s_cfg = val_cfg.k8s or {}
+  local mode = k8s_cfg.mode or "off"
+  return mode ~= "" and mode ~= "off"
+end
+
+local function apply_semantic_report(rep, text, tier, my_ex_idx)
+  if state.completed or state.step_passed or my_ex_idx ~= state.ex_idx then return end
+  local ex = current_ex()
+  local v = ex and ex.validation
+  if not v or v.type ~= "config_semantic" then return end
+
+  state.last_val_report = rep
+  state.last_val_text = text
+  state.last_val_tier = tier
+  state.val_checking = false
+
+  render_semantic_diag_marks(rep)
+
+  local need_full = requires_explicit_external_pass(v)
+
+  if not rep.syntax_ok then
+    state.status_msg = string.format(L.config_yaml_err, rep.error_line or 1, rep.syntax_error or "")
+    state.status_hl = "VimOpsWarn"
+  elseif rep.external and not rep.external.passed and not rep.external.skipped then
+    state.status_msg = string.format(L.config_ext_fail, rep.external.tool or rep.external.mode or "cli", rep.external.message or "")
+    state.status_hl = "VimOpsWarn"
+  elseif rep.external and rep.external.skipped and tier == "full" and not rep.passed then
+    state.status_msg = string.format(L.config_ext_skip, rep.external.message or "")
+    state.status_hl = "VimOpsWarn"
+  elseif rep.passed then
+    if need_full and tier ~= "full" then
+      state.status_msg = L.config_need_full
+      state.status_hl = "VimOpsStats"
+    elseif rep.external and rep.external.skipped and tier == "full" then
+      state.status_msg = string.format(L.config_ext_skip, rep.external.message or "")
+      state.status_hl = "VimOpsStats"
+    else
+      state.status_msg = ""
+    end
+  else
+    -- Show first failing assertion cleanly if invoked explicitly with full tier
+    if tier == "full" and rep.assertions then
+      for _, a in ipairs(rep.assertions) do
+        if not a.passed then
+          local msg = "✗ " .. (a.label or "")
+          if a.detail and a.detail ~= "" then
+            msg = msg .. " (" .. a.detail .. ")"
+          end
+          state.status_msg = msg
+          state.status_hl = "VimOpsWarn"
+          break
+        end
+      end
+    elseif state.status_hl == "VimOpsWarn" then
+      state.status_msg = ""
+    end
+  end
+
+  render_theory_sidebar()
+  render_hud()
+
+  local cur_mode = vim.api.nvim_get_mode().mode
+  if rep.passed and (not v.require_normal or cur_mode == "n") then
+    if not need_full or tier == "full" then
+      trigger_exercise_pass()
+    end
+  end
+end
+
+local function schedule_semantic_validation(tier, force)
+  if state.completed or state.step_passed or state.ignore_keys then return end
+  local ex = current_ex()
+  local v = ex and ex.validation
+  if not v or v.type ~= "config_semantic" then return end
+
+  if not vops_bin or vops_bin == "" then
+    state.status_msg = L.config_bin_missing
+    state.status_hl = "VimOpsWarn"
+    render_hud()
+    return
+  end
+
+  local cur_lines = vim.api.nvim_buf_get_lines(edit_buf, 0, -1, false)
+  local text = table.concat(cur_lines, "\n")
+
+  if not force and tier == "offline" and text == state.last_val_text and state.last_val_report then
+    local need_full = requires_explicit_external_pass(v)
+    local cur_mode = vim.api.nvim_get_mode().mode
+    if state.last_val_report.passed and (not v.require_normal or cur_mode == "n") and (not need_full or state.last_val_tier == "full") then
+      trigger_exercise_pass()
+    end
+    return
+  end
+
+  state.val_req_id = (state.val_req_id or 0) + 1
+  local my_req = state.val_req_id
+  local my_ex_idx = state.ex_idx
+  stop_val_timer()
+
+  local function launch_job()
+    if my_req ~= state.val_req_id or my_ex_idx ~= state.ex_idx or state.completed or state.step_passed then
+      return
+    end
+    if tier == "full" then
+      state.val_checking = true
+      state.status_msg = L.config_checking
+      state.status_hl = "VimOpsHint"
+      render_hud()
+    end
+
+    local stdout_chunks = {}
+    local stderr_chunks = {}
+    local cmd = { vops_bin, "validate", "--spec", spec_path, "--exercise", tostring(my_ex_idx), "--tier", tier }
+    local job_id = vim.fn.jobstart(cmd, {
+      stdout_buffered = true,
+      stderr_buffered = true,
+      on_stdout = function(_, data)
+        if data then
+          for _, chunk in ipairs(data) do
+            if chunk ~= "" then table.insert(stdout_chunks, chunk) end
+          end
+        end
+      end,
+      on_stderr = function(_, data)
+        if data then
+          for _, chunk in ipairs(data) do
+            if chunk ~= "" then table.insert(stderr_chunks, chunk) end
+          end
+        end
+      end,
+      on_exit = function(_, exit_code)
+        vim.schedule(function()
+          if my_req ~= state.val_req_id or my_ex_idx ~= state.ex_idx or state.completed or state.step_passed then
+            return
+          end
+          local raw_out = table.concat(stdout_chunks, "\n")
+          local ok_dec, rep = pcall(vim.json.decode, raw_out)
+          if ok_dec and type(rep) == "table" then
+            apply_semantic_report(rep, text, tier, my_ex_idx)
+          else
+            state.val_checking = false
+            local err_txt = table.concat(stderr_chunks, " ")
+            debug_log("vops validate failed exit=" .. tostring(exit_code) .. " stderr=" .. err_txt)
+            if tier == "full" then
+              state.status_msg = "⚠ validator error: " .. (err_txt ~= "" and err_txt or ("exit " .. tostring(exit_code)))
+              state.status_hl = "VimOpsWarn"
+              render_hud()
+            end
+          end
+        end)
+      end,
+    })
+
+    if job_id and job_id > 0 then
+      vim.fn.chansend(job_id, text)
+      vim.fn.chanclose(job_id, "stdin")
+    else
+      state.val_checking = false
+      debug_log("jobstart failed for vops validate bin=" .. tostring(vops_bin))
+    end
+  end
+
+  local delay = 0
+  if tier == "offline" and not force then
+    delay = tonumber(val_cfg.default_debounce_ms) or 150
+    if delay < 20 then delay = 20 end
+  end
+
+  if delay == 0 then
+    launch_job()
+  else
+    local t = uv.new_timer()
+    if t then
+      state.val_timer = t
+      t:start(delay, 0, vim.schedule_wrap(function()
+        stop_val_timer()
+        launch_job()
+      end))
+    else
+      launch_job()
+    end
+  end
+end
+
 local function check_validation()
   if state.completed or state.step_passed or state.ignore_keys then return end
   local ex = current_ex()
@@ -1567,6 +1894,8 @@ local function check_validation()
     if ok then
       trigger_exercise_pass()
     end
+  elseif v.type == "config_semantic" then
+    schedule_semantic_validation("offline", false)
   elseif v.type == "cursor_sequence" then
     local list = v.target_positions or {}
     local t = list[state.target_index]
@@ -1715,6 +2044,19 @@ vim.keymap.set("n", "<leader>t", function()
   render_hud()
 end, { silent = true })
 
+vim.keymap.set("n", "<leader>c", function()
+  if state.completed or state.step_passed then return end
+  rollback_helper_keys(2)
+  local ex = current_ex()
+  if ex and ex.validation and ex.validation.type == "config_semantic" then
+    if bool_opt(val_cfg.show_diagnostics_panel, true) and vim.o.columns >= 88 then
+      open_theory_sidebar()
+    end
+    schedule_semantic_validation("full", true)
+  end
+  render_hud()
+end, { silent = true })
+
 vim.keymap.set("n", "<leader>r", function()
   if state.completed or state.step_passed then return end
   reset_current_exercise()
@@ -1763,7 +2105,12 @@ vim.api.nvim_create_autocmd("BufWritePost", {
   buffer = edit_buf,
   callback = function()
     state.wrote_file = true
-    check_validation()
+    local ex = current_ex()
+    if ex and ex.validation and ex.validation.type == "config_semantic" then
+      schedule_semantic_validation("full", true)
+    else
+      check_validation()
+    end
     render_hud()
   end,
 })
@@ -1781,6 +2128,9 @@ vim.api.nvim_create_autocmd("QuitPre", {
     end
 
     if count_practice_windows() <= 1 then
+      if ex and ex.validation and ex.validation.type == "config_semantic" and vim.api.nvim_buf_is_valid(edit_buf) then
+        vim.bo[edit_buf].modified = false
+      end
       save_result(true)
       if vim.api.nvim_win_is_valid(hud_win) then
         pcall(vim.api.nvim_win_close, hud_win, true)
@@ -1795,6 +2145,7 @@ vim.api.nvim_create_autocmd("QuitPre", {
 vim.api.nvim_create_autocmd("VimLeavePre", {
   group = group,
   callback = function()
+    stop_val_timer()
     if not state.saved_result then
       save_result(true)
     end

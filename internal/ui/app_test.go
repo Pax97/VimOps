@@ -28,6 +28,7 @@ func makeSyntheticApp(t *testing.T, lang model.Lang) (*App, *storage.Store) {
 		{
 			ID:         "tier-1",
 			Number:     1,
+			Category:   "vim",
 			Level:      model.BilingualText{EN: "Basic", VI: "Cơ bản"},
 			Title:      model.BilingualText{EN: "Tier 1: Survival", VI: "Chặng 1: Sinh tồn"},
 			HelpManual: ":help usr_01",
@@ -56,6 +57,28 @@ func makeSyntheticApp(t *testing.T, lang model.Lang) (*App, *storage.Store) {
 					HelpRef: ":help insert",
 					Exercises: []model.Exercise{
 						{Objective: model.BilingualText{EN: "Insert", VI: "Chèn"}, Hint: model.BilingualText{EN: "i", VI: "i"}, InitialLines: []string{"x"}, ParKeys: 3},
+					},
+				},
+			},
+		},
+		{
+			ID:         "tier-cks",
+			Number:     9,
+			Category:   "cks",
+			Level:      model.BilingualText{EN: "CKS", VI: "CKS"},
+			Title:      model.BilingualText{EN: "Tier 9: CKS Security", VI: "Chặng 9: Bảo mật CKS"},
+			HelpManual: "CKS",
+			Lessons: []model.Lesson{
+				{
+					ID:      "l-cks-1",
+					TierID:  "tier-cks",
+					Order:   1,
+					Title:   model.BilingualText{EN: "9.1 RBAC", VI: "9.1 RBAC"},
+					Summary: model.BilingualText{EN: "Least privilege", VI: "Quyền tối thiểu"},
+					Theory:  model.BilingualText{EN: "Use Role.", VI: "Dùng Role."},
+					HelpRef: ":help yaml",
+					Exercises: []model.Exercise{
+						{Objective: model.BilingualText{EN: "Fix Role", VI: "Sửa Role"}, Hint: model.BilingualText{EN: "cw", VI: "cw"}, InitialLines: []string{"kind: Role"}, ParKeys: 4},
 					},
 				},
 			},
@@ -442,5 +465,86 @@ func TestUIFormattingAndStyleHelpers(t *testing.T) {
 	app.width = 40
 	if app.contentWidth() != 60 {
 		t.Errorf("narrow contentWidth = %d, want 60", app.contentWidth())
+	}
+}
+
+func TestCategoryFilteringAndDefaultCategory(t *testing.T) {
+	app, _ := makeSyntheticApp(t, model.LangVI)
+
+	// 1. Tutor category cycling: "" -> "vim" -> "cks" -> ""
+	sendKey(app, "1")
+	if app.screen != screenTutorList {
+		t.Fatalf("expected screenTutorList")
+	}
+	if got := app.tutorCategories(); len(got) != 3 || got[0] != "" || got[1] != "vim" || got[2] != "cks" {
+		t.Fatalf("unexpected tutorCategories: %+v", got)
+	}
+	viewAll := app.View()
+	if !strings.Contains(viewAll, "CKS") {
+		t.Errorf("expected CKS category pill in TutorList:\n%s", viewAll)
+	}
+	sendKey(app, "tab") // -> vim
+	if app.tutorCategory != "vim" {
+		t.Errorf("expected tutorCategory=vim, got %q", app.tutorCategory)
+	}
+	_, visVim := app.filteredTutorData()
+	if len(visVim) != 2 {
+		t.Errorf("expected 2 vim lessons, got %d", len(visVim))
+	}
+	sendKey(app, "tab") // -> cks
+	if app.tutorCategory != "cks" {
+		t.Errorf("expected tutorCategory=cks, got %q", app.tutorCategory)
+	}
+	_, visCKS := app.filteredTutorData()
+	if len(visCKS) != 1 || visCKS[0].ID != "l-cks-1" {
+		t.Errorf("expected 1 cks lesson, got %+v", visCKS)
+	}
+	sendKey(app, "shift+tab") // -> vim
+	if app.tutorCategory != "vim" {
+		t.Errorf("expected shift+tab back to vim, got %q", app.tutorCategory)
+	}
+	sendKey(app, "[") // -> ""
+	if app.tutorCategory != "" {
+		t.Errorf("expected '[' back to all, got %q", app.tutorCategory)
+	}
+
+	// 2. Game menu category cycling: "" -> "k8s" -> "general" -> ""
+	sendKey(app, "esc")
+	sendKey(app, "2")
+	if app.screen != screenGameMenu {
+		t.Fatalf("expected screenGameMenu")
+	}
+	sendKey(app, "tab")
+	if app.gameCategory != "k8s" || len(app.filteredRushPacks()) != 1 {
+		t.Errorf("expected k8s game filter with 1 pack, got cat=%q len=%d", app.gameCategory, len(app.filteredRushPacks()))
+	}
+	sendKey(app, "]")
+	if app.gameCategory != "general" || len(app.filteredRushPacks()) != 1 {
+		t.Errorf("expected general game filter with 1 pack, got cat=%q len=%d", app.gameCategory, len(app.filteredRushPacks()))
+	}
+	sendKey(app, "shift+tab")
+	if app.gameCategory != "k8s" {
+		t.Errorf("expected shift+tab back to k8s, got %q", app.gameCategory)
+	}
+
+	// 3. DefaultCategory initialization from config.vops
+	cfg := config.Default()
+	cfg.DefaultCategory = "cks"
+	appDef := NewApp(vimops.EmbeddedAssets, cfg, nil, nil, model.NewUserProgress(model.LangEN), app.tiers, app.rushPacks, engine.EnvStatus{Ready: true})
+	if appDef.tutorCategory != "cks" {
+		t.Errorf("expected default tutorCategory=cks, got %q", appDef.tutorCategory)
+	}
+	// Nonexistent category in games should safely fall back to "" (All)
+	if appDef.gameCategory != "" {
+		t.Errorf("expected fallback gameCategory=\"\" when default not present in packs, got %q", appDef.gameCategory)
+	}
+
+	// 4. Narrow renderCategoryBar fallback
+	bar := renderCategoryBar(getStrings(model.LangEN), []string{"", "vim", "ckad", "cka", "cks", "nginx", "docker"}, "cks", 25)
+	if bar == "" {
+		t.Errorf("expected non-empty narrow category bar")
+	}
+	if cycleCategory(nil, "", 1) != "" {
+		t.Errorf("expected empty cycleCategory on nil slice")
 	}
 }

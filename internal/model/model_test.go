@@ -114,6 +114,20 @@ func TestRushPackDefaultsAndEffectiveHelpers(t *testing.T) {
 	if examNoShuf.EffectiveShuffle() {
 		t.Errorf("Exam with nil Shuffle should default to false")
 	}
+
+	// Category helpers on Tier and RushPack
+	if got := (Tier{}).EffectiveCategory(); got != "vim" {
+		t.Errorf("empty Tier.EffectiveCategory() = %q, want vim", got)
+	}
+	if got := (Tier{Category: "  CKS "}).EffectiveCategory(); got != "cks" {
+		t.Errorf("Tier.EffectiveCategory() = %q, want cks", got)
+	}
+	if got := (RushPack{}).EffectiveCategory(); got != "general" {
+		t.Errorf("empty RushPack.EffectiveCategory() = %q, want general", got)
+	}
+	if got := (RushPack{Category: " CKAD "}).EffectiveCategory(); got != "ckad" {
+		t.Errorf("RushPack.EffectiveCategory() = %q, want ckad", got)
+	}
 }
 
 func TestNewUserProgress(t *testing.T) {

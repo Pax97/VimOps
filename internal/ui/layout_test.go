@@ -59,15 +59,31 @@ func TestLayoutFitsTerminalHeight(t *testing.T) {
 				t.Errorf("[%s %dx%d] TutorList top missing %q or '1.1'!\n%s", lang, sz.w, sz.h, wantTier1, tutorTop)
 			}
 
-			// 3. Tutor List (bottom — press G -> must show Lesson 6.6 and fit height!)
+			// 3. Tutor List (bottom — press G -> must show the final lesson and fit height!)
 			app.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'G'}})
 			tutorBot := app.View()
 			if h := lipgloss.Height(tutorBot); h > sz.h {
 				t.Errorf("[%s %dx%d] TutorList bottom overflow: got %d lines > %d", lang, sz.w, sz.h, h, sz.h)
 			}
-			if !strings.Contains(tutorBot, "6.6") {
-				t.Errorf("[%s %dx%d] TutorList bottom missing '6.6'", lang, sz.w, sz.h)
+			allLessons := curriculum.FlattenLessons(tiers)
+			lastPrefix := strings.Fields(allLessons[len(allLessons)-1].Title.Get(lang))[0]
+			if !strings.Contains(tutorBot, lastPrefix) {
+				t.Errorf("[%s %dx%d] TutorList bottom missing last lesson prefix %q", lang, sz.w, sz.h, lastPrefix)
 			}
+			// Cycle through every Tutor category tab (All -> VIM -> CKAD -> CKA -> CKS -> All):
+			// each tab must start at its own Tier 1 / Chặng 1 and fit terminal height!
+			tutorCats := app.tutorCategories()
+			for i := 1; i < len(tutorCats); i++ {
+				app.Update(tea.KeyMsg{Type: tea.KeyTab})
+				tutorFiltered := app.View()
+				if h := lipgloss.Height(tutorFiltered); h > sz.h {
+					t.Errorf("[%s %dx%d cat=%s] TutorList filtered overflow: got %d lines > %d", lang, sz.w, sz.h, app.tutorCategory, h, sz.h)
+				}
+				if !strings.Contains(tutorFiltered, wantTier1) || !strings.Contains(tutorFiltered, "1.1") {
+					t.Errorf("[%s %dx%d cat=%s] TutorList tab missing %q or '1.1'", lang, sz.w, sz.h, app.tutorCategory, wantTier1)
+				}
+			}
+			app.Update(tea.KeyMsg{Type: tea.KeyTab}) // wrap back to All
 
 			// 4. Tutor Theory screen
 			app.Update(tea.KeyMsg{Type: tea.KeyEnter})
@@ -90,6 +106,13 @@ func TestLayoutFitsTerminalHeight(t *testing.T) {
 			if sz.w >= 120 && len(packs) > 0 && !strings.Contains(gameView, packs[0].Title.Get(lang)) {
 				t.Errorf("[%s %dx%d] GameMenu truncated full pack title %q!\n%s", lang, sz.w, sz.h, packs[0].Title.Get(lang), gameView)
 			}
+			// Cycle game category filter and ensure zero overflow
+			app.Update(tea.KeyMsg{Type: tea.KeyTab})
+			gameFiltered := app.View()
+			if h := lipgloss.Height(gameFiltered); h > sz.h {
+				t.Errorf("[%s %dx%d] GameMenu filtered overflow: got %d lines > %d", lang, sz.w, sz.h, h, sz.h)
+			}
+			app.Update(tea.KeyMsg{Type: tea.KeyShiftTab})
 
 			// 6. Rush Pre-Game Setup Lobby + ephemeral reset check
 			app.Update(tea.KeyMsg{Type: tea.KeyEnter})

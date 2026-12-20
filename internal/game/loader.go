@@ -5,34 +5,48 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"path/filepath"
+	"path"
 	"sort"
 	"strings"
 
 	"vimops/internal/model"
 )
 
-// LoadFromFS loads all *.json Rush game packs from an embedded or OS filesystem.
+// LoadFromFS recursively loads all *.json Rush/Exam game packs from an embedded or OS filesystem.
+// Packs placed under a category subdirectory (e.g. games/cka/cka_mock_exam.json)
+// automatically inherit that directory name as RushPack.Category when omitted in JSON.
 func LoadFromFS(fsys fs.FS, dir string) ([]model.RushPack, error) {
-	entries, err := fs.ReadDir(fsys, dir)
-	if err != nil {
+	cleanRoot := path.Clean(strings.ReplaceAll(dir, "\\", "/"))
+	if _, err := fs.Stat(fsys, cleanRoot); err != nil {
 		return nil, fmt.Errorf("read games dir %q: %w", dir, err)
 	}
 
 	var packs []model.RushPack
-	for _, e := range entries {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
-			continue
+	err := fs.WalkDir(fsys, cleanRoot, func(p string, d fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
 		}
-		raw, err := fs.ReadFile(fsys, filepath.ToSlash(filepath.Join(dir, e.Name())))
+		if d.IsDir() || !strings.HasSuffix(d.Name(), ".json") {
+			return nil
+		}
+		raw, err := fs.ReadFile(fsys, p)
 		if err != nil {
-			return nil, fmt.Errorf("read game pack %s: %w", e.Name(), err)
+			return fmt.Errorf("read game pack %s: %w", p, err)
 		}
 		var pack model.RushPack
 		if err := json.Unmarshal(raw, &pack); err != nil {
-			return nil, fmt.Errorf("parse game pack %s: %w", e.Name(), err)
+			return fmt.Errorf("parse game pack %s: %w", p, err)
+		}
+		if strings.TrimSpace(pack.Category) == "" {
+			if inferred := inferCategoryFromPath(cleanRoot, p); inferred != "" {
+				pack.Category = inferred
+			}
 		}
 		packs = append(packs, pack)
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("read games dir %q: %w", dir, err)
 	}
 
 	sort.Slice(packs, func(i, j int) bool {
@@ -42,6 +56,18 @@ func LoadFromFS(fsys fs.FS, dir string) ([]model.RushPack, error) {
 		return packs[i].ID < packs[j].ID
 	})
 	return packs, nil
+}
+
+func inferCategoryFromPath(root, filePath string) string {
+	rel := filePath
+	if root != "." && root != "" {
+		rel = strings.TrimPrefix(filePath, root+"/")
+	}
+	parts := strings.Split(rel, "/")
+	if len(parts) >= 2 {
+		return strings.ToLower(strings.TrimSpace(parts[0]))
+	}
+	return ""
 }
 
 // LoadFromDisk loads Rush game packs from a local directory.

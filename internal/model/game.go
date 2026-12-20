@@ -1,6 +1,10 @@
 package model
 
-import "vimops/internal/config"
+import (
+	"strings"
+
+	"vimops/internal/config"
+)
 
 // SessionMode distinguishes Tutor lessons from 60s Rush Game packs inside Neovim.
 type SessionMode string
@@ -76,9 +80,10 @@ type SessionSpec struct {
 	StopOnComplete   bool                  `json:"stop_on_complete"`
 	ShowHints        bool                  `json:"show_hints"`
 	DiscourageArrows bool                  `json:"discourage_arrows"`
-	Exercises        []SessionExercise     `json:"exercises"`
-	Neovim           config.NeovimConfig   `json:"neovim"`
-	Practice         config.PracticeConfig `json:"practice"`
+	Exercises        []SessionExercise       `json:"exercises"`
+	Neovim           config.NeovimConfig     `json:"neovim"`
+	Practice         config.PracticeConfig   `json:"practice"`
+	Validators       config.ValidatorsConfig `json:"validators"`
 }
 
 // SessionResult is written by Neovim Lua runtime and read back by Go.
@@ -186,6 +191,15 @@ type RushPack struct {
 	HelpRef          string         `json:"help_ref"`
 	DiscourageArrows bool           `json:"discourage_arrows"`
 	Tasks            []RushTask     `json:"tasks"`
+}
+
+// EffectiveCategory returns the normalized category for this pack, defaulting to "general".
+func (p RushPack) EffectiveCategory() string {
+	c := strings.ToLower(strings.TrimSpace(p.Category))
+	if c == "" {
+		return "general"
+	}
+	return c
 }
 
 // EffectiveDuration returns the configured duration in seconds (60 default, 0 untimed).

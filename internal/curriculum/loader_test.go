@@ -9,9 +9,26 @@ import (
 
 func TestLoadFromFSAndHelpers(t *testing.T) {
 	fsys := fstest.MapFS{
-		"curr/README.md":   &fstest.MapFile{Data: []byte("ignored")},
-		"curr/sub/a.json":  &fstest.MapFile{Data: []byte(`{}`)},
-		"curr/tier2.json": &fstest.MapFile{Data: []byte(`{
+		"curr/README.md": &fstest.MapFile{Data: []byte("ignored")},
+		"curr/cks/tier1.json": &fstest.MapFile{Data: []byte(`{
+			"id": "cks-tier-1",
+			"number": 1,
+			"title": {"en": "Tier 1: CKS", "vi": "Chặng 1: CKS"},
+			"lessons": [{"id": "cks-1", "order": 1, "title": {"en": "1.1 CKS", "vi": "1.1 CKS"}}]
+		}`)},
+		"curr/cka/tier1.json": &fstest.MapFile{Data: []byte(`{
+			"id": "cka-tier-1",
+			"number": 1,
+			"title": {"en": "Tier 1: CKA", "vi": "Chặng 1: CKA"},
+			"lessons": [{"id": "cka-1", "order": 1, "title": {"en": "1.1 CKA", "vi": "1.1 CKA"}}]
+		}`)},
+		"curr/nginx/tier1.json": &fstest.MapFile{Data: []byte(`{
+			"id": "nginx-tier-1",
+			"number": 1,
+			"title": {"en": "Tier 1: Nginx", "vi": "Chặng 1: Nginx"},
+			"lessons": [{"id": "ngx-1", "order": 1, "title": {"en": "1.1 Nginx", "vi": "1.1 Nginx"}}]
+		}`)},
+		"curr/vim/tier2.json": &fstest.MapFile{Data: []byte(`{
 			"id": "tier-2",
 			"number": 2,
 			"title": {"en": "Tier 2", "vi": "Chặng 2"},
@@ -34,11 +51,18 @@ func TestLoadFromFSAndHelpers(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadFromFS failed: %v", err)
 	}
-	if len(tiers) != 2 {
-		t.Fatalf("expected 2 tiers, got %d", len(tiers))
+	if len(tiers) != 5 {
+		t.Fatalf("expected 5 tiers, got %d", len(tiers))
 	}
-	if tiers[0].ID != "tier-1" || tiers[1].ID != "tier-2" {
-		t.Errorf("tiers not sorted by Number: %+v", tiers)
+	// Sorted by Category priority (vim -> ckad -> cka -> cks -> other alphabetically), then Number ascending
+	wantOrder := []string{"tier-1", "tier-2", "cka-tier-1", "cks-tier-1", "nginx-tier-1"}
+	for i, wantID := range wantOrder {
+		if tiers[i].ID != wantID {
+			t.Errorf("tiers[%d].ID = %q, want %q", i, tiers[i].ID, wantID)
+		}
+	}
+	if tiers[2].EffectiveCategory() != "cka" || tiers[3].EffectiveCategory() != "cks" || tiers[4].EffectiveCategory() != "nginx" {
+		t.Errorf("failed to infer categories from subdirectories: %+v", tiers)
 	}
 	if tiers[1].Lessons[0].ID != "l2-1" || tiers[1].Lessons[1].ID != "l2-2" {
 		t.Errorf("lessons not sorted by Order: %+v", tiers[1].Lessons)
@@ -48,7 +72,7 @@ func TestLoadFromFSAndHelpers(t *testing.T) {
 	}
 
 	flat := FlattenLessons(tiers)
-	if len(flat) != 3 || flat[0].ID != "l1-1" || flat[1].ID != "l2-1" || flat[2].ID != "l2-2" {
+	if len(flat) != 6 || flat[0].ID != "l1-1" || flat[1].ID != "l2-1" || flat[2].ID != "l2-2" {
 		t.Fatalf("unexpected FlattenLessons order: %+v", flat)
 	}
 
@@ -60,7 +84,7 @@ func TestLoadFromFSAndHelpers(t *testing.T) {
 	if !ok2 || next2.ID != "l2-2" {
 		t.Errorf("FindNextLesson(l2-1) = (%v, %v), want l2-2", next2, ok2)
 	}
-	if _, ok := FindNextLesson(tiers, "l2-2"); ok {
+	if _, ok := FindNextLesson(tiers, "ngx-1"); ok {
 		t.Errorf("expected no next lesson after final lesson")
 	}
 	if _, ok := FindNextLesson(tiers, "nonexistent"); ok {
@@ -70,13 +94,17 @@ func TestLoadFromFSAndHelpers(t *testing.T) {
 
 func TestLoadFromDiskAndErrors(t *testing.T) {
 	tmp := t.TempDir()
+	ckadDir := filepath.Join(tmp, "ckad")
+	if err := os.MkdirAll(ckadDir, 0o755); err != nil {
+		t.Fatalf("mkdir ckad: %v", err)
+	}
 	validJSON := `{"id":"t1","number":1,"lessons":[{"id":"a","order":1}]}`
-	if err := os.WriteFile(filepath.Join(tmp, "t1.json"), []byte(validJSON), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(ckadDir, "t1.json"), []byte(validJSON), 0o644); err != nil {
 		t.Fatalf("write json: %v", err)
 	}
 	tiers, err := LoadFromDisk(tmp)
-	if err != nil || len(tiers) != 1 || len(tiers[0].Lessons) != 1 {
-		t.Fatalf("LoadFromDisk valid failed: tiers=%v err=%v", tiers, err)
+	if err != nil || len(tiers) != 1 || len(tiers[0].Lessons) != 1 || tiers[0].EffectiveCategory() != "ckad" {
+		t.Fatalf("LoadFromDisk nested valid failed: tiers=%+v err=%v", tiers, err)
 	}
 
 	// Corrupt JSON must return parse error

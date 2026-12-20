@@ -89,14 +89,57 @@ func (a *App) viewHome() string {
 	return lipgloss.NewStyle().Padding(0, 2).Render(out)
 }
 
+func renderCategoryBar(s Strings, cats []string, active string, maxWidth int) string {
+	var parts []string
+	for _, c := range cats {
+		label := s.CategoryAll
+		if c != "" {
+			label = strings.ToUpper(c)
+		}
+		if c == active {
+			parts = append(parts, styleKeyBadge.Render("["+label+"]"))
+		} else {
+			parts = append(parts, styleMuted.Render(label))
+		}
+	}
+	prefix := styleMuted.Render(s.CategoryLabel + ": ")
+	line := prefix + strings.Join(parts, styleMuted.Render(" · "))
+	if lipgloss.Width(line) > maxWidth && maxWidth > 12 {
+		// Fall back to plain compact rendering when many categories exceed narrow terminal width
+		var plain []string
+		for _, c := range cats {
+			lbl := s.CategoryAll
+			if c != "" {
+				lbl = strings.ToUpper(c)
+			}
+			if c == active {
+				plain = append(plain, "["+lbl+"]")
+			} else {
+				plain = append(plain, lbl)
+			}
+		}
+		return styleMuted.Render(truncateText(s.CategoryLabel+": "+strings.Join(plain, " · "), maxWidth))
+	}
+	return line
+}
+
 func (a *App) viewTutorList() string {
 	s := getStrings(a.progress.Lang)
 	lang := a.progress.Lang
 	w := a.contentWidth()
 	innerW := w - 6
 
+	visTiers, visLessons := a.filteredTutorData()
+	if a.tutorCursor >= len(visLessons) && len(visLessons) > 0 {
+		a.tutorCursor = len(visLessons) - 1
+	}
+
 	headerParts := []string{
 		styleBanner.Render(" " + truncateText(s.TutorHeader, w-4) + " "),
+	}
+	cats := a.tutorCategories()
+	if len(cats) > 2 {
+		headerParts = append(headerParts, renderCategoryBar(s, cats, a.tutorCategory, w))
 	}
 	if a.lastErr != "" {
 		headerParts = append(headerParts, styleWarnCard.Width(w).Render(styleDanger.Render(s.ErrorTitle+": ")+a.lastErr))
@@ -105,8 +148,8 @@ func (a *App) viewTutorList() string {
 
 	// Preview box for currently selected lesson — shows full title without premature truncation
 	previewStr := ""
-	if a.tutorCursor >= 0 && a.tutorCursor < len(a.lessons) {
-		cur := a.lessons[a.tutorCursor]
+	if a.tutorCursor >= 0 && a.tutorCursor < len(visLessons) {
+		cur := visLessons[a.tutorCursor]
 		fullTitle := cur.Title.Get(lang)
 		refPart := styleHelpRef.Render("(" + cur.HelpRef + ")")
 		titleLine := styleTitle.Render(fullTitle) + "  " + refPart
@@ -127,7 +170,7 @@ func (a *App) viewTutorList() string {
 	flatIdx := 0
 	selectedRow := 0
 
-	for tIdx, tier := range a.tiers {
+	for tIdx, tier := range visTiers {
 		if tIdx > 0 {
 			rows = append(rows, "")
 		}
@@ -137,12 +180,20 @@ func (a *App) viewTutorList() string {
 				tierDone++
 			}
 		}
-		metaPlain := fmt.Sprintf("[%s] (%d/%d) %s", tier.Level.Get(lang), tierDone, len(tier.Lessons), tier.HelpManual)
+		catPrefixPlain := ""
+		catPrefixStyled := ""
+		if a.tutorCategory == "" && len(cats) > 2 {
+			tag := "[" + strings.ToUpper(tier.EffectiveCategory()) + "] "
+			catPrefixPlain = tag
+			catPrefixStyled = styleKeyBadge.Padding(0, 0).Render("["+strings.ToUpper(tier.EffectiveCategory())+"]") + " "
+		}
+		metaPlain := fmt.Sprintf("%s[%s] (%d/%d) %s", catPrefixPlain, tier.Level.Get(lang), tierDone, len(tier.Lessons), tier.HelpManual)
 		titleMax := innerW - lipgloss.Width(metaPlain) - 3
 		if titleMax < 16 {
 			titleMax = 16
 		}
-		tierLine := fmt.Sprintf("%s  %s (%d/%d) %s",
+		tierLine := fmt.Sprintf("%s%s  %s (%d/%d) %s",
+			catPrefixStyled,
 			styleSection.Render(truncateText(tier.Title.Get(lang), titleMax)),
 			styleMuted.Render("["+tier.Level.Get(lang)+"]"),
 			tierDone, len(tier.Lessons),
@@ -219,9 +270,9 @@ func (a *App) viewTutorList() string {
 		if end < len(rows) {
 			downArrow = "▼"
 		}
-		statusLabel := fmt.Sprintf("Lesson %d/%d  %s %s", a.tutorCursor+1, len(a.lessons), upArrow, downArrow)
+		statusLabel := fmt.Sprintf("Lesson %d/%d  %s %s", a.tutorCursor+1, len(visLessons), upArrow, downArrow)
 		if lang == model.LangVI {
-			statusLabel = fmt.Sprintf("Bài %d/%d  %s %s  (j/k để cuộn)", a.tutorCursor+1, len(a.lessons), upArrow, downArrow)
+			statusLabel = fmt.Sprintf("Bài %d/%d  %s %s  (j/k để cuộn)", a.tutorCursor+1, len(visLessons), upArrow, downArrow)
 		}
 		listLines = append(listLines, styleMuted.Render(statusLabel))
 	} else {
@@ -343,8 +394,17 @@ func (a *App) viewGameMenu() string {
 	w := a.contentWidth()
 	innerW := w - 6
 
+	visPacks := a.filteredRushPacks()
+	if a.gameCursor >= len(visPacks) && len(visPacks) > 0 {
+		a.gameCursor = len(visPacks) - 1
+	}
+
 	headerParts := []string{
 		styleGameBanner.Render(" " + truncateText(s.GameHeader, w-4) + " "),
+	}
+	cats := a.gameCategories()
+	if len(cats) > 2 {
+		headerParts = append(headerParts, renderCategoryBar(s, cats, a.gameCategory, w))
 	}
 	if a.lastErr != "" {
 		headerParts = append(headerParts, styleWarnCard.Width(w).Render(styleDanger.Render(s.ErrorTitle+": ")+a.lastErr))
@@ -352,8 +412,8 @@ func (a *App) viewGameMenu() string {
 	headerStr := strings.Join(headerParts, "\n")
 
 	previewStr := ""
-	if a.gameCursor >= 0 && a.gameCursor < len(a.rushPacks) {
-		cur := a.rushPacks[a.gameCursor]
+	if a.gameCursor >= 0 && a.gameCursor < len(visPacks) {
+		cur := visPacks[a.gameCursor]
 		var recKeys []string
 		for _, k := range cur.RecommendedKeys {
 			recKeys = append(recKeys, k.Keys)
@@ -391,7 +451,7 @@ func (a *App) viewGameMenu() string {
 	rows = append(rows, styleSection.Render(truncateText(s.GameRushSection, innerW)))
 	selectedRow := 0
 
-	for i, pack := range a.rushPacks {
+	for i, pack := range visPacks {
 		rec := a.progress.Games[pack.ID]
 		bestStr := styleMuted.Render("—")
 		if rec.Completed {
@@ -456,7 +516,7 @@ func (a *App) viewGameMenu() string {
 		if end < len(rows) {
 			downArrow = "▼"
 		}
-		statusLabel := fmt.Sprintf("Pack %d/%d  %s %s", a.gameCursor+1, len(a.rushPacks), upArrow, downArrow)
+		statusLabel := fmt.Sprintf("Pack %d/%d  %s %s", a.gameCursor+1, len(visPacks), upArrow, downArrow)
 		listLines = append(listLines, styleMuted.Render(statusLabel))
 	} else {
 		end := len(rows)
@@ -834,8 +894,9 @@ func (a *App) renderStatsOverview(s Strings, lang model.Lang, w, innerW int) str
 		if nameW > 68 {
 			nameW = 68
 		}
+		tierLabel := fmt.Sprintf("[%s] %s", strings.ToUpper(tier.EffectiveCategory()), tier.Title.Get(lang))
 		tierLines = append(tierLines, fmt.Sprintf("  %s %s",
-			padRight(truncateText(tier.Title.Get(lang), nameW), nameW),
+			padRight(truncateText(tierLabel, nameW), nameW),
 			renderProgressBar(done, len(tier.Lessons), 14),
 		))
 	}

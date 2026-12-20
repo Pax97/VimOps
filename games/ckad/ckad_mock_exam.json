@@ -1,0 +1,2197 @@
+{
+  "id": "ckad-certification-exam",
+  "order": 3,
+  "category": "ckad",
+  "difficulty": "intermediate",
+  "title": {
+    "en": "CKAD Mock Exam — Workloads, Config, Probes & Networking (16 Tasks)",
+    "vi": "Đề thi thử CKAD — Workloads, Config, Probes & Mạng (16 Câu)"
+  },
+  "description": {
+    "en": "16 CKAD exam scenarios across 4 tiers with dual K8s Semantic Validation + Vim Par Scoring: Deployments, Sidecars, InitContainers, ConfigMaps/Secrets, Probes, Jobs/CronJobs, Canary & Ingress.",
+    "vi": "16 tình huống thi thử CKAD chia 4 cấp độ với chấm điểm kép Ngữ nghĩa K8s + Thao tác Vim (Par): Deployment, Sidecar, InitContainer, ConfigMap/Secret, Probes, Job/CronJob, Canary & Ingress."
+  },
+  "duration_sec": 300,
+  "shuffle": false,
+  "stop_on_complete": true,
+  "filetype": "yaml",
+  "help_ref": ":help usr_10.txt",
+  "discourage_arrows": true,
+  "recommended_keys": [
+    {
+      "keys": "<Space>c",
+      "desc": {
+        "en": "Run K8s semantic + dry-run check (free)",
+        "vi": "Kiểm tra ngữ nghĩa K8s + dry-run (không tính Par)"
+      }
+    },
+    {
+      "keys": "f: w C / ci\"",
+      "desc": {
+        "en": "Edit YAML values & strings fast",
+        "vi": "Sửa nhanh giá trị & chuỗi YAML"
+      }
+    },
+    {
+      "keys": "V + y / p / >",
+      "desc": {
+        "en": "Duplicate & indent YAML blocks",
+        "vi": "Sao chép & căn thụt lề khối YAML"
+      }
+    },
+    {
+      "keys": ":%s / Ctrl-a",
+      "desc": {
+        "en": "Sync multi-doc names & scale numbers",
+        "vi": "Đồng bộ đa tài liệu & chỉnh số"
+      }
+    }
+  ],
+  "tasks": [
+    {
+      "id": "ckad-01-scale-pin-image",
+      "title": {
+        "en": "Deployment: Scale & Pin Image",
+        "vi": "Deployment: Tăng Replicas & Ghim Image"
+      },
+      "difficulty": "beginner",
+      "tags": [
+        "ckad",
+        "deployment",
+        "image"
+      ],
+      "prompt": {
+        "en": "Scale cart-api replicas to 4 and pin image to ghcr.io/shop/cart:1.8.0",
+        "vi": "Tăng replicas của cart-api lên 4 và ghim image thành ghcr.io/shop/cart:1.8.0"
+      },
+      "tip_keys": "3 Ctrl-a / f: w C",
+      "recommended_keys": [
+        {
+          "keys": "{n}Ctrl-a",
+          "desc": {
+            "en": "Increment replicas in Normal mode",
+            "vi": "Tăng replicas ở Normal mode"
+          }
+        },
+        {
+          "keys": "/latest",
+          "desc": {
+            "en": "Jump straight to tag",
+            "vi": "Nhảy thẳng tới tag"
+          }
+        },
+        {
+          "keys": "cw",
+          "desc": {
+            "en": "Replace tag cleanly",
+            "vi": "Đổi tag gọn gàng"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKAD: Pin exact image versions instead of ':latest' for reproducible rollouts. Vim: {n}Ctrl-a scales numbers without Insert mode.",
+        "vi": "CKAD: Luôn ghim tag image cố định thay vì ':latest' để rollout ổn định. Vim: {n}Ctrl-a tăng số ngay ở Normal mode."
+      },
+      "help_ref": ":help CTRL-A",
+      "hint": {
+        "en": "Use /replicas<CR> 3 Ctrl-a, then /latest<CR> cw 1.8.0<Esc>.",
+        "vi": "Dùng /replicas<CR> 3 Ctrl-a, rồi /latest<CR> cw 1.8.0<Esc>."
+      },
+      "filetype": "yaml",
+      "highlight_row": 7,
+      "initial_lines": [
+        "apiVersion: apps/v1",
+        "kind: Deployment",
+        "metadata:",
+        "  name: cart-api",
+        "  namespace: shop",
+        "spec:",
+        "  replicas: 1",
+        "  selector:",
+        "    matchLabels:",
+        "      app: cart-api",
+        "  template:",
+        "    metadata:",
+        "      labels:",
+        "        app: cart-api",
+        "    spec:",
+        "      containers:",
+        "        - name: cart",
+        "          image: ghcr.io/shop/cart:latest"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: apps/v1",
+          "kind: Deployment",
+          "metadata:",
+          "  name: cart-api",
+          "  namespace: shop",
+          "spec:",
+          "  replicas: 4",
+          "  selector:",
+          "    matchLabels:",
+          "      app: cart-api",
+          "  template:",
+          "    metadata:",
+          "      labels:",
+          "        app: cart-api",
+          "    spec:",
+          "      containers:",
+          "        - name: cart",
+          "          image: ghcr.io/shop/cart:1.8.0"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "replicas is 4",
+              "vi": "replicas bằng 4"
+            },
+            "path": "spec.replicas",
+            "op": "equals",
+            "value": 4
+          },
+          {
+            "label": {
+              "en": "Image pinned to 1.8.0",
+              "vi": "Image ghim bản 1.8.0"
+            },
+            "path": "spec.template.spec.containers[name=cart].image",
+            "op": "equals",
+            "value": "ghcr.io/shop/cart:1.8.0"
+          }
+        ]
+      },
+      "par_keys": 28
+    },
+    {
+      "id": "ckad-02-resource-limits",
+      "title": {
+        "en": "Container Resources: Requests & Limits",
+        "vi": "Tài nguyên Container: Requests & Limits"
+      },
+      "difficulty": "beginner",
+      "tags": [
+        "ckad",
+        "resources"
+      ],
+      "prompt": {
+        "en": "Set container api resources: requests cpu=200m memory=256Mi, limits cpu=500m memory=512Mi",
+        "vi": "Đặt resources cho container api: requests cpu=200m memory=256Mi, limits cpu=500m memory=512Mi"
+      },
+      "tip_keys": "ci\"",
+      "recommended_keys": [
+        {
+          "keys": "ci\"",
+          "desc": {
+            "en": "Change inside double quotes",
+            "vi": "Sửa trong ngoặc kép"
+          }
+        },
+        {
+          "keys": "j / k",
+          "desc": {
+            "en": "Move line by line",
+            "vi": "Di chuyển từng dòng"
+          }
+        },
+        {
+          "keys": ".",
+          "desc": {
+            "en": "Repeat edit pattern",
+            "vi": "Lặp thao tác"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKAD: Requests guide scheduling while limits cap burst usage to prevent noisy-neighbor OOMs. Vim: ci\" edits quoted quantities fastest.",
+        "vi": "CKAD: Requests phục vụ lập lịch, limits chặn OOM ảnh hưởng dịch vụ khác. Vim: ci\" sửa nhanh giá trị trong dấu ngoặc kép."
+      },
+      "help_ref": ":help i\"",
+      "hint": {
+        "en": "Jump to each resource line and replace quoted values with ci\".",
+        "vi": "Nhảy tới từng dòng resource và thay giá trị trong ngoặc kép bằng ci\"."
+      },
+      "filetype": "yaml",
+      "highlight_row": 10,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: Pod",
+        "metadata:",
+        "  name: api-res",
+        "spec:",
+        "  containers:",
+        "    - name: api",
+        "      image: nginx:1.27.3",
+        "      resources:",
+        "        requests:",
+        "          cpu: \"50m\"",
+        "          memory: \"64Mi\"",
+        "        limits:",
+        "          cpu: \"100m\"",
+        "          memory: \"128Mi\""
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: Pod",
+          "metadata:",
+          "  name: api-res",
+          "spec:",
+          "  containers:",
+          "    - name: api",
+          "      image: nginx:1.27.3",
+          "      resources:",
+          "        requests:",
+          "          cpu: \"200m\"",
+          "          memory: \"256Mi\"",
+          "        limits:",
+          "          cpu: \"500m\"",
+          "          memory: \"512Mi\""
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "requests.cpu == 200m",
+              "vi": "requests.cpu == 200m"
+            },
+            "path": "spec.containers[name=api].resources.requests.cpu",
+            "op": "equals",
+            "value": "200m"
+          },
+          {
+            "label": {
+              "en": "requests.memory == 256Mi",
+              "vi": "requests.memory == 256Mi"
+            },
+            "path": "spec.containers[name=api].resources.requests.memory",
+            "op": "equals",
+            "value": "256Mi"
+          },
+          {
+            "label": {
+              "en": "limits.cpu == 500m",
+              "vi": "limits.cpu == 500m"
+            },
+            "path": "spec.containers[name=api].resources.limits.cpu",
+            "op": "equals",
+            "value": "500m"
+          },
+          {
+            "label": {
+              "en": "limits.memory == 512Mi",
+              "vi": "limits.memory == 512Mi"
+            },
+            "path": "spec.containers[name=api].resources.limits.memory",
+            "op": "equals",
+            "value": "512Mi"
+          }
+        ]
+      },
+      "par_keys": 44
+    },
+    {
+      "id": "ckad-03-service-port-fix",
+      "title": {
+        "en": "Service: Align Selector & TargetPort",
+        "vi": "Service: Sửa Selector & TargetPort"
+      },
+      "difficulty": "beginner",
+      "tags": [
+        "ckad",
+        "service"
+      ],
+      "prompt": {
+        "en": "Point Service orders-svc selector to app=orders and targetPort to 8080",
+        "vi": "Chỉnh selector của Service orders-svc thành app=orders và targetPort thành 8080"
+      },
+      "tip_keys": "f: w C",
+      "recommended_keys": [
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Edit value after colon",
+            "vi": "Sửa giá trị sau dấu ':'"
+          }
+        },
+        {
+          "keys": "/targetPort",
+          "desc": {
+            "en": "Jump directly to port",
+            "vi": "Nhảy thẳng tới cổng"
+          }
+        },
+        {
+          "keys": "cw",
+          "desc": {
+            "en": "Change word/number",
+            "vi": "Thay từ/số"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKAD: Empty Service Endpoints almost always trace back to selector or targetPort mismatches. Vim: f: w C edits YAML values directly.",
+        "vi": "CKAD: Service mất Endpoints thường do sai selector hoặc targetPort. Vim: f: w C sửa trực tiếp giá trị sau dấu hai chấm."
+      },
+      "help_ref": ":help C",
+      "hint": {
+        "en": "Jump to selector line with /selector<CR> j f: w C orders<Esc>, then fix targetPort to 8080.",
+        "vi": "Nhảy tới selector bằng /selector<CR> j f: w C orders<Esc>, rồi sửa targetPort thành 8080."
+      },
+      "filetype": "yaml",
+      "highlight_row": 8,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: Service",
+        "metadata:",
+        "  name: orders-svc",
+        "spec:",
+        "  type: ClusterIP",
+        "  selector:",
+        "    app: order-old",
+        "  ports:",
+        "    - port: 80",
+        "      targetPort: 9000"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: Service",
+          "metadata:",
+          "  name: orders-svc",
+          "spec:",
+          "  type: ClusterIP",
+          "  selector:",
+          "    app: orders",
+          "  ports:",
+          "    - port: 80",
+          "      targetPort: 8080"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "Selector app=orders",
+              "vi": "Selector là app=orders"
+            },
+            "path": "spec.selector.app",
+            "op": "equals",
+            "value": "orders"
+          },
+          {
+            "label": {
+              "en": "targetPort is 8080",
+              "vi": "targetPort bằng 8080"
+            },
+            "path": "spec.ports[0].targetPort",
+            "op": "equals",
+            "value": 8080
+          }
+        ]
+      },
+      "par_keys": 26
+    },
+    {
+      "id": "ckad-04-job-params",
+      "title": {
+        "en": "Batch Job: Completions & RestartPolicy",
+        "vi": "Batch Job: Completions & RestartPolicy"
+      },
+      "difficulty": "beginner",
+      "tags": [
+        "ckad",
+        "job"
+      ],
+      "prompt": {
+        "en": "Set Job etl-run completions to 5, parallelism to 2, and restartPolicy to Never",
+        "vi": "Đặt Job etl-run với completions=5, parallelism=2 và restartPolicy=Never"
+      },
+      "tip_keys": "Ctrl-a / cw",
+      "recommended_keys": [
+        {
+          "keys": "{n}Ctrl-a",
+          "desc": {
+            "en": "Increment completions/parallelism",
+            "vi": "Tăng completions/parallelism"
+          }
+        },
+        {
+          "keys": "cw",
+          "desc": {
+            "en": "Replace restartPolicy",
+            "vi": "Đổi restartPolicy"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKAD: Jobs require restartPolicy Never or OnFailure (never Always). Vim: {n}Ctrl-a increments counts in place.",
+        "vi": "CKAD: Job bắt buộc restartPolicy là Never hoặc OnFailure (không dùng Always). Vim: {n}Ctrl-a tăng số ngay tại chỗ."
+      },
+      "help_ref": ":help CTRL-A",
+      "hint": {
+        "en": "Use 4 Ctrl-a on completions, Ctrl-a on parallelism, and cw Never on restartPolicy.",
+        "vi": "Dùng 4 Ctrl-a trên completions, Ctrl-a trên parallelism và cw Never ở restartPolicy."
+      },
+      "filetype": "yaml",
+      "highlight_row": 6,
+      "initial_lines": [
+        "apiVersion: batch/v1",
+        "kind: Job",
+        "metadata:",
+        "  name: etl-run",
+        "spec:",
+        "  completions: 1",
+        "  parallelism: 1",
+        "  template:",
+        "    spec:",
+        "      restartPolicy: OnFailure",
+        "      containers:",
+        "        - name: etl",
+        "          image: busybox:1.36",
+        "          command: [\"echo\", \"ok\"]"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: batch/v1",
+          "kind: Job",
+          "metadata:",
+          "  name: etl-run",
+          "spec:",
+          "  completions: 5",
+          "  parallelism: 2",
+          "  template:",
+          "    spec:",
+          "      restartPolicy: Never",
+          "      containers:",
+          "        - name: etl",
+          "          image: busybox:1.36",
+          "          command: [\"echo\", \"ok\"]"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "completions == 5",
+              "vi": "completions == 5"
+            },
+            "path": "spec.completions",
+            "op": "equals",
+            "value": 5
+          },
+          {
+            "label": {
+              "en": "parallelism == 2",
+              "vi": "parallelism == 2"
+            },
+            "path": "spec.parallelism",
+            "op": "equals",
+            "value": 2
+          },
+          {
+            "label": {
+              "en": "restartPolicy == Never",
+              "vi": "restartPolicy == Never"
+            },
+            "path": "spec.template.spec.restartPolicy",
+            "op": "equals",
+            "value": "Never"
+          }
+        ]
+      },
+      "par_keys": 22
+    },
+    {
+      "id": "ckad-05-cronjob-forbid",
+      "title": {
+        "en": "CronJob: Nightly Schedule & Forbid Overlap",
+        "vi": "CronJob: Lịch Đêm & Chặn Chạy Chồng"
+      },
+      "difficulty": "intermediate",
+      "tags": [
+        "ckad",
+        "cronjob"
+      ],
+      "prompt": {
+        "en": "Set CronJob cleanup schedule to '30 3 * * *', concurrencyPolicy to Forbid, and failedJobsHistoryLimit to 2",
+        "vi": "Đặt CronJob cleanup với schedule '30 3 * * *', concurrencyPolicy=Forbid và failedJobsHistoryLimit=2"
+      },
+      "tip_keys": "ci\" / cw / Ctrl-a",
+      "recommended_keys": [
+        {
+          "keys": "ci\"",
+          "desc": {
+            "en": "Edit cron string",
+            "vi": "Sửa chuỗi cron"
+          }
+        },
+        {
+          "keys": "cw",
+          "desc": {
+            "en": "Change concurrencyPolicy",
+            "vi": "Sửa concurrencyPolicy"
+          }
+        },
+        {
+          "keys": "Ctrl-a",
+          "desc": {
+            "en": "Increment history limit",
+            "vi": "Tăng giới hạn lịch sử"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKAD: concurrencyPolicy: Forbid skips a new run if the prior Job is still executing. Vim: ci\" edits cron expressions safely.",
+        "vi": "CKAD: concurrencyPolicy: Forbid bỏ qua lượt mới nếu Job cũ chưa xong. Vim: ci\" sửa biểu thức cron an toàn."
+      },
+      "help_ref": ":help i\"",
+      "hint": {
+        "en": "Edit schedule with ci\", concurrencyPolicy with cw Forbid, and increment failedJobsHistoryLimit with Ctrl-a.",
+        "vi": "Sửa schedule bằng ci\", concurrencyPolicy bằng cw Forbid và tăng failedJobsHistoryLimit bằng Ctrl-a."
+      },
+      "filetype": "yaml",
+      "highlight_row": 6,
+      "initial_lines": [
+        "apiVersion: batch/v1",
+        "kind: CronJob",
+        "metadata:",
+        "  name: cleanup",
+        "spec:",
+        "  schedule: \"*/10 * * * *\"",
+        "  concurrencyPolicy: Allow",
+        "  failedJobsHistoryLimit: 1",
+        "  jobTemplate:",
+        "    spec:",
+        "      template:",
+        "        spec:",
+        "          restartPolicy: Never",
+        "          containers:",
+        "            - name: clean",
+        "              image: busybox:1.36",
+        "              command: [\"sh\", \"-c\", \"rm -rf /tmp/*\"]"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: batch/v1",
+          "kind: CronJob",
+          "metadata:",
+          "  name: cleanup",
+          "spec:",
+          "  schedule: \"30 3 * * *\"",
+          "  concurrencyPolicy: Forbid",
+          "  failedJobsHistoryLimit: 2",
+          "  jobTemplate:",
+          "    spec:",
+          "      template:",
+          "        spec:",
+          "          restartPolicy: Never",
+          "          containers:",
+          "            - name: clean",
+          "              image: busybox:1.36",
+          "              command: [\"sh\", \"-c\", \"rm -rf /tmp/*\"]"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "schedule is '30 3 * * *'",
+              "vi": "schedule là '30 3 * * *'"
+            },
+            "path": "spec.schedule",
+            "op": "equals",
+            "value": "30 3 * * *"
+          },
+          {
+            "label": {
+              "en": "concurrencyPolicy is Forbid",
+              "vi": "concurrencyPolicy là Forbid"
+            },
+            "path": "spec.concurrencyPolicy",
+            "op": "equals",
+            "value": "Forbid"
+          },
+          {
+            "label": {
+              "en": "failedJobsHistoryLimit is 2",
+              "vi": "failedJobsHistoryLimit bằng 2"
+            },
+            "path": "spec.failedJobsHistoryLimit",
+            "op": "equals",
+            "value": 2
+          }
+        ]
+      },
+      "par_keys": 34
+    },
+    {
+      "id": "ckad-06-secret-key-ref",
+      "title": {
+        "en": "Secret Injection via secretKeyRef",
+        "vi": "Nạp Secret qua secretKeyRef"
+      },
+      "difficulty": "intermediate",
+      "tags": [
+        "ckad",
+        "secret",
+        "env"
+      ],
+      "prompt": {
+        "en": "Replace hardcoded API_TOKEN with secretKeyRef pointing to Secret 'ext-api-secret' key 'token'",
+        "vi": "Thay giá trị API_TOKEN gán cứng bằng secretKeyRef trỏ tới Secret 'ext-api-secret' key 'token'"
+      },
+      "tip_keys": "f: C / o",
+      "recommended_keys": [
+        {
+          "keys": "cc",
+          "desc": {
+            "en": "Rewrite line keeping indent",
+            "vi": "Viết lại dòng giữ thụt lề"
+          }
+        },
+        {
+          "keys": "o",
+          "desc": {
+            "en": "Open indented YAML line",
+            "vi": "Mở dòng mới đúng thụt lề"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKAD: Never hardcode credentials in Pod env; use secretKeyRef or read-only volume mounts. Vim: cc replaces a whole indented line preserving indent.",
+        "vi": "CKAD: Không bao giờ gán cứng token trong manifest; dùng secretKeyRef hoặc volume chỉ-đọc. Vim: cc giữ nguyên thụt lề khi viết lại dòng."
+      },
+      "help_ref": ":help cc",
+      "hint": {
+        "en": "Delete 'value: ...' and add valueFrom -> secretKeyRef -> name: ext-api-secret, key: token.",
+        "vi": "Xóa dòng 'value: ...' và thêm valueFrom -> secretKeyRef -> name: ext-api-secret, key: token."
+      },
+      "filetype": "yaml",
+      "highlight_row": 11,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: Pod",
+        "metadata:",
+        "  name: notifier",
+        "spec:",
+        "  containers:",
+        "    - name: notifier",
+        "      image: ghcr.io/acme/notifier:1.1.0",
+        "      env:",
+        "        - name: API_TOKEN",
+        "          value: \"hardcoded-secret\""
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: Pod",
+          "metadata:",
+          "  name: notifier",
+          "spec:",
+          "  containers:",
+          "    - name: notifier",
+          "      image: ghcr.io/acme/notifier:1.1.0",
+          "      env:",
+          "        - name: API_TOKEN",
+          "          valueFrom:",
+          "            secretKeyRef:",
+          "              name: ext-api-secret",
+          "              key: token"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "No plaintext API_TOKEN",
+              "vi": "Không còn API_TOKEN plaintext"
+            },
+            "path": "spec.containers[name=notifier].env[name=API_TOKEN].value",
+            "op": "not_exists"
+          },
+          {
+            "label": {
+              "en": "secretKeyRef.name is ext-api-secret",
+              "vi": "secretKeyRef.name là ext-api-secret"
+            },
+            "path": "spec.containers[name=notifier].env[name=API_TOKEN].valueFrom.secretKeyRef.name",
+            "op": "equals",
+            "value": "ext-api-secret"
+          },
+          {
+            "label": {
+              "en": "secretKeyRef.key is token",
+              "vi": "secretKeyRef.key là token"
+            },
+            "path": "spec.containers[name=notifier].env[name=API_TOKEN].valueFrom.secretKeyRef.key",
+            "op": "equals",
+            "value": "token"
+          }
+        ]
+      },
+      "par_keys": 68
+    },
+    {
+      "id": "ckad-07-readiness-probe",
+      "title": {
+        "en": "Add Readiness Probe for Zero-Downtime",
+        "vi": "Thêm Readiness Probe tránh mất Request"
+      },
+      "difficulty": "intermediate",
+      "tags": [
+        "ckad",
+        "probes"
+      ],
+      "prompt": {
+        "en": "Add readinessProbe HTTP GET /ready on port 8080 (initialDelaySeconds: 5, periodSeconds: 5)",
+        "vi": "Thêm readinessProbe HTTP GET /ready cổng 8080 (initialDelaySeconds: 5, periodSeconds: 5)"
+      },
+      "tip_keys": "V5jy p",
+      "recommended_keys": [
+        {
+          "keys": "V5jy",
+          "desc": {
+            "en": "Yank 6-line probe block",
+            "vi": "Chép khối probe 6 dòng"
+          }
+        },
+        {
+          "keys": "p",
+          "desc": {
+            "en": "Paste below",
+            "vi": "Dán xuống dưới"
+          }
+        },
+        {
+          "keys": "cw",
+          "desc": {
+            "en": "Rename probe & path",
+            "vi": "Sửa tên probe & path"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKAD: readinessProbe gates Service traffic so unready Pods never drop user requests. Vim: V5jy p duplicates YAML blocks with exact indentation.",
+        "vi": "CKAD: readinessProbe điều phối traffic Service để Pod chưa sẵn sàng không nhận request. Vim: V5jy p sao chép khối giữ nguyên thụt lề."
+      },
+      "help_ref": ":help v_y",
+      "hint": {
+        "en": "Visual-line copy livenessProbe (V5jy), paste below (p), rename to readinessProbe and update path/timings.",
+        "vi": "Sao chép khối livenessProbe (V5jy), dán xuống dưới (p), đổi thành readinessProbe và sửa path/thời gian."
+      },
+      "filetype": "yaml",
+      "highlight_row": 11,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: Pod",
+        "metadata:",
+        "  name: checkout-web",
+        "spec:",
+        "  containers:",
+        "    - name: web",
+        "      image: ghcr.io/shop/web:2.0.0",
+        "      ports:",
+        "        - containerPort: 8080",
+        "      livenessProbe:",
+        "        httpGet:",
+        "          path: /health",
+        "          port: 8080",
+        "        initialDelaySeconds: 20",
+        "        periodSeconds: 10"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: Pod",
+          "metadata:",
+          "  name: checkout-web",
+          "spec:",
+          "  containers:",
+          "    - name: web",
+          "      image: ghcr.io/shop/web:2.0.0",
+          "      ports:",
+          "        - containerPort: 8080",
+          "      livenessProbe:",
+          "        httpGet:",
+          "          path: /health",
+          "          port: 8080",
+          "        initialDelaySeconds: 20",
+          "        periodSeconds: 10",
+          "      readinessProbe:",
+          "        httpGet:",
+          "          path: /ready",
+          "          port: 8080",
+          "        initialDelaySeconds: 5",
+          "        periodSeconds: 5"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "readinessProbe checks /ready",
+              "vi": "readinessProbe kiểm tra /ready"
+            },
+            "path": "spec.containers[name=web].readinessProbe.httpGet.path",
+            "op": "equals",
+            "value": "/ready"
+          },
+          {
+            "label": {
+              "en": "readinessProbe port is 8080",
+              "vi": "readinessProbe dùng port 8080"
+            },
+            "path": "spec.containers[name=web].readinessProbe.httpGet.port",
+            "op": "equals",
+            "value": 8080
+          },
+          {
+            "label": {
+              "en": "initialDelaySeconds == 5",
+              "vi": "initialDelaySeconds == 5"
+            },
+            "path": "spec.containers[name=web].readinessProbe.initialDelaySeconds",
+            "op": "equals",
+            "value": 5
+          },
+          {
+            "label": {
+              "en": "periodSeconds == 5",
+              "vi": "periodSeconds == 5"
+            },
+            "path": "spec.containers[name=web].readinessProbe.periodSeconds",
+            "op": "equals",
+            "value": 5
+          }
+        ]
+      },
+      "par_keys": 52
+    },
+    {
+      "id": "ckad-08-rolling-strategy",
+      "title": {
+        "en": "Zero-Downtime RollingUpdate Strategy",
+        "vi": "Chiến lược RollingUpdate không Gián đoạn"
+      },
+      "difficulty": "intermediate",
+      "tags": [
+        "ckad",
+        "deployment",
+        "strategy"
+      ],
+      "prompt": {
+        "en": "Switch strategy to RollingUpdate with maxSurge: 1 and maxUnavailable: 0",
+        "vi": "Chuyển strategy sang RollingUpdate với maxSurge: 1 và maxUnavailable: 0"
+      },
+      "tip_keys": "f: w C / o",
+      "recommended_keys": [
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Change strategy type",
+            "vi": "Đổi kiểu strategy"
+          }
+        },
+        {
+          "keys": "o",
+          "desc": {
+            "en": "Add rollingUpdate keys",
+            "vi": "Thêm các dòng rollingUpdate"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKAD: maxUnavailable: 0 guarantees full replica capacity throughout a rollout. Vim: o preserves YAML block indentation automatically.",
+        "vi": "CKAD: maxUnavailable: 0 giữ nguyên 100% năng lực trong suốt quá trình rollout. Vim: o tự giữ đúng thụt lề YAML."
+      },
+      "help_ref": ":help o",
+      "hint": {
+        "en": "Change type: Recreate -> RollingUpdate and add rollingUpdate with maxSurge: 1 and maxUnavailable: 0.",
+        "vi": "Đổi type: Recreate -> RollingUpdate rồi thêm khối rollingUpdate gồm maxSurge: 1 và maxUnavailable: 0."
+      },
+      "filetype": "yaml",
+      "highlight_row": 8,
+      "initial_lines": [
+        "apiVersion: apps/v1",
+        "kind: Deployment",
+        "metadata:",
+        "  name: search-api",
+        "spec:",
+        "  replicas: 3",
+        "  strategy:",
+        "    type: Recreate",
+        "  selector:",
+        "    matchLabels:",
+        "      app: search-api",
+        "  template:",
+        "    metadata:",
+        "      labels:",
+        "        app: search-api",
+        "    spec:",
+        "      containers:",
+        "        - name: search",
+        "          image: ghcr.io/shop/search:1.5.0"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: apps/v1",
+          "kind: Deployment",
+          "metadata:",
+          "  name: search-api",
+          "spec:",
+          "  replicas: 3",
+          "  strategy:",
+          "    type: RollingUpdate",
+          "    rollingUpdate:",
+          "      maxSurge: 1",
+          "      maxUnavailable: 0",
+          "  selector:",
+          "    matchLabels:",
+          "      app: search-api",
+          "  template:",
+          "    metadata:",
+          "      labels:",
+          "        app: search-api",
+          "    spec:",
+          "      containers:",
+          "        - name: search",
+          "          image: ghcr.io/shop/search:1.5.0"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "type == RollingUpdate",
+              "vi": "type == RollingUpdate"
+            },
+            "path": "spec.strategy.type",
+            "op": "equals",
+            "value": "RollingUpdate"
+          },
+          {
+            "label": {
+              "en": "maxSurge == 1",
+              "vi": "maxSurge == 1"
+            },
+            "path": "spec.strategy.rollingUpdate.maxSurge",
+            "op": "equals",
+            "value": 1
+          },
+          {
+            "label": {
+              "en": "maxUnavailable == 0",
+              "vi": "maxUnavailable == 0"
+            },
+            "path": "spec.strategy.rollingUpdate.maxUnavailable",
+            "op": "equals",
+            "value": 0
+          }
+        ]
+      },
+      "par_keys": 60
+    },
+    {
+      "id": "ckad-09-sidecar-emptydir",
+      "title": {
+        "en": "Multi-Container Sidecar & Shared Volume",
+        "vi": "Pod Đa Container: Sidecar & Shared Volume"
+      },
+      "difficulty": "advanced",
+      "tags": [
+        "ckad",
+        "sidecar",
+        "volumes"
+      ],
+      "prompt": {
+        "en": "Add container 'tailer' (busybox:1.36) mounting volume 'logs' at '/logs' alongside container 'app'",
+        "vi": "Thêm container 'tailer' (busybox:1.36) gắn volume 'logs' tại '/logs' chạy cùng container 'app'"
+      },
+      "tip_keys": "V5jy p",
+      "recommended_keys": [
+        {
+          "keys": "V5jy",
+          "desc": {
+            "en": "Copy app container block",
+            "vi": "Chép khối container app"
+          }
+        },
+        {
+          "keys": "p",
+          "desc": {
+            "en": "Paste sibling container",
+            "vi": "Dán container song song"
+          }
+        },
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Edit name/image/mountPath",
+            "vi": "Sửa name/image/mountPath"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKAD: Sidecars share emptyDir volumes with the primary container for log shipping/proxying. Vim: Visual-line block yank eliminates indent mistakes.",
+        "vi": "CKAD: Sidecar dùng chung emptyDir với container chính để đẩy log/proxy. Vim: chọn dòng Visual-line giúp nhân đôi khối không sai thụt lề."
+      },
+      "help_ref": ":help V",
+      "hint": {
+        "en": "Yank container 'app' block with V5jy, paste below with p, then update name, image, and mountPath.",
+        "vi": "Chép khối container 'app' bằng V5jy, dán xuống dưới bằng p rồi sửa name, image và mountPath."
+      },
+      "filetype": "yaml",
+      "highlight_row": 7,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: Pod",
+        "metadata:",
+        "  name: app-sidecar",
+        "spec:",
+        "  containers:",
+        "    - name: app",
+        "      image: nginx:1.27.3",
+        "      volumeMounts:",
+        "        - name: logs",
+        "          mountPath: /var/log/nginx",
+        "  volumes:",
+        "    - name: logs",
+        "      emptyDir: {}"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: Pod",
+          "metadata:",
+          "  name: app-sidecar",
+          "spec:",
+          "  containers:",
+          "    - name: app",
+          "      image: nginx:1.27.3",
+          "      volumeMounts:",
+          "        - name: logs",
+          "          mountPath: /var/log/nginx",
+          "    - name: tailer",
+          "      image: busybox:1.36",
+          "      volumeMounts:",
+          "        - name: logs",
+          "          mountPath: /logs",
+          "  volumes:",
+          "    - name: logs",
+          "      emptyDir: {}"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "Pod has >= 2 containers",
+              "vi": "Pod có từ 2 container trở lên"
+            },
+            "path": "spec.containers",
+            "op": "len_gte",
+            "value": 2
+          },
+          {
+            "label": {
+              "en": "tailer uses busybox:1.36",
+              "vi": "tailer dùng busybox:1.36"
+            },
+            "path": "spec.containers[name=tailer].image",
+            "op": "equals",
+            "value": "busybox:1.36"
+          },
+          {
+            "label": {
+              "en": "tailer mounts logs at /logs",
+              "vi": "tailer gắn logs tại /logs"
+            },
+            "path": "spec.containers[name=tailer].volumeMounts",
+            "op": "contains",
+            "value": {
+              "name": "logs",
+              "mountPath": "/logs"
+            }
+          }
+        ]
+      },
+      "par_keys": 56
+    },
+    {
+      "id": "ckad-10-initcontainer-uncomment",
+      "title": {
+        "en": "Enable InitContainer Block & Fix Indent",
+        "vi": "Mở khóa InitContainer & Sửa Thụt lề"
+      },
+      "difficulty": "advanced",
+      "tags": [
+        "ckad",
+        "initcontainer",
+        "visual-block"
+      ],
+      "prompt": {
+        "en": "Uncomment the initContainers block so init-seed runs before web and mounts workdir at /work",
+        "vi": "Bỏ comment khối initContainers để init-seed chạy trước web và mount workdir tại /work"
+      },
+      "tip_keys": "Ctrl-v + d / V >",
+      "recommended_keys": [
+        {
+          "keys": "Ctrl-v",
+          "desc": {
+            "en": "Visual-Block select '#' column",
+            "vi": "Chọn cột '#' bằng Visual-Block"
+          }
+        },
+        {
+          "keys": "d",
+          "desc": {
+            "en": "Delete comment prefix",
+            "vi": "Xóa dấu comment"
+          }
+        },
+        {
+          "keys": "V > / <",
+          "desc": {
+            "en": "Fix YAML block indent",
+            "vi": "Căn chỉnh thụt lề khối"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKAD: InitContainers execute sequentially before main containers start. Vim: Ctrl-v Visual-Block strips comment prefixes across many lines at once.",
+        "vi": "CKAD: InitContainers chạy xong hoàn toàn trước khi container chính khởi chạy. Vim: Ctrl-v Visual-Block xóa dấu '#' hàng loạt cực nhanh."
+      },
+      "help_ref": ":help v_CTRL-V",
+      "hint": {
+        "en": "Use Ctrl-v down the '#' column and press d (twice if needed) so initContainers aligns under spec (2 spaces).",
+        "vi": "Dùng Ctrl-v kéo dọc cột '#' rồi nhấn d để bỏ comment, căn initContainers thẳng hàng 2 khoảng trắng dưới spec."
+      },
+      "filetype": "yaml",
+      "highlight_row": 6,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: Pod",
+        "metadata:",
+        "  name: web-init",
+        "spec:",
+        "# initContainers:",
+        "#   - name: init-seed",
+        "#     image: busybox:1.36",
+        "#     command: [\"sh\", \"-c\", \"echo hi > /work/index.html\"]",
+        "#     volumeMounts:",
+        "#       - name: workdir",
+        "#         mountPath: /work",
+        "  containers:",
+        "    - name: web",
+        "      image: nginx:1.27.3",
+        "      volumeMounts:",
+        "        - name: workdir",
+        "          mountPath: /usr/share/nginx/html",
+        "  volumes:",
+        "    - name: workdir",
+        "      emptyDir: {}"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: Pod",
+          "metadata:",
+          "  name: web-init",
+          "spec:",
+          "  initContainers:",
+          "    - name: init-seed",
+          "      image: busybox:1.36",
+          "      command: [\"sh\", \"-c\", \"echo hi > /work/index.html\"]",
+          "      volumeMounts:",
+          "        - name: workdir",
+          "          mountPath: /work",
+          "  containers:",
+          "    - name: web",
+          "      image: nginx:1.27.3",
+          "      volumeMounts:",
+          "        - name: workdir",
+          "          mountPath: /usr/share/nginx/html",
+          "  volumes:",
+          "    - name: workdir",
+          "      emptyDir: {}"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "init-seed exists under initContainers",
+              "vi": "Có init-seed trong initContainers"
+            },
+            "path": "spec.initContainers[name=init-seed].image",
+            "op": "equals",
+            "value": "busybox:1.36"
+          },
+          {
+            "label": {
+              "en": "init-seed mounts workdir at /work",
+              "vi": "init-seed gắn workdir tại /work"
+            },
+            "path": "spec.initContainers[name=init-seed].volumeMounts",
+            "op": "contains",
+            "value": {
+              "name": "workdir",
+              "mountPath": "/work"
+            }
+          }
+        ]
+      },
+      "par_keys": 26
+    },
+    {
+      "id": "ckad-11-startup-prestop",
+      "title": {
+        "en": "Startup Probe & Graceful preStop Hook",
+        "vi": "Startup Probe & preStop Hook Êm ái"
+      },
+      "difficulty": "advanced",
+      "tags": [
+        "ckad",
+        "probes",
+        "lifecycle"
+      ],
+      "prompt": {
+        "en": "Set startupProbe failureThreshold to 24 and preStop exec command to [\"sh\", \"-c\", \"sleep 15\"]",
+        "vi": "Đặt startupProbe failureThreshold=24 và lệnh preStop exec thành [\"sh\", \"-c\", \"sleep 15\"]"
+      },
+      "tip_keys": "14 Ctrl-a / ci[",
+      "recommended_keys": [
+        {
+          "keys": "14 Ctrl-a",
+          "desc": {
+            "en": "Increase threshold to 24",
+            "vi": "Tăng ngưỡng lên 24"
+          }
+        },
+        {
+          "keys": "ci[",
+          "desc": {
+            "en": "Replace exec command list",
+            "vi": "Sửa mảng lệnh exec"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKAD: startupProbe prevents liveness kills during slow startup; preStop drains connections gracefully. Vim: ci[ rewrites inline YAML lists cleanly.",
+        "vi": "CKAD: startupProbe tránh liveness giết nhầm app khởi động chậm; preStop giúp xả kết nối êm ái. Vim: ci[ sửa nhanh mảng YAML inline."
+      },
+      "help_ref": ":help ci",
+      "hint": {
+        "en": "Increment failureThreshold by 14 with 14 Ctrl-a, then jump to command and edit with ci[.",
+        "vi": "Tăng failureThreshold thêm 14 bằng 14 Ctrl-a, rồi nhảy tới command sửa bằng ci[."
+      },
+      "filetype": "yaml",
+      "highlight_row": 14,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: Pod",
+        "metadata:",
+        "  name: slow-boot",
+        "spec:",
+        "  terminationGracePeriodSeconds: 30",
+        "  containers:",
+        "    - name: app",
+        "      image: ghcr.io/acme/java-api:3.0.0",
+        "      startupProbe:",
+        "        httpGet:",
+        "          path: /healthz",
+        "          port: 8080",
+        "        failureThreshold: 10",
+        "        periodSeconds: 5",
+        "      lifecycle:",
+        "        preStop:",
+        "          exec:",
+        "            command: [\"echo\", \"bye\"]"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: Pod",
+          "metadata:",
+          "  name: slow-boot",
+          "spec:",
+          "  terminationGracePeriodSeconds: 30",
+          "  containers:",
+          "    - name: app",
+          "      image: ghcr.io/acme/java-api:3.0.0",
+          "      startupProbe:",
+          "        httpGet:",
+          "          path: /healthz",
+          "          port: 8080",
+          "        failureThreshold: 24",
+          "        periodSeconds: 5",
+          "      lifecycle:",
+          "        preStop:",
+          "          exec:",
+          "            command: [\"sh\", \"-c\", \"sleep 15\"]"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "failureThreshold == 24",
+              "vi": "failureThreshold == 24"
+            },
+            "path": "spec.containers[name=app].startupProbe.failureThreshold",
+            "op": "equals",
+            "value": 24
+          },
+          {
+            "label": {
+              "en": "preStop sleeps 15s",
+              "vi": "preStop chạy sleep 15"
+            },
+            "path": "spec.containers[name=app].lifecycle.preStop.exec.command",
+            "op": "equals",
+            "value": [
+              "sh",
+              "-c",
+              "sleep 15"
+            ]
+          }
+        ]
+      },
+      "par_keys": 38
+    },
+    {
+      "id": "ckad-12-readonly-secret-mount",
+      "title": {
+        "en": "Read-Only Secret Volume & ConfigMap Mount",
+        "vi": "Gắn Secret Chỉ-đọc & ConfigMap"
+      },
+      "difficulty": "advanced",
+      "tags": [
+        "ckad",
+        "secret",
+        "volumes"
+      ],
+      "prompt": {
+        "en": "Mount Secret 'api-tls' at '/etc/tls' with readOnly: true and update ConfigMap name to 'nginx-prod'",
+        "vi": "Gắn Secret 'api-tls' tại '/etc/tls' với readOnly: true và đổi tên ConfigMap sang 'nginx-prod'"
+      },
+      "tip_keys": "f: w C",
+      "recommended_keys": [
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Edit mount/secret fields",
+            "vi": "Sửa các trường mount/secret"
+          }
+        },
+        {
+          "keys": "/secretName",
+          "desc": {
+            "en": "Jump to volume definition",
+            "vi": "Nhảy tới khai báo volume"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKAD: Mounting Secrets as readOnly files avoids leaking values via container process environment dumps. Vim: /secretName jumps straight to the volume.",
+        "vi": "CKAD: Mount Secret dạng file chỉ-đọc an toàn hơn biến môi trường. Vim: /secretName nhảy thẳng tới trường volume."
+      },
+      "help_ref": ":help C",
+      "hint": {
+        "en": "Update mountPath -> /etc/tls, readOnly -> true, secretName -> api-tls, and configMap.name -> nginx-prod.",
+        "vi": "Sửa mountPath -> /etc/tls, readOnly -> true, secretName -> api-tls và configMap.name -> nginx-prod."
+      },
+      "filetype": "yaml",
+      "highlight_row": 11,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: Pod",
+        "metadata:",
+        "  name: edge-nginx",
+        "spec:",
+        "  containers:",
+        "    - name: nginx",
+        "      image: nginx:1.27.3",
+        "      volumeMounts:",
+        "        - name: tls-vol",
+        "          mountPath: /etc/old",
+        "          readOnly: false",
+        "        - name: cfg-vol",
+        "          mountPath: /etc/nginx/conf.d",
+        "          readOnly: true",
+        "  volumes:",
+        "    - name: tls-vol",
+        "      secret:",
+        "        secretName: old-tls",
+        "    - name: cfg-vol",
+        "      configMap:",
+        "        name: nginx-dev"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: Pod",
+          "metadata:",
+          "  name: edge-nginx",
+          "spec:",
+          "  containers:",
+          "    - name: nginx",
+          "      image: nginx:1.27.3",
+          "      volumeMounts:",
+          "        - name: tls-vol",
+          "          mountPath: /etc/tls",
+          "          readOnly: true",
+          "        - name: cfg-vol",
+          "          mountPath: /etc/nginx/conf.d",
+          "          readOnly: true",
+          "  volumes:",
+          "    - name: tls-vol",
+          "      secret:",
+          "        secretName: api-tls",
+          "    - name: cfg-vol",
+          "      configMap:",
+          "        name: nginx-prod"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "tls-vol mounted readOnly at /etc/tls",
+              "vi": "tls-vol mount readOnly tại /etc/tls"
+            },
+            "path": "spec.containers[name=nginx].volumeMounts",
+            "op": "contains",
+            "value": {
+              "name": "tls-vol",
+              "mountPath": "/etc/tls",
+              "readOnly": true
+            }
+          },
+          {
+            "label": {
+              "en": "tls-vol uses secret api-tls",
+              "vi": "tls-vol dùng secret api-tls"
+            },
+            "path": "spec.volumes[name=tls-vol].secret.secretName",
+            "op": "equals",
+            "value": "api-tls"
+          },
+          {
+            "label": {
+              "en": "cfg-vol uses ConfigMap nginx-prod",
+              "vi": "cfg-vol dùng ConfigMap nginx-prod"
+            },
+            "path": "spec.volumes[name=cfg-vol].configMap.name",
+            "op": "equals",
+            "value": "nginx-prod"
+          }
+        ]
+      },
+      "par_keys": 46
+    },
+    {
+      "id": "ckad-13-multidoc-cm-deploy",
+      "title": {
+        "en": "Multi-Doc: Sync ConfigMap & Deployment",
+        "vi": "Đa tài liệu: Đồng bộ ConfigMap & Deployment"
+      },
+      "difficulty": "master",
+      "tags": [
+        "ckad",
+        "multi-doc",
+        "configmap"
+      ],
+      "prompt": {
+        "en": "Rename ConfigMap 'web-cfg-v1' to 'web-cfg-v2' in both docs, set CACHE_TTL='300', and scale replicas to 3",
+        "vi": "Đổi ConfigMap 'web-cfg-v1' thành 'web-cfg-v2' ở cả 2 doc, đặt CACHE_TTL='300' và replicas=3"
+      },
+      "tip_keys": ":%s / Ctrl-a",
+      "recommended_keys": [
+        {
+          "keys": ":%s/v1/v2/g",
+          "desc": {
+            "en": "Sync ConfigMap version across docs",
+            "vi": "Đồng bộ phiên bản ConfigMap"
+          }
+        },
+        {
+          "keys": "ci\"",
+          "desc": {
+            "en": "Edit CACHE_TTL value",
+            "vi": "Sửa CACHE_TTL"
+          }
+        },
+        {
+          "keys": "2 Ctrl-a",
+          "desc": {
+            "en": "Scale replicas to 3",
+            "vi": "Tăng replicas lên 3"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKAD: ConfigMap/Secret env changes do NOT restart existing Pods — rolling out a new versioned ConfigMap name triggers a clean update! Vim: :%s updates all docs atomically.",
+        "vi": "CKAD: Sửa ConfigMap không tự reload env của Pod đang chạy — đổi sang tên ConfigMap phiên bản mới sẽ kích hoạt rollout sạch! Vim: :%s đổi đồng loạt mọi doc."
+      },
+      "help_ref": ":help :substitute",
+      "hint": {
+        "en": "Run :%s/web-cfg-v1/web-cfg-v2/g<CR>, edit CACHE_TTL with ci\", then scale replicas with 2 Ctrl-a.",
+        "vi": "Chạy :%s/web-cfg-v1/web-cfg-v2/g<CR>, sửa CACHE_TTL bằng ci\" rồi tăng replicas bằng 2 Ctrl-a."
+      },
+      "filetype": "yaml",
+      "highlight_row": 4,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: ConfigMap",
+        "metadata:",
+        "  name: web-cfg-v1",
+        "data:",
+        "  CACHE_TTL: \"60\"",
+        "---",
+        "apiVersion: apps/v1",
+        "kind: Deployment",
+        "metadata:",
+        "  name: storefront",
+        "spec:",
+        "  replicas: 1",
+        "  selector:",
+        "    matchLabels:",
+        "      app: storefront",
+        "  template:",
+        "    metadata:",
+        "      labels:",
+        "        app: storefront",
+        "    spec:",
+        "      containers:",
+        "        - name: web",
+        "          image: ghcr.io/shop/storefront:2.2.0",
+        "          envFrom:",
+        "            - configMapRef:",
+        "                name: web-cfg-v1"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: ConfigMap",
+          "metadata:",
+          "  name: web-cfg-v2",
+          "data:",
+          "  CACHE_TTL: \"300\"",
+          "---",
+          "apiVersion: apps/v1",
+          "kind: Deployment",
+          "metadata:",
+          "  name: storefront",
+          "spec:",
+          "  replicas: 3",
+          "  selector:",
+          "    matchLabels:",
+          "      app: storefront",
+          "  template:",
+          "    metadata:",
+          "      labels:",
+          "        app: storefront",
+          "    spec:",
+          "      containers:",
+          "        - name: web",
+          "          image: ghcr.io/shop/storefront:2.2.0",
+          "          envFrom:",
+          "            - configMapRef:",
+          "                name: web-cfg-v2"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "ConfigMap named web-cfg-v2",
+              "vi": "ConfigMap tên web-cfg-v2"
+            },
+            "path": "metadata.name",
+            "op": "equals",
+            "value": "web-cfg-v2",
+            "doc_match": {
+              "kind": "ConfigMap"
+            }
+          },
+          {
+            "label": {
+              "en": "CACHE_TTL is 300",
+              "vi": "CACHE_TTL là 300"
+            },
+            "path": "data.CACHE_TTL",
+            "op": "equals",
+            "value": "300",
+            "doc_match": {
+              "kind": "ConfigMap"
+            }
+          },
+          {
+            "label": {
+              "en": "Deployment replicas is 3",
+              "vi": "Deployment replicas bằng 3"
+            },
+            "path": "spec.replicas",
+            "op": "equals",
+            "value": 3,
+            "doc_match": {
+              "kind": "Deployment"
+            }
+          },
+          {
+            "label": {
+              "en": "Deployment references web-cfg-v2",
+              "vi": "Deployment trỏ web-cfg-v2"
+            },
+            "path": "spec.template.spec.containers[name=web].envFrom",
+            "op": "contains",
+            "value": {
+              "configMapRef": {
+                "name": "web-cfg-v2"
+              }
+            },
+            "doc_match": {
+              "kind": "Deployment"
+            }
+          }
+        ]
+      },
+      "par_keys": 44
+    },
+    {
+      "id": "ckad-14-ingress-multipath",
+      "title": {
+        "en": "Ingress: Multi-Path Routing & Class",
+        "vi": "Ingress: Định tuyến Đa Đường dẫn & Class"
+      },
+      "difficulty": "master",
+      "tags": [
+        "ckad",
+        "ingress"
+      ],
+      "prompt": {
+        "en": "Set ingressClassName: nginx, host 'app.acme.io', and route '/v2' (Prefix) to 'api-v2-svc' port 8080",
+        "vi": "Đặt ingressClassName: nginx, host 'app.acme.io' và thêm route '/v2' (Prefix) trỏ tới 'api-v2-svc' cổng 8080"
+      },
+      "tip_keys": "V6jy p / f: w C",
+      "recommended_keys": [
+        {
+          "keys": "V6jy p",
+          "desc": {
+            "en": "Clone path backend block",
+            "vi": "Nhân bản khối path backend"
+          }
+        },
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Update host/path/service",
+            "vi": "Sửa host/path/service"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKAD: Ingress paths require explicit pathType (Prefix or Exact) in networking.k8s.io/v1. Vim: V6jy p clones entire backend trees accurately.",
+        "vi": "CKAD: Ingress networking.k8s.io/v1 bắt buộc khai báo pathType (Prefix/Exact). Vim: V6jy p nhân bản nguyên nhánh backend chính xác."
+      },
+      "help_ref": ":help v_y",
+      "hint": {
+        "en": "Fix ingressClassName and host, then copy the /v1 path block (V6jy p) and update to /v2 -> api-v2-svc:8080.",
+        "vi": "Sửa ingressClassName và host, rồi sao chép khối /v1 (V6jy p) và sửa thành /v2 -> api-v2-svc:8080."
+      },
+      "filetype": "yaml",
+      "highlight_row": 6,
+      "initial_lines": [
+        "apiVersion: networking.k8s.io/v1",
+        "kind: Ingress",
+        "metadata:",
+        "  name: api-gw",
+        "spec:",
+        "  ingressClassName: legacy",
+        "  rules:",
+        "    - host: old.acme.io",
+        "      http:",
+        "        paths:",
+        "          - path: /v1",
+        "            pathType: Prefix",
+        "            backend:",
+        "              service:",
+        "                name: api-v1-svc",
+        "                port:",
+        "                  number: 80"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: networking.k8s.io/v1",
+          "kind: Ingress",
+          "metadata:",
+          "  name: api-gw",
+          "spec:",
+          "  ingressClassName: nginx",
+          "  rules:",
+          "    - host: app.acme.io",
+          "      http:",
+          "        paths:",
+          "          - path: /v1",
+          "            pathType: Prefix",
+          "            backend:",
+          "              service:",
+          "                name: api-v1-svc",
+          "                port:",
+          "                  number: 80",
+          "          - path: /v2",
+          "            pathType: Prefix",
+          "            backend:",
+          "              service:",
+          "                name: api-v2-svc",
+          "                port:",
+          "                  number: 8080"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "ingressClassName is nginx",
+              "vi": "ingressClassName là nginx"
+            },
+            "path": "spec.ingressClassName",
+            "op": "equals",
+            "value": "nginx"
+          },
+          {
+            "label": {
+              "en": "host is app.acme.io",
+              "vi": "host là app.acme.io"
+            },
+            "path": "spec.rules[0].host",
+            "op": "equals",
+            "value": "app.acme.io"
+          },
+          {
+            "label": {
+              "en": "Routes /v2 to api-v2-svc:8080",
+              "vi": "Định tuyến /v2 tới api-v2-svc:8080"
+            },
+            "path": "spec.rules[0].http.paths",
+            "op": "contains",
+            "value": {
+              "path": "/v2",
+              "pathType": "Prefix",
+              "backend": {
+                "service": {
+                  "name": "api-v2-svc",
+                  "port": {
+                    "number": 8080
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "par_keys": 66
+    },
+    {
+      "id": "ckad-15-canary-deployment-pair",
+      "title": {
+        "en": "Canary Release: Split Replicas & Labels",
+        "vi": "Canary Release: Chia Replicas & Nhãn"
+      },
+      "difficulty": "master",
+      "tags": [
+        "ckad",
+        "canary",
+        "multi-doc"
+      ],
+      "prompt": {
+        "en": "Configure canary Deployment 'web-canary' with replicas: 1, label track=canary, image ghcr.io/shop/web:2.0.0, while Service selects app=web",
+        "vi": "Cấu hình Deployment 'web-canary' có replicas=1, nhãn track=canary, image ghcr.io/shop/web:2.0.0 trong khi Service chọn app=web"
+      },
+      "tip_keys": "f: w C / Ctrl-x",
+      "recommended_keys": [
+        {
+          "keys": "dd",
+          "desc": {
+            "en": "Remove track from Service selector",
+            "vi": "Xóa nhãn track khỏi Service"
+          }
+        },
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Update canary track & image",
+            "vi": "Sửa track & image canary"
+          }
+        },
+        {
+          "keys": "Ctrl-x",
+          "desc": {
+            "en": "Reduce replicas",
+            "vi": "Giảm replicas"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKAD: Native Kubernetes Canary splits traffic by having a single Service select the shared 'app' label (NOT the 'track' label) across stable + canary Deployments!",
+        "vi": "CKAD: Canary thuần K8s chia tải bằng cách để Service chỉ chọn nhãn chung 'app' (KHÔNG chọn nhãn 'track') cho cả bản stable và canary!"
+      },
+      "help_ref": ":help dd",
+      "hint": {
+        "en": "Decrement web-canary replicas to 1, change track -> canary and image -> 2.0.0, and remove 'track: stable' from Service selector!",
+        "vi": "Giảm replicas web-canary về 1, đổi track -> canary và image -> 2.0.0, đồng thời xóa dòng 'track: stable' khỏi Service selector!"
+      },
+      "filetype": "yaml",
+      "highlight_row": 6,
+      "initial_lines": [
+        "apiVersion: apps/v1",
+        "kind: Deployment",
+        "metadata:",
+        "  name: web-canary",
+        "spec:",
+        "  replicas: 3",
+        "  selector:",
+        "    matchLabels:",
+        "      app: web",
+        "      track: canary",
+        "  template:",
+        "    metadata:",
+        "      labels:",
+        "        app: web",
+        "        track: stable",
+        "    spec:",
+        "      containers:",
+        "        - name: web",
+        "          image: ghcr.io/shop/web:1.0.0",
+        "---",
+        "apiVersion: v1",
+        "kind: Service",
+        "metadata:",
+        "  name: web-svc",
+        "spec:",
+        "  selector:",
+        "    app: web",
+        "    track: stable",
+        "  ports:",
+        "    - port: 80",
+        "      targetPort: 8080"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: apps/v1",
+          "kind: Deployment",
+          "metadata:",
+          "  name: web-canary",
+          "spec:",
+          "  replicas: 1",
+          "  selector:",
+          "    matchLabels:",
+          "      app: web",
+          "      track: canary",
+          "  template:",
+          "    metadata:",
+          "      labels:",
+          "        app: web",
+          "        track: canary",
+          "    spec:",
+          "      containers:",
+          "        - name: web",
+          "          image: ghcr.io/shop/web:2.0.0",
+          "---",
+          "apiVersion: v1",
+          "kind: Service",
+          "metadata:",
+          "  name: web-svc",
+          "spec:",
+          "  selector:",
+          "    app: web",
+          "  ports:",
+          "    - port: 80",
+          "      targetPort: 8080"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "Canary replicas is 1",
+              "vi": "Canary replicas là 1"
+            },
+            "path": "spec.replicas",
+            "op": "equals",
+            "value": 1,
+            "doc_match": {
+              "kind": "Deployment",
+              "name": "web-canary"
+            }
+          },
+          {
+            "label": {
+              "en": "Canary template label track=canary",
+              "vi": "Template label track=canary"
+            },
+            "path": "spec.template.metadata.labels.track",
+            "op": "equals",
+            "value": "canary",
+            "doc_match": {
+              "kind": "Deployment"
+            }
+          },
+          {
+            "label": {
+              "en": "Canary image is 2.0.0",
+              "vi": "Image canary là 2.0.0"
+            },
+            "path": "spec.template.spec.containers[name=web].image",
+            "op": "equals",
+            "value": "ghcr.io/shop/web:2.0.0",
+            "doc_match": {
+              "kind": "Deployment"
+            }
+          },
+          {
+            "label": {
+              "en": "Service selects app=web without track filter",
+              "vi": "Service chọn app=web không lọc track"
+            },
+            "path": "spec.selector.track",
+            "op": "not_exists",
+            "doc_match": {
+              "kind": "Service"
+            }
+          }
+        ]
+      },
+      "par_keys": 44
+    },
+    {
+      "id": "ckad-16-skeleton-pod-authoring",
+      "title": {
+        "en": "Author Complete Pod from Minimal Skeleton",
+        "vi": "Hoàn thiện Pod Từ Khung Tối giản"
+      },
+      "difficulty": "master",
+      "tags": [
+        "ckad",
+        "from-skeleton",
+        "probes"
+      ],
+      "prompt": {
+        "en": "Complete Pod 'metrics-app' (namespace: obs) with container 'app' (image: ghcr.io/acme/metrics:1.0.0, port 9090) and livenessProbe HTTP GET /metrics on port 9090",
+        "vi": "Hoàn thiện Pod 'metrics-app' (namespace: obs) có container 'app' (image: ghcr.io/acme/metrics:1.0.0, port 9090) và livenessProbe HTTP GET /metrics cổng 9090"
+      },
+      "tip_keys": "o / autoindent",
+      "recommended_keys": [
+        {
+          "keys": "o",
+          "desc": {
+            "en": "Insert indented YAML lines",
+            "vi": "Thêm dòng YAML tự thụt lề"
+          }
+        },
+        {
+          "keys": "<Space>c",
+          "desc": {
+            "en": "Check assertions anytime (free)",
+            "vi": "Kiểm tra tiêu chí (không tính Par)"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKAD: Writing manifests quickly from minimal skeletons is core to the exam — config_semantic accepts any valid field order! Press <Space>c to verify assertions live.",
+        "vi": "CKAD: Viết nhanh manifest từ khung tối giản là kỹ năng sống còn khi thi — config_semantic chấp nhận mọi thứ tự trường hợp lệ! Bấm <Space>c kiểm tra tiến độ."
+      },
+      "help_ref": ":help autoindent",
+      "hint": {
+        "en": "Fill in metadata.name, namespace, containers[0] (name, image, ports, livenessProbe) using clean 2-space YAML indentation.",
+        "vi": "Điền metadata.name, namespace và khối containers[0] (name, image, ports, livenessProbe) đúng thụt lề 2 khoảng trắng."
+      },
+      "filetype": "yaml",
+      "highlight_row": 4,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: Pod",
+        "metadata:",
+        "  name: CHANGE_ME",
+        "  namespace: default",
+        "spec:",
+        "  containers: []"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: Pod",
+          "metadata:",
+          "  name: metrics-app",
+          "  namespace: obs",
+          "spec:",
+          "  containers:",
+          "    - name: app",
+          "      image: ghcr.io/acme/metrics:1.0.0",
+          "      ports:",
+          "        - containerPort: 9090",
+          "      livenessProbe:",
+          "        httpGet:",
+          "          path: /metrics",
+          "          port: 9090"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "Pod named metrics-app in obs",
+              "vi": "Pod tên metrics-app ở namespace obs"
+            },
+            "path": "metadata.name",
+            "op": "equals",
+            "value": "metrics-app"
+          },
+          {
+            "label": {
+              "en": "Namespace is obs",
+              "vi": "Namespace là obs"
+            },
+            "path": "metadata.namespace",
+            "op": "equals",
+            "value": "obs"
+          },
+          {
+            "label": {
+              "en": "Container app uses ghcr.io/acme/metrics:1.0.0",
+              "vi": "Container app dùng ghcr.io/acme/metrics:1.0.0"
+            },
+            "path": "spec.containers[name=app].image",
+            "op": "equals",
+            "value": "ghcr.io/acme/metrics:1.0.0"
+          },
+          {
+            "label": {
+              "en": "Exposes containerPort 9090",
+              "vi": "Mở containerPort 9090"
+            },
+            "path": "spec.containers[name=app].ports",
+            "op": "contains",
+            "value": {
+              "containerPort": 9090
+            }
+          },
+          {
+            "label": {
+              "en": "livenessProbe checks /metrics on 9090",
+              "vi": "livenessProbe kiểm tra /metrics cổng 9090"
+            },
+            "path": "spec.containers[name=app].livenessProbe.httpGet",
+            "op": "equals",
+            "value": {
+              "path": "/metrics",
+              "port": 9090
+            }
+          }
+        ]
+      },
+      "par_keys": 140
+    }
+  ]
+}

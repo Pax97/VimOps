@@ -1,5 +1,7 @@
 package model
 
+import "strings"
+
 // Lang represents supported UI and curriculum languages.
 type Lang string
 
@@ -59,7 +61,26 @@ const (
 	ValidateSplits         ValidatorType = "splits"
 	ValidateMultiBuffer    ValidatorType = "multi_buffer"
 	ValidateChecklist      ValidatorType = "checklist"
+	ValidateConfigSemantic ValidatorType = "config_semantic"
 )
+
+// DocMatch selects a specific document in a multi-document config (e.g. Kubernetes YAML).
+type DocMatch struct {
+	Kind       string `json:"kind,omitempty"`
+	APIVersion string `json:"api_version,omitempty"`
+	Name       string `json:"name,omitempty"`
+	Namespace  string `json:"namespace,omitempty"`
+	Index      *int   `json:"index,omitempty"`
+}
+
+// SemanticAssertion defines a single structural/semantic rule evaluated against a parsed config.
+type SemanticAssertion struct {
+	Label    BilingualText `json:"label"`
+	DocMatch *DocMatch     `json:"doc_match,omitempty"`
+	Path     string        `json:"path"`
+	Op       string        `json:"op"` // exists, not_exists, equals, not_equals, contains, not_contains, regex, gte, lte, len_gte, len_eq
+	Value    any           `json:"value,omitempty"`
+}
 
 // ExtraBuffer defines an additional preloaded buffer for multi-buffer/quickfix exercises.
 type ExtraBuffer struct {
@@ -90,6 +111,9 @@ type ValidationSpec struct {
 	Checklist       []SessionChecklistRule `json:"checklist,omitempty"`
 	ValidJSON       bool                   `json:"valid_json,omitempty"`
 	RequireNormal   bool                   `json:"require_normal,omitempty"`
+	Format          string                 `json:"format,omitempty"`         // e.g. "k8s_yaml" (extensible: "nginx", "dockerfile")
+	ExternalCheck   string                 `json:"external_check,omitempty"` // allowlisted: "k8s_dry_run_client", "k8s_dry_run_server", "kubeconform"
+	Assertions      []SemanticAssertion    `json:"assertions,omitempty"`
 }
 
 // Exercise is a single progressive drill within a Tutor Lesson.
@@ -131,13 +155,23 @@ func (l Lesson) TotalPar() int {
 	return total
 }
 
-// Tier groups related lessons from Survival (Tier 1) up to Master (Tier 6).
+// Tier groups related lessons from Survival (Tier 1) up to Master & DevOps tracks (CKAD/CKA/CKS).
 type Tier struct {
 	ID          string        `json:"id"`
 	Number      int           `json:"number"`
+	Category    string        `json:"category,omitempty"` // e.g. "vim", "ckad", "cka", "cks" (defaults to "vim")
 	Level       BilingualText `json:"level"`
 	Title       BilingualText `json:"title"`
 	Description BilingualText `json:"description"`
 	HelpManual  string        `json:"help_manual"`
 	Lessons     []Lesson      `json:"lessons"`
+}
+
+// EffectiveCategory returns the normalized category for this tier, defaulting to "vim".
+func (t Tier) EffectiveCategory() string {
+	c := strings.ToLower(strings.TrimSpace(t.Category))
+	if c == "" {
+		return "vim"
+	}
+	return c
 }

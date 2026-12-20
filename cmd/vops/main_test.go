@@ -2,13 +2,17 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"vimops/internal/config"
+	"vimops/internal/model"
 	"vimops/internal/ui"
+	"vimops/internal/validator"
 )
 
 func TestCLIHelpVersionAndUtilityFlags(t *testing.T) {
@@ -174,5 +178,98 @@ func TestCLIStartupModesAndErrors(t *testing.T) {
 	}
 	if code := run([]string{"--curriculum-dir", currDir, "--games-dir", filepath.Join(tmp, "no-games")}, &out, &errBuf, nil); code != 1 {
 		t.Errorf("invalid --games-dir code = %d, want 1", code)
+	}
+}
+
+func TestCLIValidateSubcommand(t *testing.T) {
+	tmp := t.TempDir()
+	specPath := filepath.Join(tmp, "spec.vops")
+	yamlPath := filepath.Join(tmp, "deploy.yaml")
+
+	spec := model.SessionSpec{
+		ID:         "k8s-test",
+		Mode:       model.ModeTutor,
+		Lang:       model.LangEN,
+		Validators: config.Default().Validators,
+		Exercises: []model.SessionExercise{
+			{
+				ID: "ex1",
+				Validation: model.ValidationSpec{
+					Type:          model.ValidateConfigSemantic,
+					Format:        validator.FormatK8sYAML,
+					ExternalCheck: validator.CheckK8sDryRunServer,
+					Assertions: []model.SemanticAssertion{
+						{
+							Label: model.BilingualText{EN: "Replicas == 3"},
+							Path:  "spec.replicas",
+							Op:    "equals",
+							Value: 3,
+						},
+					},
+				},
+			},
+		},
+	}
+	specBytes, _ := json.Marshal(spec)
+	_ = os.WriteFile(specPath, specBytes, 0o600)
+	validYAML := "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  replicas: 3\n"
+	_ = os.WriteFile(yamlPath, []byte(validYAML), 0o600)
+
+	// 1. Help & unknown flag
+	var out, errBuf bytes.Buffer
+	if code := runValidate([]string{"-h"}, strings.NewReader(""), &out, &errBuf); code != 0 {
+		t.Errorf("validate -h code = %d, want 0", code)
+	}
+	if code := runValidate([]string{"--nope"}, strings.NewReader(""), &out, &errBuf); code != 2 {
+		t.Errorf("validate unknown flag code = %d, want 2", code)
+	}
+
+	// 2. Missing spec / corrupt spec / out-of-range exercise / missing file
+	if code := runValidate([]string{}, strings.NewReader(""), &out, &errBuf); code != 1 {
+		t.Errorf("validate missing --spec code = %d, want 1", code)
+	}
+	if code := runValidate([]string{"--spec", filepath.Join(tmp, "missing.vops")}, strings.NewReader(""), &out, &errBuf); code != 1 {
+		t.Errorf("validate nonexistent spec code = %d, want 1", code)
+	}
+	badSpec := filepath.Join(tmp, "bad.vops")
+	_ = os.WriteFile(badSpec, []byte("{bad"), 0o600)
+	if code := runValidate([]string{"--spec", badSpec}, strings.NewReader(""), &out, &errBuf); code != 1 {
+		t.Errorf("validate corrupt spec code = %d, want 1", code)
+	}
+	if code := runValidate([]string{"--spec", specPath, "--exercise", "99"}, strings.NewReader(""), &out, &errBuf); code != 1 {
+		t.Errorf("validate out-of-range exercise code = %d, want 1", code)
+	}
+	if code := runValidate([]string{"--spec", specPath, "--file", filepath.Join(tmp, "missing.yaml")}, strings.NewReader(""), &out, &errBuf); code != 1 {
+		t.Errorf("validate missing file code = %d, want 1", code)
+	}
+
+	// 3. Valid stdin validation via runWithIO ("validate" subcommand)
+	out.Reset()
+	errBuf.Reset()
+	code := runWithIO([]string{"validate", "--spec", specPath, "--exercise", "1", "--tier", "offline"}, strings.NewReader(validYAML), &out, &errBuf, nil)
+	if code != 0 {
+		t.Fatalf("validate stdin failed (%d): %s", code, errBuf.String())
+	}
+	var rep validator.Report
+	if err := json.Unmarshal(out.Bytes(), &rep); err != nil {
+		t.Fatalf("decode report: %v (raw=%s)", err, out.String())
+	}
+	if !rep.Passed || !rep.SyntaxOK || rep.PassedCount != 1 {
+		t.Errorf("expected passed report, got %+v", rep)
+	}
+
+	// 4. Valid --file validation with --tier=full (mode="off" skips external cleanly)
+	out.Reset()
+	errBuf.Reset()
+	code = runWithIO([]string{"validate", "--spec", specPath, "--exercise", "1", "--tier", "full", "--file", yamlPath}, strings.NewReader(""), &out, &errBuf, nil)
+	if code != 0 {
+		t.Fatalf("validate --file full failed (%d): %s", code, errBuf.String())
+	}
+	var repFull validator.Report
+	if err := json.Unmarshal(out.Bytes(), &repFull); err != nil {
+		t.Fatalf("decode full report: %v", err)
+	}
+	if !repFull.Passed || repFull.External == nil || !repFull.External.Skipped {
+		t.Errorf("expected passed full report with mode=off skip, got %+v", repFull)
 	}
 }

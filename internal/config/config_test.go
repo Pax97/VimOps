@@ -41,6 +41,7 @@ func TestSampleTOMLRoundtripAndLoad(t *testing.T) {
 	// Override values in custom TOML
 	custom := `
 lang = "en"
+default_category = "CKS"
 progress_path = "~/my-progress.vops"
 
 [debug]
@@ -63,6 +64,36 @@ strict_no_arrows = true
 show_timer = false
 hud_height = 9
 par_multiplier = 1.25
+
+[validators]
+enabled = true
+default_debounce_ms = 250
+external_timeout_sec = 20
+strict_external = true
+show_diagnostics_panel = false
+
+[validators.k8s]
+mode = "ssh_exec"
+tool = "kubeconform"
+kubectl_path = "~/bin/kubectl"
+kubeconform_path = "~/bin/kubeconform"
+kubeconfig = "~/.kube/config"
+context = "cka-lab"
+dry_run = "client"
+namespace = "prod"
+
+[validators.k8s.ssh]
+host = "k8s-cp1"
+port = 2222
+user = "ubuntu"
+identity_file = "~/.ssh/id_ed25519"
+proxy_jump = "bastion"
+extra_args = ["-o", "ConnectTimeout=5"]
+remote_kubectl = "/usr/local/bin/kubectl"
+remote_kubeconfig = "/etc/kubernetes/admin.conf"
+tunnel_local_port = 17443
+tunnel_remote_host = "10.0.0.10"
+tunnel_remote_port = 6443
 `
 	if err := os.WriteFile(cfgPath, []byte(custom), 0o644); err != nil {
 		t.Fatalf("write custom config: %v", err)
@@ -72,8 +103,8 @@ par_multiplier = 1.25
 	if err != nil {
 		t.Fatalf("Load custom config failed: %v", err)
 	}
-	if cfg2.Lang != "en" || !strings.HasSuffix(cfg2.ProgressPath, "my-progress.vops") || strings.HasPrefix(cfg2.ProgressPath, "~") {
-		t.Errorf("unexpected general settings: lang=%q progress=%q", cfg2.Lang, cfg2.ProgressPath)
+	if cfg2.Lang != "en" || cfg2.DefaultCategory != "cks" || !strings.HasSuffix(cfg2.ProgressPath, "my-progress.vops") || strings.HasPrefix(cfg2.ProgressPath, "~") {
+		t.Errorf("unexpected general settings: lang=%q cat=%q progress=%q", cfg2.Lang, cfg2.DefaultCategory, cfg2.ProgressPath)
 	}
 	if !cfg2.Debug.Enabled || !cfg2.Debug.KeepTemp || cfg2.Debug.LogPath != "/tmp/test-vops.log" {
 		t.Errorf("unexpected debug settings: %+v", cfg2.Debug)
@@ -87,10 +118,23 @@ par_multiplier = 1.25
 	if !cfg2.Practice.StrictNoArrows || cfg2.Practice.ShowTimer || cfg2.Practice.HUDHeight != 9 || cfg2.Practice.ParMultiplier != 1.25 {
 		t.Errorf("unexpected practice settings: %+v", cfg2.Practice)
 	}
+	if !cfg2.Validators.Enabled || cfg2.Validators.DefaultDebounceMs != 250 || cfg2.Validators.ExternalTimeoutSec != 20 || !cfg2.Validators.StrictExternal || cfg2.Validators.ShowDiagnosticsPanel {
+		t.Errorf("unexpected validators settings: %+v", cfg2.Validators)
+	}
+	if cfg2.Validators.K8s.Mode != "ssh_exec" || cfg2.Validators.K8s.Tool != "kubeconform" || cfg2.Validators.K8s.DryRun != "client" ||
+		cfg2.Validators.K8s.Context != "cka-lab" || cfg2.Validators.K8s.Namespace != "prod" ||
+		strings.HasPrefix(cfg2.Validators.K8s.Kubeconfig, "~") || strings.HasPrefix(cfg2.Validators.K8s.SSH.IdentityFile, "~") {
+		t.Errorf("unexpected k8s validator settings: %+v", cfg2.Validators.K8s)
+	}
+	if cfg2.Validators.K8s.SSH.Host != "k8s-cp1" || cfg2.Validators.K8s.SSH.Port != 2222 || cfg2.Validators.K8s.SSH.User != "ubuntu" ||
+		cfg2.Validators.K8s.SSH.ProxyJump != "bastion" || cfg2.Validators.K8s.SSH.RemoteKubectl != "/usr/local/bin/kubectl" ||
+		cfg2.Validators.K8s.SSH.TunnelLocalPort != 17443 || cfg2.Validators.K8s.SSH.TunnelRemoteHost != "10.0.0.10" {
+		t.Errorf("unexpected ssh validator settings: %+v", cfg2.Validators.K8s.SSH)
+	}
 
 	encoded, err := cfg2.FormatTOML()
-	if err != nil || !strings.Contains(encoded, "tabstop = 4") {
-		t.Errorf("FormatTOML failed or missing tabstop: err=%v out=%s", err, encoded)
+	if err != nil || !strings.Contains(encoded, "tabstop = 4") || !strings.Contains(encoded, "[validators.k8s.ssh]") {
+		t.Errorf("FormatTOML failed or missing expected sections: err=%v out=%s", err, encoded)
 	}
 }
 
@@ -192,8 +236,38 @@ func TestConfigPathsNormalizationAndErrors(t *testing.T) {
 		t.Errorf("Normalize lower bounds failed: %+v", c)
 	}
 	c.Practice.HUDHeight = 99
+	c.Validators = ValidatorsConfig{
+		DefaultDebounceMs:  10,
+		ExternalTimeoutSec: 1,
+		K8s: K8sValidatorConfig{
+			Mode:   "invalid",
+			Tool:   "invalid",
+			DryRun: "invalid",
+			SSH: SSHValidatorConfig{
+				Port:             0,
+				TunnelLocalPort:  70000,
+				TunnelRemoteHost: "  ",
+				TunnelRemotePort: -1,
+			},
+		},
+	}
 	c.Normalize()
 	if c.Practice.HUDHeight != 12 {
 		t.Errorf("Normalize HUDHeight upper clamp = %d, want 12", c.Practice.HUDHeight)
+	}
+	if c.Validators.DefaultDebounceMs != 50 || c.Validators.ExternalTimeoutSec != 3 ||
+		c.Validators.K8s.Mode != "off" || c.Validators.K8s.Tool != "kubectl" || c.Validators.K8s.DryRun != "server" ||
+		c.Validators.K8s.KubectlPath != "kubectl" || c.Validators.K8s.KubeconformPath != "kubeconform" ||
+		c.Validators.K8s.SSH.Port != 22 || c.Validators.K8s.SSH.TunnelLocalPort != 16443 ||
+		c.Validators.K8s.SSH.TunnelRemoteHost != "127.0.0.1" || c.Validators.K8s.SSH.TunnelRemotePort != 6443 ||
+		c.Validators.K8s.SSH.RemoteKubectl != "kubectl" || c.Validators.K8s.SSH.ExtraArgs == nil {
+		t.Errorf("Normalize validator lower/default clamps failed: %+v", c.Validators)
+	}
+	c.Validators.DefaultDebounceMs = 9999
+	c.Validators.ExternalTimeoutSec = 999
+	c.Validators.Normalize()
+	if c.Validators.DefaultDebounceMs != 2000 || c.Validators.ExternalTimeoutSec != 60 {
+		t.Errorf("Normalize validator upper clamps failed: debounce=%d timeout=%d",
+			c.Validators.DefaultDebounceMs, c.Validators.ExternalTimeoutSec)
 	}
 }

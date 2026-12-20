@@ -10,16 +10,56 @@ import (
 	"github.com/BurntSushi/toml"
 )
 
-// Config holds all runtime settings loaded from Defaults -> config.toml -> CLI flags.
+// Config holds all runtime settings loaded from Defaults -> config.vops -> CLI flags.
 type Config struct {
-	Lang          string         `toml:"lang" json:"lang"`
-	ProgressPath  string         `toml:"progress_path" json:"progress_path"`
-	CurriculumDir string         `toml:"curriculum_dir" json:"curriculum_dir"`
-	GamesDir      string         `toml:"games_dir" json:"games_dir"`
-	NvimPath      string         `toml:"nvim_path" json:"nvim_path"`
-	Debug         DebugConfig    `toml:"debug" json:"debug"`
-	Neovim        NeovimConfig   `toml:"neovim" json:"neovim"`
-	Practice      PracticeConfig `toml:"practice" json:"practice"`
+	Lang            string           `toml:"lang" json:"lang"`
+	DefaultCategory string           `toml:"default_category" json:"default_category"`
+	ProgressPath    string           `toml:"progress_path" json:"progress_path"`
+	CurriculumDir   string           `toml:"curriculum_dir" json:"curriculum_dir"`
+	GamesDir        string           `toml:"games_dir" json:"games_dir"`
+	NvimPath        string           `toml:"nvim_path" json:"nvim_path"`
+	Debug           DebugConfig      `toml:"debug" json:"debug"`
+	Neovim          NeovimConfig     `toml:"neovim" json:"neovim"`
+	Practice        PracticeConfig   `toml:"practice" json:"practice"`
+	Validators      ValidatorsConfig `toml:"validators" json:"validators"`
+}
+
+// ValidatorsConfig controls built-in semantic config validation and external CLI/SSH dry-run runners.
+type ValidatorsConfig struct {
+	Enabled              bool               `toml:"enabled" json:"enabled"`
+	DefaultDebounceMs    int                `toml:"default_debounce_ms" json:"default_debounce_ms"`
+	ExternalTimeoutSec   int                `toml:"external_timeout_sec" json:"external_timeout_sec"`
+	StrictExternal       bool               `toml:"strict_external" json:"strict_external"`
+	ShowDiagnosticsPanel bool               `toml:"show_diagnostics_panel" json:"show_diagnostics_panel"`
+	K8s                  K8sValidatorConfig `toml:"k8s" json:"k8s"`
+}
+
+// K8sValidatorConfig configures optional local or SSH Kubernetes dry-run checks.
+type K8sValidatorConfig struct {
+	Mode            string             `toml:"mode" json:"mode"` // "off", "local", "ssh_exec", "ssh_tunnel"
+	Tool            string             `toml:"tool" json:"tool"` // "kubectl", "kubeconform"
+	KubectlPath     string             `toml:"kubectl_path" json:"kubectl_path"`
+	KubeconformPath string             `toml:"kubeconform_path" json:"kubeconform_path"`
+	Kubeconfig      string             `toml:"kubeconfig" json:"kubeconfig"`
+	Context         string             `toml:"context" json:"context"`
+	DryRun          string             `toml:"dry_run" json:"dry_run"` // "client", "server"
+	Namespace       string             `toml:"namespace" json:"namespace"`
+	SSH             SSHValidatorConfig `toml:"ssh" json:"ssh"`
+}
+
+// SSHValidatorConfig configures SSH exec or port-forward tunnel access to a remote lab server.
+type SSHValidatorConfig struct {
+	Host             string   `toml:"host" json:"host"`
+	Port             int      `toml:"port" json:"port"`
+	User             string   `toml:"user" json:"user"`
+	IdentityFile     string   `toml:"identity_file" json:"identity_file"`
+	ProxyJump        string   `toml:"proxy_jump" json:"proxy_jump"`
+	ExtraArgs        []string `toml:"extra_args" json:"extra_args"`
+	RemoteKubectl    string   `toml:"remote_kubectl" json:"remote_kubectl"`
+	RemoteKubeconfig string   `toml:"remote_kubeconfig" json:"remote_kubeconfig"`
+	TunnelLocalPort  int      `toml:"tunnel_local_port" json:"tunnel_local_port"`
+	TunnelRemoteHost string   `toml:"tunnel_remote_host" json:"tunnel_remote_host"`
+	TunnelRemotePort int      `toml:"tunnel_remote_port" json:"tunnel_remote_port"`
 }
 
 // DebugConfig controls diagnostic logging and temporary session retention.
@@ -60,11 +100,12 @@ type PracticeConfig struct {
 // Default returns the baseline configuration used when no config file or flags are provided.
 func Default() Config {
 	return Config{
-		Lang:          "",
-		ProgressPath:  "",
-		CurriculumDir: "",
-		GamesDir:      "",
-		NvimPath:      "",
+		Lang:            "",
+		DefaultCategory: "",
+		ProgressPath:    "",
+		CurriculumDir:   "",
+		GamesDir:        "",
+		NvimPath:        "",
 		Debug: DebugConfig{
 			Enabled:  false,
 			LogPath:  "vops.log",
@@ -93,6 +134,36 @@ func Default() Config {
 			ShowTimer:      true,
 			HUDHeight:      7,
 			ParMultiplier:  1.0,
+		},
+		Validators: ValidatorsConfig{
+			Enabled:              true,
+			DefaultDebounceMs:    150,
+			ExternalTimeoutSec:   12,
+			StrictExternal:       false,
+			ShowDiagnosticsPanel: true,
+			K8s: K8sValidatorConfig{
+				Mode:            "off",
+				Tool:            "kubectl",
+				KubectlPath:     "kubectl",
+				KubeconformPath: "kubeconform",
+				Kubeconfig:      "",
+				Context:         "",
+				DryRun:          "server",
+				Namespace:       "",
+				SSH: SSHValidatorConfig{
+					Host:             "",
+					Port:             22,
+					User:             "",
+					IdentityFile:     "",
+					ProxyJump:        "",
+					ExtraArgs:        []string{},
+					RemoteKubectl:    "kubectl",
+					RemoteKubeconfig: "",
+					TunnelLocalPort:  16443,
+					TunnelRemoteHost: "127.0.0.1",
+					TunnelRemotePort: 6443,
+				},
+			},
 		},
 	}
 }
@@ -176,6 +247,7 @@ func resolveAbsPath(p string) string {
 // Normalize expands ~ / relative paths and clamps numeric options to safe ranges.
 func (c *Config) Normalize() {
 	c.Lang = strings.ToLower(strings.TrimSpace(c.Lang))
+	c.DefaultCategory = strings.ToLower(strings.TrimSpace(c.DefaultCategory))
 	c.ProgressPath = resolveAbsPath(c.ProgressPath)
 	c.CurriculumDir = resolveAbsPath(c.CurriculumDir)
 	c.GamesDir = resolveAbsPath(c.GamesDir)
@@ -210,6 +282,88 @@ func (c *Config) Normalize() {
 	if c.Practice.ParMultiplier <= 0 {
 		c.Practice.ParMultiplier = 1.0
 	}
+
+	c.Validators.Normalize()
+}
+
+// Normalize clamps validator timeouts, ports, paths, and enumerations to safe defaults.
+func (v *ValidatorsConfig) Normalize() {
+	if v.DefaultDebounceMs <= 0 {
+		v.DefaultDebounceMs = 150
+	} else if v.DefaultDebounceMs < 50 {
+		v.DefaultDebounceMs = 50
+	} else if v.DefaultDebounceMs > 2000 {
+		v.DefaultDebounceMs = 2000
+	}
+
+	if v.ExternalTimeoutSec <= 0 {
+		v.ExternalTimeoutSec = 12
+	} else if v.ExternalTimeoutSec < 3 {
+		v.ExternalTimeoutSec = 3
+	} else if v.ExternalTimeoutSec > 60 {
+		v.ExternalTimeoutSec = 60
+	}
+
+	v.K8s.Mode = strings.ToLower(strings.TrimSpace(v.K8s.Mode))
+	switch v.K8s.Mode {
+	case "off", "local", "ssh_exec", "ssh_tunnel":
+	default:
+		v.K8s.Mode = "off"
+	}
+
+	v.K8s.Tool = strings.ToLower(strings.TrimSpace(v.K8s.Tool))
+	switch v.K8s.Tool {
+	case "kubectl", "kubeconform":
+	default:
+		v.K8s.Tool = "kubectl"
+	}
+
+	v.K8s.DryRun = strings.ToLower(strings.TrimSpace(v.K8s.DryRun))
+	switch v.K8s.DryRun {
+	case "client", "server":
+	default:
+		v.K8s.DryRun = "server"
+	}
+
+	v.K8s.KubectlPath = ExpandPath(v.K8s.KubectlPath)
+	if v.K8s.KubectlPath == "" {
+		v.K8s.KubectlPath = "kubectl"
+	}
+	v.K8s.KubeconformPath = ExpandPath(v.K8s.KubeconformPath)
+	if v.K8s.KubeconformPath == "" {
+		v.K8s.KubeconformPath = "kubeconform"
+	}
+	v.K8s.Kubeconfig = ExpandPath(v.K8s.Kubeconfig)
+	v.K8s.Context = strings.TrimSpace(v.K8s.Context)
+	v.K8s.Namespace = strings.TrimSpace(v.K8s.Namespace)
+
+	ssh := &v.K8s.SSH
+	ssh.Host = strings.TrimSpace(ssh.Host)
+	ssh.User = strings.TrimSpace(ssh.User)
+	ssh.IdentityFile = ExpandPath(ssh.IdentityFile)
+	ssh.ProxyJump = strings.TrimSpace(ssh.ProxyJump)
+	ssh.RemoteKubectl = strings.TrimSpace(ssh.RemoteKubectl)
+	if ssh.RemoteKubectl == "" {
+		ssh.RemoteKubectl = "kubectl"
+	}
+	ssh.RemoteKubeconfig = strings.TrimSpace(ssh.RemoteKubeconfig)
+	if ssh.ExtraArgs == nil {
+		ssh.ExtraArgs = []string{}
+	}
+	if ssh.Port < 1 || ssh.Port > 65535 {
+		ssh.Port = 22
+	}
+	if ssh.TunnelLocalPort < 1 || ssh.TunnelLocalPort > 65535 {
+		ssh.TunnelLocalPort = 16443
+	}
+	if strings.TrimSpace(ssh.TunnelRemoteHost) == "" {
+		ssh.TunnelRemoteHost = "127.0.0.1"
+	} else {
+		ssh.TunnelRemoteHost = strings.TrimSpace(ssh.TunnelRemoteHost)
+	}
+	if ssh.TunnelRemotePort < 1 || ssh.TunnelRemotePort > 65535 {
+		ssh.TunnelRemotePort = 6443
+	}
 }
 
 // FormatTOML encodes the effective configuration as TOML for --print-config.
@@ -230,6 +384,9 @@ func SampleTOML() string {
 
 # UI & curriculum language: "vi" or "en" (empty = use saved preference in progress.vops)
 lang = "vi"
+
+# Optional default category filter when opening Tutor / Games: "" (All), "vim", "ckad", "cka", "cks"
+default_category = ""
 
 # Path to store user progress & game high scores (empty = ./progress.vops in current directory)
 progress_path = ""
@@ -284,6 +441,50 @@ show_timer = true
 hud_height = 7
 # Adjust Par threshold for medals (1.0 = standard, 1.2 = more forgiving, 0.9 = harder)
 par_multiplier = 1.0
+
+[validators]
+# Enable semantic config validation engine (config_semantic tasks)
+enabled = true
+# Debounce interval (ms) for live offline semantic checks inside Neovim (50..2000)
+default_debounce_ms = 150
+# Timeout (seconds) for Tier-2 external CLI / SSH dry-run checks (3..60)
+external_timeout_sec = 12
+# If true, external/SSH dry-run must succeed to pass; if false, offline checks pass with a skip notice when unavailable
+strict_external = false
+# Show live per-assertion diagnostics (pass/fail + YAML error line) inside Neovim
+show_diagnostics_panel = true
+
+[validators.k8s]
+# External validation mode: "off", "local", "ssh_exec", "ssh_tunnel"
+mode = "off"
+# External tool for local validation: "kubectl" or "kubeconform"
+tool = "kubectl"
+kubectl_path = "kubectl"
+kubeconform_path = "kubeconform"
+# Optional overrides for local or ssh_tunnel kubectl runs
+kubeconfig = ""
+context = ""
+# kubectl dry-run strategy: "client" or "server" (never mutates cluster state)
+dry_run = "server"
+namespace = ""
+
+[validators.k8s.ssh]
+# SSH host or ~/.ssh/config alias (used when mode = "ssh_exec" or "ssh_tunnel")
+host = ""
+port = 22
+# Leave empty to inherit ~/.ssh/config, current user, and ssh-agent
+user = ""
+identity_file = ""
+proxy_jump = ""
+# Optional safe SSH arguments, e.g. ["-o", "ConnectTimeout=5"]
+extra_args = []
+# Used by mode = "ssh_exec" (runs read-only dry-run on remote server via stdin)
+remote_kubectl = "kubectl"
+remote_kubeconfig = ""
+# Used by mode = "ssh_tunnel" (opens ssh -N -L port-forward for the session)
+tunnel_local_port = 16443
+tunnel_remote_host = "127.0.0.1"
+tunnel_remote_port = 6443
 `
 }
 

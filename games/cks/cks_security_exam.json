@@ -1,0 +1,2006 @@
+{
+  "id": "cks-security-exam",
+  "order": 5,
+  "category": "cks",
+  "difficulty": "master",
+  "title": {
+    "en": "CKS Security Mock Exam — PSS, RBAC, NetworkPolicy & Hardening (16 Tasks)",
+    "vi": "Đề thi thử CKS — PSS, RBAC, NetworkPolicy & Bảo mật Cluster (16 Câu)"
+  },
+  "description": {
+    "en": "16 CKS defense-in-depth scenarios across 4 tiers with dual K8s Semantic Validation + Vim Par Scoring: Pod Security Standards, Restricted SecurityContext, Least-Privilege RBAC, NetworkPolicy (Default-Deny, DNS, AND vs OR), Host Isolation, Audit Policy & Gatekeeper.",
+    "vi": "16 tình huống bảo mật chuẩn thi CKS chia 4 cấp độ với chấm điểm kép Ngữ nghĩa K8s + Thao tác Vim (Par): Pod Security Standards, Restricted SecurityContext, RBAC quyền tối thiểu, NetworkPolicy (Default-Deny, DNS, bẫy AND vs OR), Cô lập Host, Audit Policy & Gatekeeper."
+  },
+  "duration_sec": 300,
+  "shuffle": false,
+  "stop_on_complete": true,
+  "filetype": "yaml",
+  "help_ref": ":help usr_10.txt",
+  "discourage_arrows": true,
+  "recommended_keys": [
+    {
+      "keys": "<Space>c",
+      "desc": {
+        "en": "Run K8s semantic + dry-run check (free)",
+        "vi": "Kiểm tra ngữ nghĩa K8s + dry-run (không tính Par)"
+      }
+    },
+    {
+      "keys": "r<Space> / r-",
+      "desc": {
+        "en": "Flip NetworkPolicy OR <-> AND dash",
+        "vi": "Đổi nhanh OR <-> AND trong NetworkPolicy"
+      }
+    },
+    {
+      "keys": ":g/host/d / :%s",
+      "desc": {
+        "en": "Strip unsafe flags & bulk harden",
+        "vi": "Xóa cờ nguy hiểm & gia cố hàng loạt"
+      }
+    },
+    {
+      "keys": "ci[ / f: w C",
+      "desc": {
+        "en": "Tighten RBAC lists & SecurityContext",
+        "vi": "Thu hẹp RBAC & SecurityContext"
+      }
+    }
+  ],
+  "tasks": [
+    {
+      "id": "cks-01-pss-namespace",
+      "title": {
+        "en": "Pod Security Admission: Restricted Namespace",
+        "vi": "Pod Security Admission: Namespace mức Restricted"
+      },
+      "difficulty": "beginner",
+      "tags": [
+        "cks",
+        "pss"
+      ],
+      "prompt": {
+        "en": "Set enforce, audit, and warn Pod Security labels on Namespace 'vault-prod' to restricted",
+        "vi": "Đặt cả 3 nhãn Pod Security enforce, audit và warn trên Namespace 'vault-prod' thành restricted"
+      },
+      "tip_keys": ":%s/privileged/restricted/g",
+      "recommended_keys": [
+        {
+          "keys": ":%s/old/new/g",
+          "desc": {
+            "en": "Harden all labels in one command",
+            "vi": "Sửa đồng loạt tất cả nhãn"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKS: Pod Security Admission replaced removed PodSecurityPolicy (K8s 1.25+). Always enforce, audit, and warn at restricted for sensitive namespaces.",
+        "vi": "CKS: Pod Security Admission thay thế PodSecurityPolicy (đã gỡ từ K8s 1.25+). Luôn đặt enforce/audit/warn mức restricted cho namespace nhạy cảm."
+      },
+      "help_ref": ":help :substitute",
+      "hint": {
+        "en": "Run :%s/privileged/restricted/g<CR> and :%s/baseline/restricted/g<CR>.",
+        "vi": "Chạy :%s/privileged/restricted/g<CR> và :%s/baseline/restricted/g<CR>."
+      },
+      "filetype": "yaml",
+      "highlight_row": 6,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: Namespace",
+        "metadata:",
+        "  name: vault-prod",
+        "  labels:",
+        "    pod-security.kubernetes.io/enforce: privileged",
+        "    pod-security.kubernetes.io/audit: baseline",
+        "    pod-security.kubernetes.io/warn: baseline"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: Namespace",
+          "metadata:",
+          "  name: vault-prod",
+          "  labels:",
+          "    pod-security.kubernetes.io/enforce: restricted",
+          "    pod-security.kubernetes.io/audit: restricted",
+          "    pod-security.kubernetes.io/warn: restricted"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "enforce == restricted",
+              "vi": "enforce == restricted"
+            },
+            "path": "metadata.labels['pod-security.kubernetes.io/enforce']",
+            "op": "equals",
+            "value": "restricted"
+          },
+          {
+            "label": {
+              "en": "audit == restricted",
+              "vi": "audit == restricted"
+            },
+            "path": "metadata.labels['pod-security.kubernetes.io/audit']",
+            "op": "equals",
+            "value": "restricted"
+          },
+          {
+            "label": {
+              "en": "warn == restricted",
+              "vi": "warn == restricted"
+            },
+            "path": "metadata.labels['pod-security.kubernetes.io/warn']",
+            "op": "equals",
+            "value": "restricted"
+          }
+        ]
+      },
+      "par_keys": 44
+    },
+    {
+      "id": "cks-02-sa-no-automount",
+      "title": {
+        "en": "ServiceAccount: Disable Token Automount",
+        "vi": "ServiceAccount: Tắt tự động gắn Token"
+      },
+      "difficulty": "beginner",
+      "tags": [
+        "cks",
+        "serviceaccount"
+      ],
+      "prompt": {
+        "en": "Disable automountServiceAccountToken on ServiceAccount 'static-web-sa'",
+        "vi": "Tắt automountServiceAccountToken trên ServiceAccount 'static-web-sa'"
+      },
+      "tip_keys": "f: w C",
+      "recommended_keys": [
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Flip boolean to false",
+            "vi": "Đổi boolean sang false"
+          }
+        },
+        {
+          "keys": "cw",
+          "desc": {
+            "en": "Replace true with false",
+            "vi": "Đổi true thành false"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKS: Workloads that do not query the K8s API should never mount a ServiceAccount JWT token at /var/run/secrets/kubernetes.io/serviceaccount.",
+        "vi": "CKS: Workload không gọi K8s API tuyệt đối nên tắt automountServiceAccountToken để tránh lộ JWT token khi container bị chiếm quyền."
+      },
+      "help_ref": ":help cw",
+      "hint": {
+        "en": "Jump to automountServiceAccountToken and change true -> false using cw false<Esc>.",
+        "vi": "Nhảy tới automountServiceAccountToken và đổi true -> false bằng cw false<Esc>."
+      },
+      "filetype": "yaml",
+      "highlight_row": 6,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: ServiceAccount",
+        "metadata:",
+        "  name: static-web-sa",
+        "  namespace: frontend",
+        "automountServiceAccountToken: true"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: ServiceAccount",
+          "metadata:",
+          "  name: static-web-sa",
+          "  namespace: frontend",
+          "automountServiceAccountToken: false"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "automountServiceAccountToken == false",
+              "vi": "automountServiceAccountToken == false"
+            },
+            "path": "automountServiceAccountToken",
+            "op": "equals",
+            "value": false
+          }
+        ]
+      },
+      "par_keys": 14
+    },
+    {
+      "id": "cks-03-strip-host-flags",
+      "title": {
+        "en": "Host Isolation: Remove Host Escape Flags",
+        "vi": "Cô lập Host: Xóa các Cờ Thoát Container"
+      },
+      "difficulty": "beginner",
+      "tags": [
+        "cks",
+        "hardening"
+      ],
+      "prompt": {
+        "en": "Remove hostNetwork, hostPID, and hostIPC from Pod 'edge-worker' and set privileged to false",
+        "vi": "Xóa hostNetwork, hostPID, hostIPC khỏi Pod 'edge-worker' và đặt privileged=false"
+      },
+      "tip_keys": ":g/host/d",
+      "recommended_keys": [
+        {
+          "keys": ":g/host/d",
+          "desc": {
+            "en": "Delete all host* lines globally",
+            "vi": "Xóa toàn bộ dòng host*"
+          }
+        },
+        {
+          "keys": "cw",
+          "desc": {
+            "en": "Flip privileged to false",
+            "vi": "Đổi privileged thành false"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKS: hostPID + privileged enables trivial container-to-host root escape via nsenter. Vim: :g/host/d deletes all matching lines in one Ex command.",
+        "vi": "CKS: Kết hợp hostPID + privileged cho phép leo thang quyền root ra host rất dễ. Vim: :g/host/d xóa sạch mọi dòng khớp trong 1 lệnh."
+      },
+      "help_ref": ":help :global",
+      "hint": {
+        "en": "Run :g/host/d<CR>, then jump to privileged and change true -> false.",
+        "vi": "Chạy :g/host/d<CR>, rồi nhảy tới privileged đổi true -> false."
+      },
+      "filetype": "yaml",
+      "highlight_row": 6,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: Pod",
+        "metadata:",
+        "  name: edge-worker",
+        "spec:",
+        "  hostNetwork: true",
+        "  hostPID: true",
+        "  hostIPC: true",
+        "  containers:",
+        "    - name: worker",
+        "      image: ghcr.io/acme/worker:1.4.0",
+        "      securityContext:",
+        "        privileged: true"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: Pod",
+          "metadata:",
+          "  name: edge-worker",
+          "spec:",
+          "  containers:",
+          "    - name: worker",
+          "      image: ghcr.io/acme/worker:1.4.0",
+          "      securityContext:",
+          "        privileged: false"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "hostNetwork absent",
+              "vi": "Không còn hostNetwork"
+            },
+            "path": "spec.hostNetwork",
+            "op": "not_exists"
+          },
+          {
+            "label": {
+              "en": "hostPID absent",
+              "vi": "Không còn hostPID"
+            },
+            "path": "spec.hostPID",
+            "op": "not_exists"
+          },
+          {
+            "label": {
+              "en": "hostIPC absent",
+              "vi": "Không còn hostIPC"
+            },
+            "path": "spec.hostIPC",
+            "op": "not_exists"
+          },
+          {
+            "label": {
+              "en": "privileged == false",
+              "vi": "privileged == false"
+            },
+            "path": "spec.containers[name=worker].securityContext.privileged",
+            "op": "equals",
+            "value": false
+          }
+        ]
+      },
+      "par_keys": 26
+    },
+    {
+      "id": "cks-04-istio-strict-mtls",
+      "title": {
+        "en": "Service Mesh: Enforce STRICT mTLS",
+        "vi": "Service Mesh: Bật STRICT mTLS"
+      },
+      "difficulty": "beginner",
+      "tags": [
+        "cks",
+        "mtls"
+      ],
+      "prompt": {
+        "en": "Switch PeerAuthentication 'default' in namespace 'payments' from PERMISSIVE to STRICT",
+        "vi": "Chuyển PeerAuthentication 'default' ở namespace 'payments' từ PERMISSIVE sang STRICT"
+      },
+      "tip_keys": "cw STRICT",
+      "recommended_keys": [
+        {
+          "keys": "/PERMISSIVE",
+          "desc": {
+            "en": "Jump directly to mode",
+            "vi": "Nhảy thẳng tới mode"
+          }
+        },
+        {
+          "keys": "cw",
+          "desc": {
+            "en": "Change mode to STRICT",
+            "vi": "Đổi sang STRICT"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKS: PERMISSIVE mTLS still accepts unencrypted plaintext connections; STRICT enforces mutual TLS across the namespace.",
+        "vi": "CKS: Chế độ PERMISSIVE vẫn cho phép kết nối plaintext; STRICT bắt buộc mã hóa mTLS 2 chiều trong toàn namespace."
+      },
+      "help_ref": ":help cw",
+      "hint": {
+        "en": "Jump to PERMISSIVE and press cw STRICT<Esc>.",
+        "vi": "Nhảy tới PERMISSIVE rồi nhấn cw STRICT<Esc>."
+      },
+      "filetype": "yaml",
+      "highlight_row": 8,
+      "initial_lines": [
+        "apiVersion: security.istio.io/v1beta1",
+        "kind: PeerAuthentication",
+        "metadata:",
+        "  name: default",
+        "  namespace: payments",
+        "spec:",
+        "  mtls:",
+        "    mode: PERMISSIVE"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "",
+        "expected_lines": [
+          "apiVersion: security.istio.io/v1beta1",
+          "kind: PeerAuthentication",
+          "metadata:",
+          "  name: default",
+          "  namespace: payments",
+          "spec:",
+          "  mtls:",
+          "    mode: STRICT"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "mTLS mode is STRICT",
+              "vi": "Chế độ mTLS là STRICT"
+            },
+            "path": "spec.mtls.mode",
+            "op": "equals",
+            "value": "STRICT"
+          }
+        ]
+      },
+      "par_keys": 16
+    },
+    {
+      "id": "cks-05-rbac-secret-resourcenames",
+      "title": {
+        "en": "RBAC: Scope Secret Read with resourceNames",
+        "vi": "RBAC: Thu hẹp Quyền Đọc Secret bằng resourceNames"
+      },
+      "difficulty": "intermediate",
+      "tags": [
+        "cks",
+        "rbac"
+      ],
+      "prompt": {
+        "en": "Restrict Role 'payment-secret-reader' to resources=[\"secrets\"], verbs=[\"get\"], and resourceNames=[\"stripe-key\"]",
+        "vi": "Thu hẹp Role 'payment-secret-reader' chỉ còn resources=[\"secrets\"], verbs=[\"get\"] và resourceNames=[\"stripe-key\"]"
+      },
+      "tip_keys": "ci[ / o",
+      "recommended_keys": [
+        {
+          "keys": "ci[",
+          "desc": {
+            "en": "Replace RBAC lists",
+            "vi": "Thay mảng RBAC"
+          }
+        },
+        {
+          "keys": "o",
+          "desc": {
+            "en": "Add resourceNames line",
+            "vi": "Thêm dòng resourceNames"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKS: Never grant list/watch or wildcard on secrets; pin exact secret names via resourceNames + verbs: [\"get\"].",
+        "vi": "CKS: Không cấp list/watch hay wildcard trên secrets; giới hạn chính xác từng secret qua resourceNames + verbs: [\"get\"]."
+      },
+      "help_ref": ":help ci",
+      "hint": {
+        "en": "Replace wildcard resources and verbs using ci[, then add resourceNames: [\"stripe-key\"].",
+        "vi": "Thay wildcard ở resources và verbs bằng ci[, rồi thêm dòng resourceNames: [\"stripe-key\"]."
+      },
+      "filetype": "yaml",
+      "highlight_row": 8,
+      "initial_lines": [
+        "apiVersion: rbac.authorization.k8s.io/v1",
+        "kind: Role",
+        "metadata:",
+        "  name: payment-secret-reader",
+        "  namespace: payments",
+        "rules:",
+        "  - apiGroups: [\"\"]",
+        "    resources: [\"*\"]",
+        "    verbs: [\"get\", \"list\", \"watch\"]"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: rbac.authorization.k8s.io/v1",
+          "kind: Role",
+          "metadata:",
+          "  name: payment-secret-reader",
+          "  namespace: payments",
+          "rules:",
+          "  - apiGroups: [\"\"]",
+          "    resources: [\"secrets\"]",
+          "    verbs: [\"get\"]",
+          "    resourceNames: [\"stripe-key\"]"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "Resources limited to secrets",
+              "vi": "Resources chỉ gồm secrets"
+            },
+            "path": "rules[0].resources",
+            "op": "equals",
+            "value": [
+              "secrets"
+            ]
+          },
+          {
+            "label": {
+              "en": "Verbs limited to get",
+              "vi": "Verbs chỉ gồm get"
+            },
+            "path": "rules[0].verbs",
+            "op": "equals",
+            "value": [
+              "get"
+            ]
+          },
+          {
+            "label": {
+              "en": "Scoped to stripe-key",
+              "vi": "Giới hạn đúng stripe-key"
+            },
+            "path": "rules[0].resourceNames",
+            "op": "equals",
+            "value": [
+              "stripe-key"
+            ]
+          }
+        ]
+      },
+      "par_keys": 52
+    },
+    {
+      "id": "cks-06-netpol-default-deny",
+      "title": {
+        "en": "NetworkPolicy: Default-Deny All Traffic",
+        "vi": "NetworkPolicy: Chặn Mặc định Toàn bộ Lưu lượng"
+      },
+      "difficulty": "intermediate",
+      "tags": [
+        "cks",
+        "networkpolicy"
+      ],
+      "prompt": {
+        "en": "Harden NetworkPolicy 'default-deny-all' in namespace 'secure' with empty podSelector: {}, policyTypes [Ingress, Egress], and no allow-all ingress rule",
+        "vi": "Gia cố NetworkPolicy 'default-deny-all' ở namespace 'secure' với podSelector: {}, policyTypes [Ingress, Egress] và xóa luật mở ingress"
+      },
+      "tip_keys": "f: w C / dd",
+      "recommended_keys": [
+        {
+          "keys": "dd / 2dd",
+          "desc": {
+            "en": "Delete excess selector & ingress lines",
+            "vi": "Xóa các dòng thừa"
+          }
+        },
+        {
+          "keys": "o",
+          "desc": {
+            "en": "Add Egress policyType",
+            "vi": "Thêm Egress vào policyTypes"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKS: Default-deny-all selects every Pod ({}) with both Ingress & Egress in policyTypes and zero allow rules.",
+        "vi": "CKS: Default-deny-all chọn toàn bộ Pod ({}), bật cả Ingress & Egress trong policyTypes và không có luật mở nào."
+      },
+      "help_ref": ":help dd",
+      "hint": {
+        "en": "Collapse podSelector to '{}', add '- Egress' under policyTypes, and delete the stray 'ingress' block.",
+        "vi": "Đặt podSelector thành '{}', thêm '- Egress' vào policyTypes và xóa khối 'ingress' thừa."
+      },
+      "filetype": "yaml",
+      "highlight_row": 7,
+      "initial_lines": [
+        "apiVersion: networking.k8s.io/v1",
+        "kind: NetworkPolicy",
+        "metadata:",
+        "  name: default-deny-all",
+        "  namespace: secure",
+        "spec:",
+        "  podSelector:",
+        "    matchLabels:",
+        "      app: only-one",
+        "  policyTypes:",
+        "    - Ingress",
+        "  ingress:",
+        "    - {}"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: networking.k8s.io/v1",
+          "kind: NetworkPolicy",
+          "metadata:",
+          "  name: default-deny-all",
+          "  namespace: secure",
+          "spec:",
+          "  podSelector: {}",
+          "  policyTypes:",
+          "    - Ingress",
+          "    - Egress"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "podSelector is empty {}",
+              "vi": "podSelector rỗng {}"
+            },
+            "path": "spec.podSelector",
+            "op": "len_eq",
+            "value": 0
+          },
+          {
+            "label": {
+              "en": "policyTypes includes Ingress & Egress",
+              "vi": "policyTypes có cả Ingress & Egress"
+            },
+            "path": "spec.policyTypes",
+            "op": "contains",
+            "value": "Egress"
+          },
+          {
+            "label": {
+              "en": "policyTypes includes Ingress",
+              "vi": "policyTypes có Ingress"
+            },
+            "path": "spec.policyTypes",
+            "op": "contains",
+            "value": "Ingress"
+          },
+          {
+            "label": {
+              "en": "No ingress allow rule",
+              "vi": "Không còn luật mở ingress"
+            },
+            "path": "spec.ingress",
+            "op": "not_exists"
+          }
+        ]
+      },
+      "par_keys": 34
+    },
+    {
+      "id": "cks-07-audit-policy-secrets",
+      "title": {
+        "en": "Audit Policy: Protect Secrets from Payload Logging",
+        "vi": "Audit Policy: Tránh Ghi Payload Secrets"
+      },
+      "difficulty": "intermediate",
+      "tags": [
+        "cks",
+        "audit"
+      ],
+      "prompt": {
+        "en": "Change audit level for secrets to Metadata and log clusterrolebindings at RequestResponse",
+        "vi": "Đổi mức audit cho secrets thành Metadata và ghi clusterrolebindings ở mức RequestResponse"
+      },
+      "tip_keys": "f: w C",
+      "recommended_keys": [
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Edit audit policy levels",
+            "vi": "Sửa nhanh mức audit"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKS: Logging secrets at Request or RequestResponse dumps base64 secret data into audit logs — always cap secrets at Metadata!",
+        "vi": "CKS: Ghi secrets ở Request/RequestResponse sẽ làm lộ dữ liệu bí mật vào audit log — luôn giới hạn secrets ở mức Metadata!"
+      },
+      "help_ref": ":help C",
+      "hint": {
+        "en": "Change rule 1 level RequestResponse -> Metadata and rule 2 level None -> RequestResponse.",
+        "vi": "Đổi level luật 1 từ RequestResponse -> Metadata và luật 2 từ None -> RequestResponse."
+      },
+      "filetype": "yaml",
+      "highlight_row": 4,
+      "initial_lines": [
+        "apiVersion: audit.k8s.io/v1",
+        "kind: Policy",
+        "rules:",
+        "  - level: RequestResponse",
+        "    resources:",
+        "      - group: \"\"",
+        "        resources: [\"secrets\"]",
+        "  - level: None",
+        "    resources:",
+        "      - group: \"rbac.authorization.k8s.io\"",
+        "        resources: [\"clusterrolebindings\"]"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "",
+        "expected_lines": [
+          "apiVersion: audit.k8s.io/v1",
+          "kind: Policy",
+          "rules:",
+          "  - level: Metadata",
+          "    resources:",
+          "      - group: \"\"",
+          "        resources: [\"secrets\"]",
+          "  - level: RequestResponse",
+          "    resources:",
+          "      - group: \"rbac.authorization.k8s.io\"",
+          "        resources: [\"clusterrolebindings\"]"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "Secrets capped at Metadata",
+              "vi": "Secrets chỉ ghi mức Metadata"
+            },
+            "path": "rules[0].level",
+            "op": "equals",
+            "value": "Metadata"
+          },
+          {
+            "label": {
+              "en": "ClusterRoleBindings logged at RequestResponse",
+              "vi": "ClusterRoleBindings ghi mức RequestResponse"
+            },
+            "path": "rules[1].level",
+            "op": "equals",
+            "value": "RequestResponse"
+          }
+        ]
+      },
+      "par_keys": 30
+    },
+    {
+      "id": "cks-08-remove-docker-sock",
+      "title": {
+        "en": "Host Escape: Remove Docker Socket hostPath",
+        "vi": "Chống Thoát Host: Gỡ hostPath Docker Socket"
+      },
+      "difficulty": "intermediate",
+      "tags": [
+        "cks",
+        "hardening",
+        "volumes"
+      ],
+      "prompt": {
+        "en": "Replace the /var/run/docker.sock hostPath volume on 'ci-runner' with a safe emptyDir volume",
+        "vi": "Thay volume hostPath /var/run/docker.sock trên 'ci-runner' bằng volume emptyDir an toàn"
+      },
+      "tip_keys": "2dd / O",
+      "recommended_keys": [
+        {
+          "keys": "dd",
+          "desc": {
+            "en": "Remove hostPath block",
+            "vi": "Xóa khối hostPath"
+          }
+        },
+        {
+          "keys": "o",
+          "desc": {
+            "en": "Add emptyDir: {}",
+            "vi": "Thêm emptyDir: {}"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKS: Mounting /var/run/docker.sock or /run/containerd/containerd.sock grants full root control over the host node.",
+        "vi": "CKS: Mount docker.sock / containerd.sock tương đương trao toàn quyền root máy chủ cho container."
+      },
+      "help_ref": ":help dd",
+      "hint": {
+        "en": "Delete the hostPath lines under volume 'work' and replace with 'emptyDir: {}'.",
+        "vi": "Xóa khối hostPath dưới volume 'work' và thay bằng 'emptyDir: {}'."
+      },
+      "filetype": "yaml",
+      "highlight_row": 14,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: Pod",
+        "metadata:",
+        "  name: ci-runner",
+        "spec:",
+        "  containers:",
+        "    - name: runner",
+        "      image: alpine:3.20",
+        "      volumeMounts:",
+        "        - name: work",
+        "          mountPath: /work",
+        "  volumes:",
+        "    - name: work",
+        "      hostPath:",
+        "        path: /var/run/docker.sock"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: Pod",
+          "metadata:",
+          "  name: ci-runner",
+          "spec:",
+          "  containers:",
+          "    - name: runner",
+          "      image: alpine:3.20",
+          "      volumeMounts:",
+          "        - name: work",
+          "          mountPath: /work",
+          "  volumes:",
+          "    - name: work",
+          "      emptyDir: {}"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "hostPath removed",
+              "vi": "Đã gỡ bỏ hostPath"
+            },
+            "path": "spec.volumes[name=work].hostPath",
+            "op": "not_exists"
+          },
+          {
+            "label": {
+              "en": "emptyDir configured",
+              "vi": "Đã thay bằng emptyDir"
+            },
+            "path": "spec.volumes[name=work].emptyDir",
+            "op": "exists"
+          }
+        ]
+      },
+      "par_keys": 26
+    },
+    {
+      "id": "cks-09-restricted-securitycontext",
+      "title": {
+        "en": "Pod Hardening: Full Restricted SecurityContext",
+        "vi": "Gia cố Pod: SecurityContext chuẩn Restricted"
+      },
+      "difficulty": "advanced",
+      "tags": [
+        "cks",
+        "securitycontext",
+        "seccomp"
+      ],
+      "prompt": {
+        "en": "Harden Pod 'ledger-api': runAsNonRoot=true, runAsUser=10001, seccompProfile RuntimeDefault, allowPrivilegeEscalation=false, readOnlyRootFilesystem=true, drop ALL",
+        "vi": "Gia cố Pod 'ledger-api': runAsNonRoot=true, runAsUser=10001, seccompProfile RuntimeDefault, allowPrivilegeEscalation=false, readOnlyRootFilesystem=true, drop ALL"
+      },
+      "tip_keys": "f: w C / ci[",
+      "recommended_keys": [
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Harden securityContext scalars",
+            "vi": "Gia cố các trường securityContext"
+          }
+        },
+        {
+          "keys": "ci[",
+          "desc": {
+            "en": "Set drop: [\"ALL\"]",
+            "vi": "Đặt drop: [\"ALL\"]"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKS: Restricted PSS requires non-root execution, RuntimeDefault seccomp, no privilege escalation, and dropping ALL Linux capabilities.",
+        "vi": "CKS: Chuẩn Restricted yêu cầu chạy non-root, seccomp RuntimeDefault, chặn leo thang đặc quyền và bỏ ALL capabilities."
+      },
+      "help_ref": ":help C",
+      "hint": {
+        "en": "Fix each insecure field cleanly with f: w C, and replace capabilities.drop with ci[ \"ALL\".",
+        "vi": "Sửa từng trường chưa đạt chuẩn bằng f: w C, rồi đổi capabilities.drop bằng ci[ \"ALL\"."
+      },
+      "filetype": "yaml",
+      "highlight_row": 8,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: Pod",
+        "metadata:",
+        "  name: ledger-api",
+        "  namespace: payments",
+        "spec:",
+        "  securityContext:",
+        "    runAsNonRoot: false",
+        "    runAsUser: 0",
+        "    seccompProfile:",
+        "      type: Unconfined",
+        "  containers:",
+        "    - name: api",
+        "      image: ghcr.io/acme/ledger:2.0.0",
+        "      securityContext:",
+        "        allowPrivilegeEscalation: true",
+        "        readOnlyRootFilesystem: false",
+        "        capabilities:",
+        "          drop: [\"NET_BIND_SERVICE\"]"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: Pod",
+          "metadata:",
+          "  name: ledger-api",
+          "  namespace: payments",
+          "spec:",
+          "  securityContext:",
+          "    runAsNonRoot: true",
+          "    runAsUser: 10001",
+          "    seccompProfile:",
+          "      type: RuntimeDefault",
+          "  containers:",
+          "    - name: api",
+          "      image: ghcr.io/acme/ledger:2.0.0",
+          "      securityContext:",
+          "        allowPrivilegeEscalation: false",
+          "        readOnlyRootFilesystem: true",
+          "        capabilities:",
+          "          drop: [\"ALL\"]"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "runAsNonRoot == true",
+              "vi": "runAsNonRoot == true"
+            },
+            "path": "spec.securityContext.runAsNonRoot",
+            "op": "equals",
+            "value": true
+          },
+          {
+            "label": {
+              "en": "runAsUser >= 1000",
+              "vi": "runAsUser >= 1000"
+            },
+            "path": "spec.securityContext.runAsUser",
+            "op": "gte",
+            "value": 1000
+          },
+          {
+            "label": {
+              "en": "seccompProfile == RuntimeDefault",
+              "vi": "seccompProfile == RuntimeDefault"
+            },
+            "path": "spec.securityContext.seccompProfile.type",
+            "op": "equals",
+            "value": "RuntimeDefault"
+          },
+          {
+            "label": {
+              "en": "allowPrivilegeEscalation == false",
+              "vi": "allowPrivilegeEscalation == false"
+            },
+            "path": "spec.containers[name=api].securityContext.allowPrivilegeEscalation",
+            "op": "equals",
+            "value": false
+          },
+          {
+            "label": {
+              "en": "readOnlyRootFilesystem == true",
+              "vi": "readOnlyRootFilesystem == true"
+            },
+            "path": "spec.containers[name=api].securityContext.readOnlyRootFilesystem",
+            "op": "equals",
+            "value": true
+          },
+          {
+            "label": {
+              "en": "Drops ALL capabilities",
+              "vi": "Bỏ ALL capabilities"
+            },
+            "path": "spec.containers[name=api].securityContext.capabilities.drop",
+            "op": "contains",
+            "value": "ALL"
+          }
+        ]
+      },
+      "par_keys": 68
+    },
+    {
+      "id": "cks-10-netpol-and-trap",
+      "title": {
+        "en": "NetworkPolicy Trap: Fix OR -> Strict AND",
+        "vi": "Bẫy NetworkPolicy: Sửa OR thành AND chặt"
+      },
+      "difficulty": "advanced",
+      "tags": [
+        "cks",
+        "networkpolicy",
+        "and-vs-or"
+      ],
+      "prompt": {
+        "en": "Restrict Ingress to db Pods so ONLY Pods with app=api INSIDE namespace env=prod can connect on TCP 5432",
+        "vi": "Giới hạn Ingress tới Pod db sao cho CHỈ Pod có app=api NẰM TRONG namespace env=prod mới kết nối được TCP 5432"
+      },
+      "tip_keys": "^ r<Space>",
+      "recommended_keys": [
+        {
+          "keys": "^",
+          "desc": {
+            "en": "Jump to leading '-'",
+            "vi": "Nhảy tới dấu '-' đầu dòng"
+          }
+        },
+        {
+          "keys": "r<Space>",
+          "desc": {
+            "en": "Replace '-' with space (OR->AND)",
+            "vi": "Đổi '-' thành khoảng trắng (OR->AND)"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKS: Two '-' items under from[] means OR (any Pod in env=prod OR any app=api in local ns!). Removing the second '-' merges them into AND!",
+        "vi": "CKS: Hai dấu '-' trong from[] là phép OR (rất nguy hiểm!). Xóa dấu '-' thứ hai bằng r<Space> biến nó thành phép AND chặt chẽ!"
+      },
+      "help_ref": ":help r",
+      "hint": {
+        "en": "Jump to '- podSelector:' under from[], press ^ then r<Space> to merge both selectors into ONE AND peer!",
+        "vi": "Nhảy tới dòng '- podSelector:' trong from[], bấm ^ rồi r<Space> để gộp 2 selector thành 1 phần tử AND duy nhất!"
+      },
+      "filetype": "yaml",
+      "highlight_row": 17,
+      "initial_lines": [
+        "apiVersion: networking.k8s.io/v1",
+        "kind: NetworkPolicy",
+        "metadata:",
+        "  name: db-allow-prod-api",
+        "  namespace: database",
+        "spec:",
+        "  podSelector:",
+        "    matchLabels:",
+        "      app: postgres",
+        "  policyTypes:",
+        "    - Ingress",
+        "  ingress:",
+        "    - from:",
+        "        - namespaceSelector:",
+        "            matchLabels:",
+        "              env: prod",
+        "        - podSelector:",
+        "            matchLabels:",
+        "              app: api",
+        "      ports:",
+        "        - protocol: TCP",
+        "          port: 5432"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: networking.k8s.io/v1",
+          "kind: NetworkPolicy",
+          "metadata:",
+          "  name: db-allow-prod-api",
+          "  namespace: database",
+          "spec:",
+          "  podSelector:",
+          "    matchLabels:",
+          "      app: postgres",
+          "  policyTypes:",
+          "    - Ingress",
+          "  ingress:",
+          "    - from:",
+          "        - namespaceSelector:",
+          "            matchLabels:",
+          "              env: prod",
+          "          podSelector:",
+          "            matchLabels:",
+          "              app: api",
+          "      ports:",
+          "        - protocol: TCP",
+          "          port: 5432"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "from[] has exactly 1 combined AND peer",
+              "vi": "from[] có đúng 1 phần tử AND"
+            },
+            "path": "spec.ingress[0].from",
+            "op": "len_eq",
+            "value": 1
+          },
+          {
+            "label": {
+              "en": "Requires namespace env=prod",
+              "vi": "Yêu cầu namespace env=prod"
+            },
+            "path": "spec.ingress[0].from[0].namespaceSelector.matchLabels.env",
+            "op": "equals",
+            "value": "prod"
+          },
+          {
+            "label": {
+              "en": "Requires pod app=api in same peer",
+              "vi": "Yêu cầu pod app=api trong cùng peer"
+            },
+            "path": "spec.ingress[0].from[0].podSelector.matchLabels.app",
+            "op": "equals",
+            "value": "api"
+          }
+        ]
+      },
+      "par_keys": 10
+    },
+    {
+      "id": "cks-11-netpol-dns-metadata",
+      "title": {
+        "en": "NetworkPolicy: Allow DNS & Block Cloud Metadata",
+        "vi": "NetworkPolicy: Mở DNS & Chặn Cloud Metadata"
+      },
+      "difficulty": "advanced",
+      "tags": [
+        "cks",
+        "networkpolicy",
+        "dns"
+      ],
+      "prompt": {
+        "en": "Allow UDP & TCP 53 to kube-system AND block 169.254.169.254/32 under 0.0.0.0/0 TCP 443 egress",
+        "vi": "Mở UDP & TCP 53 tới kube-system VÀ chặn 169.254.169.254/32 trong luật egress 0.0.0.0/0 TCP 443"
+      },
+      "tip_keys": "V1jy p / o",
+      "recommended_keys": [
+        {
+          "keys": "V1jy p",
+          "desc": {
+            "en": "Clone UDP 53 to TCP 53",
+            "vi": "Nhân đôi UDP 53 sang TCP 53"
+          }
+        },
+        {
+          "keys": "o",
+          "desc": {
+            "en": "Add ipBlock.except",
+            "vi": "Thêm dòng ipBlock.except"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKS: Default-deny egress breaks DNS unless UDP+TCP 53 is allowed, and external egress must always exclude IMDS 169.254.169.254/32 to prevent cloud credential theft!",
+        "vi": "CKS: Chặn egress sẽ làm mất DNS nếu không mở UDP+TCP 53, và khi mở internet ra ngoài luôn phải loại trừ 169.254.169.254/32 để chống trộm cloud IAM token!"
+      },
+      "help_ref": ":help v_y",
+      "hint": {
+        "en": "Clone UDP 53 to TCP 53 under rule 0, and add except: [\"169.254.169.254/32\"] under ipBlock in rule 1.",
+        "vi": "Nhân đôi UDP 53 sang TCP 53 ở luật 0, và thêm except: [\"169.254.169.254/32\"] dưới ipBlock ở luật 1."
+      },
+      "filetype": "yaml",
+      "highlight_row": 16,
+      "initial_lines": [
+        "apiVersion: networking.k8s.io/v1",
+        "kind: NetworkPolicy",
+        "metadata:",
+        "  name: safe-egress",
+        "  namespace: prod",
+        "spec:",
+        "  podSelector: {}",
+        "  policyTypes:",
+        "    - Egress",
+        "  egress:",
+        "    - to:",
+        "        - namespaceSelector:",
+        "            matchLabels:",
+        "              kubernetes.io/metadata.name: kube-system",
+        "      ports:",
+        "        - protocol: UDP",
+        "          port: 53",
+        "    - to:",
+        "        - ipBlock:",
+        "            cidr: 0.0.0.0/0",
+        "      ports:",
+        "        - protocol: TCP",
+        "          port: 443"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: networking.k8s.io/v1",
+          "kind: NetworkPolicy",
+          "metadata:",
+          "  name: safe-egress",
+          "  namespace: prod",
+          "spec:",
+          "  podSelector: {}",
+          "  policyTypes:",
+          "    - Egress",
+          "  egress:",
+          "    - to:",
+          "        - namespaceSelector:",
+          "            matchLabels:",
+          "              kubernetes.io/metadata.name: kube-system",
+          "      ports:",
+          "        - protocol: UDP",
+          "          port: 53",
+          "        - protocol: TCP",
+          "          port: 53",
+          "    - to:",
+          "        - ipBlock:",
+          "            cidr: 0.0.0.0/0",
+          "            except:",
+          "              - 169.254.169.254/32",
+          "      ports:",
+          "        - protocol: TCP",
+          "          port: 443"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "DNS allows UDP 53",
+              "vi": "DNS mở UDP 53"
+            },
+            "path": "spec.egress[0].ports",
+            "op": "contains",
+            "value": {
+              "protocol": "UDP",
+              "port": 53
+            }
+          },
+          {
+            "label": {
+              "en": "DNS allows TCP 53",
+              "vi": "DNS mở TCP 53"
+            },
+            "path": "spec.egress[0].ports",
+            "op": "contains",
+            "value": {
+              "protocol": "TCP",
+              "port": 53
+            }
+          },
+          {
+            "label": {
+              "en": "Blocks metadata 169.254.169.254/32",
+              "vi": "Chặn metadata 169.254.169.254/32"
+            },
+            "path": "spec.egress[1].to[0].ipBlock.except",
+            "op": "contains",
+            "value": "169.254.169.254/32"
+          }
+        ]
+      },
+      "par_keys": 52
+    },
+    {
+      "id": "cks-12-downgrade-crb-to-rb",
+      "title": {
+        "en": "RBAC Hardening: ClusterRoleBinding -> RoleBinding",
+        "vi": "Gia cố RBAC: Hạ ClusterRoleBinding xuống RoleBinding"
+      },
+      "difficulty": "advanced",
+      "tags": [
+        "cks",
+        "rbac"
+      ],
+      "prompt": {
+        "en": "Downgrade ClusterRoleBinding 'ns-viewer' to a RoleBinding in namespace 'payments' for ServiceAccount 'ops-viewer'",
+        "vi": "Hạ ClusterRoleBinding 'ns-viewer' thành RoleBinding trong namespace 'payments' gán cho ServiceAccount 'ops-viewer'"
+      },
+      "tip_keys": "f: w C / o",
+      "recommended_keys": [
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Change kind & subject name",
+            "vi": "Đổi kind & tên subject"
+          }
+        },
+        {
+          "keys": "o",
+          "desc": {
+            "en": "Add metadata.namespace",
+            "vi": "Thêm metadata.namespace"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKS: Binding a ClusterRole via RoleBinding grants its permissions ONLY inside that single namespace — a critical least-privilege pattern!",
+        "vi": "CKS: Gắn ClusterRole qua RoleBinding chỉ cấp quyền bên trong ĐÚNG 1 namespace đó — mô hình least-privilege cực kỳ quan trọng khi thi CKS!"
+      },
+      "help_ref": ":help o",
+      "hint": {
+        "en": "Change kind to RoleBinding, add namespace: payments under metadata, and change subject name from default -> ops-viewer.",
+        "vi": "Đổi kind thành RoleBinding, thêm namespace: payments trong metadata và đổi subject name từ default -> ops-viewer."
+      },
+      "filetype": "yaml",
+      "highlight_row": 2,
+      "initial_lines": [
+        "apiVersion: rbac.authorization.k8s.io/v1",
+        "kind: ClusterRoleBinding",
+        "metadata:",
+        "  name: ns-viewer",
+        "subjects:",
+        "  - kind: ServiceAccount",
+        "    name: default",
+        "    namespace: payments",
+        "roleRef:",
+        "  kind: ClusterRole",
+        "  name: view",
+        "  apiGroup: rbac.authorization.k8s.io"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: rbac.authorization.k8s.io/v1",
+          "kind: RoleBinding",
+          "metadata:",
+          "  name: ns-viewer",
+          "  namespace: payments",
+          "subjects:",
+          "  - kind: ServiceAccount",
+          "    name: ops-viewer",
+          "    namespace: payments",
+          "roleRef:",
+          "  kind: ClusterRole",
+          "  name: view",
+          "  apiGroup: rbac.authorization.k8s.io"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "Kind is RoleBinding",
+              "vi": "Kind là RoleBinding"
+            },
+            "path": "kind",
+            "op": "equals",
+            "value": "RoleBinding"
+          },
+          {
+            "label": {
+              "en": "Scoped to namespace payments",
+              "vi": "Giới hạn trong namespace payments"
+            },
+            "path": "metadata.namespace",
+            "op": "equals",
+            "value": "payments"
+          },
+          {
+            "label": {
+              "en": "Bound to ops-viewer (not default)",
+              "vi": "Gán cho ops-viewer (không phải default)"
+            },
+            "path": "subjects[0].name",
+            "op": "equals",
+            "value": "ops-viewer"
+          }
+        ]
+      },
+      "par_keys": 44
+    },
+    {
+      "id": "cks-13-full-rbac-chain",
+      "title": {
+        "en": "Multi-Doc RBAC: SA + Role + RoleBinding",
+        "vi": "Đa tài liệu RBAC: SA + Role + RoleBinding"
+      },
+      "difficulty": "master",
+      "tags": [
+        "cks",
+        "rbac",
+        "multi-doc"
+      ],
+      "prompt": {
+        "en": "Harden the 3-doc RBAC chain: SA automount=false, Role allows only get/list on pods (no secrets/wildcard), RoleBinding binds SA 'pod-inspector'",
+        "vi": "Gia cố chuỗi RBAC 3 doc: SA automount=false, Role chỉ cho get/list trên pods (không secrets/*), RoleBinding gán SA 'pod-inspector'"
+      },
+      "tip_keys": "f: w C / ci[",
+      "recommended_keys": [
+        {
+          "keys": "/---",
+          "desc": {
+            "en": "Jump across the 3 RBAC docs",
+            "vi": "Nhảy qua 3 tài liệu RBAC"
+          }
+        },
+        {
+          "keys": "ci[",
+          "desc": {
+            "en": "Tighten resources & verbs",
+            "vi": "Thu hẹp resources & verbs"
+          }
+        },
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Fix SA & subject",
+            "vi": "Sửa SA & subject"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKS: Real CKS tasks ask you to audit and remediate SA + Role + RoleBinding together without breaking legitimate read access.",
+        "vi": "CKS: Đề thi CKS thực tế thường yêu cầu rà soát và sửa trọn bộ SA + Role + RoleBinding sao cho vừa an toàn vừa không mất quyền hợp lệ."
+      },
+      "help_ref": ":help ci",
+      "hint": {
+        "en": "Set automountServiceAccountToken: false in doc 1, narrow Role resources/verbs with ci[ in doc 2, and bind pod-inspector in doc 3.",
+        "vi": "Đặt automountServiceAccountToken: false ở doc 1, thu hẹp Role bằng ci[ ở doc 2 và gán pod-inspector ở doc 3."
+      },
+      "filetype": "yaml",
+      "highlight_row": 6,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: ServiceAccount",
+        "metadata:",
+        "  name: pod-inspector",
+        "  namespace: prod",
+        "automountServiceAccountToken: true",
+        "---",
+        "apiVersion: rbac.authorization.k8s.io/v1",
+        "kind: Role",
+        "metadata:",
+        "  name: pod-inspector-role",
+        "  namespace: prod",
+        "rules:",
+        "  - apiGroups: [\"\"]",
+        "    resources: [\"pods\", \"secrets\"]",
+        "    verbs: [\"*\"]",
+        "---",
+        "apiVersion: rbac.authorization.k8s.io/v1",
+        "kind: RoleBinding",
+        "metadata:",
+        "  name: pod-inspector-binding",
+        "  namespace: prod",
+        "subjects:",
+        "  - kind: ServiceAccount",
+        "    name: default",
+        "    namespace: prod",
+        "roleRef:",
+        "  kind: Role",
+        "  name: pod-inspector-role",
+        "  apiGroup: rbac.authorization.k8s.io"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: ServiceAccount",
+          "metadata:",
+          "  name: pod-inspector",
+          "  namespace: prod",
+          "automountServiceAccountToken: false",
+          "---",
+          "apiVersion: rbac.authorization.k8s.io/v1",
+          "kind: Role",
+          "metadata:",
+          "  name: pod-inspector-role",
+          "  namespace: prod",
+          "rules:",
+          "  - apiGroups: [\"\"]",
+          "    resources: [\"pods\"]",
+          "    verbs: [\"get\", \"list\"]",
+          "---",
+          "apiVersion: rbac.authorization.k8s.io/v1",
+          "kind: RoleBinding",
+          "metadata:",
+          "  name: pod-inspector-binding",
+          "  namespace: prod",
+          "subjects:",
+          "  - kind: ServiceAccount",
+          "    name: pod-inspector",
+          "    namespace: prod",
+          "roleRef:",
+          "  kind: Role",
+          "  name: pod-inspector-role",
+          "  apiGroup: rbac.authorization.k8s.io"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "SA automount disabled",
+              "vi": "SA tắt automount"
+            },
+            "path": "automountServiceAccountToken",
+            "op": "equals",
+            "value": false,
+            "doc_match": {
+              "kind": "ServiceAccount"
+            }
+          },
+          {
+            "label": {
+              "en": "Role resources limited to pods",
+              "vi": "Role chỉ cấp quyền pods"
+            },
+            "path": "rules[0].resources",
+            "op": "equals",
+            "value": [
+              "pods"
+            ],
+            "doc_match": {
+              "kind": "Role"
+            }
+          },
+          {
+            "label": {
+              "en": "Role verbs limited to get/list",
+              "vi": "Role verbs chỉ gồm get/list"
+            },
+            "path": "rules[0].verbs",
+            "op": "equals",
+            "value": [
+              "get",
+              "list"
+            ],
+            "doc_match": {
+              "kind": "Role"
+            }
+          },
+          {
+            "label": {
+              "en": "RoleBinding binds pod-inspector",
+              "vi": "RoleBinding gán cho pod-inspector"
+            },
+            "path": "subjects[0].name",
+            "op": "equals",
+            "value": "pod-inspector",
+            "doc_match": {
+              "kind": "RoleBinding"
+            }
+          }
+        ]
+      },
+      "par_keys": 58
+    },
+    {
+      "id": "cks-14-supply-chain-gvisor",
+      "title": {
+        "en": "Supply Chain: Immutable Digest + gVisor Sandbox",
+        "vi": "Chuỗi Cung ứng: Digest Bất biến + Sandbox gVisor"
+      },
+      "difficulty": "master",
+      "tags": [
+        "cks",
+        "supply-chain",
+        "runtimeclass"
+      ],
+      "prompt": {
+        "en": "Assign runtimeClassName 'gvisor', pin image to registry.corp.io/pay@sha256:1111222233334444555566667777888899990000aaaabbbbccccddddeeeeffff, and disable automountServiceAccountToken",
+        "vi": "Gán runtimeClassName='gvisor', ghim image thành registry.corp.io/pay@sha256:1111222233334444555566667777888899990000aaaabbbbccccddddeeeeffff và tắt automountServiceAccountToken"
+      },
+      "tip_keys": "f: w C",
+      "recommended_keys": [
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Edit runtimeClass, automount & digest",
+            "vi": "Sửa runtimeClass, automount & digest"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKS: Combining kernel sandboxing (gVisor/Kata) with immutable SHA256 image digests defends both supply chain and runtime layers.",
+        "vi": "CKS: Kết hợp sandbox kernel (gVisor/Kata) cùng image SHA256 digest bảo vệ đồng thời cả chuỗi cung ứng lẫn tầng runtime."
+      },
+      "help_ref": ":help C",
+      "hint": {
+        "en": "Set runtimeClassName: gvisor, automountServiceAccountToken: false, and replace the :latest image with the SHA256 digest.",
+        "vi": "Đặt runtimeClassName: gvisor, automountServiceAccountToken: false và thay image :latest bằng SHA256 digest."
+      },
+      "filetype": "yaml",
+      "highlight_row": 6,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: Pod",
+        "metadata:",
+        "  name: payment-sandbox",
+        "spec:",
+        "  runtimeClassName: runc",
+        "  automountServiceAccountToken: true",
+        "  containers:",
+        "    - name: pay",
+        "      image: registry.corp.io/pay:latest",
+        "      securityContext:",
+        "        allowPrivilegeEscalation: false",
+        "        readOnlyRootFilesystem: true",
+        "        capabilities:",
+        "          drop: [\"ALL\"]"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: Pod",
+          "metadata:",
+          "  name: payment-sandbox",
+          "spec:",
+          "  runtimeClassName: gvisor",
+          "  automountServiceAccountToken: false",
+          "  containers:",
+          "    - name: pay",
+          "      image: registry.corp.io/pay@sha256:1111222233334444555566667777888899990000aaaabbbbccccddddeeeeffff",
+          "      securityContext:",
+          "        allowPrivilegeEscalation: false",
+          "        readOnlyRootFilesystem: true",
+          "        capabilities:",
+          "          drop: [\"ALL\"]"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "runtimeClassName == gvisor",
+              "vi": "runtimeClassName == gvisor"
+            },
+            "path": "spec.runtimeClassName",
+            "op": "equals",
+            "value": "gvisor"
+          },
+          {
+            "label": {
+              "en": "automountServiceAccountToken == false",
+              "vi": "automountServiceAccountToken == false"
+            },
+            "path": "spec.automountServiceAccountToken",
+            "op": "equals",
+            "value": false
+          },
+          {
+            "label": {
+              "en": "Image pinned by @sha256 digest",
+              "vi": "Image được ghim bằng @sha256"
+            },
+            "path": "spec.containers[name=pay].image",
+            "op": "regex",
+            "value": "^registry\\.corp\\.io/pay@sha256:[a-f0-9]{64}$"
+          }
+        ]
+      },
+      "par_keys": 96
+    },
+    {
+      "id": "cks-15-netpol-twotier-pair",
+      "title": {
+        "en": "Multi-Doc Zero-Trust: Egress + Ingress Pair",
+        "vi": "Zero-Trust Đa tài liệu: Cặp Egress + Ingress"
+      },
+      "difficulty": "master",
+      "tags": [
+        "cks",
+        "networkpolicy",
+        "multi-doc"
+      ],
+      "prompt": {
+        "en": "Align frontend-egress to reach app=backend on TCP 8443 AND backend-ingress to allow ONLY app=frontend on TCP 8443",
+        "vi": "Khớp cặp frontend-egress gọi app=backend cổng TCP 8443 VÀ backend-ingress chỉ nhận app=frontend cổng TCP 8443"
+      },
+      "tip_keys": ":%s / f: w C",
+      "recommended_keys": [
+        {
+          "keys": ":%s/8080/8443/g",
+          "desc": {
+            "en": "Sync TLS port across both policies",
+            "vi": "Đồng bộ cổng 8443 cả 2 policy"
+          }
+        },
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Fix podSelector labels",
+            "vi": "Sửa nhãn podSelector"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKS: With default-deny-all active, traffic flows ONLY when BOTH source Egress AND destination Ingress permit the exact same port & labels!",
+        "vi": "CKS: Khi bật default-deny-all, kết nối CHỈ thông khi CẢ Egress bên gọi lẫn Ingress bên nhận đều cho phép đúng cổng & nhãn!"
+      },
+      "help_ref": ":help :substitute",
+      "hint": {
+        "en": "Fix target/source pod labels and run :%s/8080/8443/g<CR> to align ports in both NetworkPolicies.",
+        "vi": "Sửa nhãn pod đích/nguồn và chạy :%s/8080/8443/g<CR> để đồng bộ cổng 8443 trên cả 2 NetworkPolicy."
+      },
+      "filetype": "yaml",
+      "highlight_row": 16,
+      "initial_lines": [
+        "apiVersion: networking.k8s.io/v1",
+        "kind: NetworkPolicy",
+        "metadata:",
+        "  name: frontend-egress",
+        "  namespace: prod",
+        "spec:",
+        "  podSelector:",
+        "    matchLabels:",
+        "      app: frontend",
+        "  policyTypes:",
+        "    - Egress",
+        "  egress:",
+        "    - to:",
+        "        - podSelector:",
+        "            matchLabels:",
+        "              app: wrong-be",
+        "      ports:",
+        "        - protocol: TCP",
+        "          port: 8080",
+        "---",
+        "apiVersion: networking.k8s.io/v1",
+        "kind: NetworkPolicy",
+        "metadata:",
+        "  name: backend-ingress",
+        "  namespace: prod",
+        "spec:",
+        "  podSelector:",
+        "    matchLabels:",
+        "      app: backend",
+        "  policyTypes:",
+        "    - Ingress",
+        "  ingress:",
+        "    - from:",
+        "        - podSelector:",
+        "            matchLabels:",
+        "              app: wrong-fe",
+        "      ports:",
+        "        - protocol: TCP",
+        "          port: 8080"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "k8s_dry_run_server",
+        "expected_lines": [
+          "apiVersion: networking.k8s.io/v1",
+          "kind: NetworkPolicy",
+          "metadata:",
+          "  name: frontend-egress",
+          "  namespace: prod",
+          "spec:",
+          "  podSelector:",
+          "    matchLabels:",
+          "      app: frontend",
+          "  policyTypes:",
+          "    - Egress",
+          "  egress:",
+          "    - to:",
+          "        - podSelector:",
+          "            matchLabels:",
+          "              app: backend",
+          "      ports:",
+          "        - protocol: TCP",
+          "          port: 8443",
+          "---",
+          "apiVersion: networking.k8s.io/v1",
+          "kind: NetworkPolicy",
+          "metadata:",
+          "  name: backend-ingress",
+          "  namespace: prod",
+          "spec:",
+          "  podSelector:",
+          "    matchLabels:",
+          "      app: backend",
+          "  policyTypes:",
+          "    - Ingress",
+          "  ingress:",
+          "    - from:",
+          "        - podSelector:",
+          "            matchLabels:",
+          "              app: frontend",
+          "      ports:",
+          "        - protocol: TCP",
+          "          port: 8443"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "frontend-egress targets app=backend",
+              "vi": "frontend-egress trỏ app=backend"
+            },
+            "path": "spec.egress[0].to[0].podSelector.matchLabels.app",
+            "op": "equals",
+            "value": "backend",
+            "doc_match": {
+              "kind": "NetworkPolicy",
+              "name": "frontend-egress"
+            }
+          },
+          {
+            "label": {
+              "en": "frontend-egress allows TCP 8443",
+              "vi": "frontend-egress mở TCP 8443"
+            },
+            "path": "spec.egress[0].ports",
+            "op": "contains",
+            "value": {
+              "protocol": "TCP",
+              "port": 8443
+            },
+            "doc_match": {
+              "kind": "NetworkPolicy",
+              "name": "frontend-egress"
+            }
+          },
+          {
+            "label": {
+              "en": "backend-ingress allows app=frontend",
+              "vi": "backend-ingress nhận app=frontend"
+            },
+            "path": "spec.ingress[0].from[0].podSelector.matchLabels.app",
+            "op": "equals",
+            "value": "frontend",
+            "doc_match": {
+              "kind": "NetworkPolicy",
+              "name": "backend-ingress"
+            }
+          },
+          {
+            "label": {
+              "en": "backend-ingress allows TCP 8443",
+              "vi": "backend-ingress mở TCP 8443"
+            },
+            "path": "spec.ingress[0].ports",
+            "op": "contains",
+            "value": {
+              "protocol": "TCP",
+              "port": 8443
+            },
+            "doc_match": {
+              "kind": "NetworkPolicy",
+              "name": "backend-ingress"
+            }
+          }
+        ]
+      },
+      "par_keys": 46
+    },
+    {
+      "id": "cks-16-gatekeeper-constraint",
+      "title": {
+        "en": "Admission Control: OPA Gatekeeper Constraint",
+        "vi": "Kiểm soát Admission: OPA Gatekeeper Constraint"
+      },
+      "difficulty": "master",
+      "tags": [
+        "cks",
+        "admission",
+        "gatekeeper"
+      ],
+      "prompt": {
+        "en": "Configure K8sRequiredLabels constraint 'enforce-sec-labels' for Deployment & StatefulSet requiring [\"app\", \"owner\", \"cost-center\"]",
+        "vi": "Cấu hình Constraint 'enforce-sec-labels' cho Deployment & StatefulSet yêu cầu đủ nhãn [\"app\", \"owner\", \"cost-center\"]"
+      },
+      "tip_keys": "ci[",
+      "recommended_keys": [
+        {
+          "keys": "ci[",
+          "desc": {
+            "en": "Edit kinds & required labels",
+            "vi": "Sửa mảng kinds & labels"
+          }
+        }
+      ],
+      "theory": {
+        "en": "CKS: Policy engines (OPA Gatekeeper / Kyverno / ValidatingAdmissionPolicy) enforce security baselines at admission time across all teams.",
+        "vi": "CKS: Công cụ Admission Policy (OPA Gatekeeper / Kyverno / ValidatingAdmissionPolicy) chặn manifest sai chuẩn ngay khi apply."
+      },
+      "help_ref": ":help ci",
+      "hint": {
+        "en": "Update kinds list to [\"Deployment\", \"StatefulSet\"] and labels list to [\"app\", \"owner\", \"cost-center\"] using ci[.",
+        "vi": "Sửa mảng kinds thành [\"Deployment\", \"StatefulSet\"] và mảng labels thành [\"app\", \"owner\", \"cost-center\"] bằng ci[."
+      },
+      "filetype": "yaml",
+      "highlight_row": 9,
+      "initial_lines": [
+        "apiVersion: constraints.gatekeeper.sh/v1beta1",
+        "kind: K8sRequiredLabels",
+        "metadata:",
+        "  name: enforce-sec-labels",
+        "spec:",
+        "  match:",
+        "    kinds:",
+        "      - apiGroups: [\"apps\"]",
+        "        kinds: [\"Pod\"]",
+        "  parameters:",
+        "    labels: [\"app\"]"
+      ],
+      "initial_cursor": {
+        "row": 1,
+        "col": 0
+      },
+      "validation": {
+        "type": "config_semantic",
+        "format": "k8s_yaml",
+        "require_normal": true,
+        "external_check": "",
+        "expected_lines": [
+          "apiVersion: constraints.gatekeeper.sh/v1beta1",
+          "kind: K8sRequiredLabels",
+          "metadata:",
+          "  name: enforce-sec-labels",
+          "spec:",
+          "  match:",
+          "    kinds:",
+          "      - apiGroups: [\"apps\"]",
+          "        kinds: [\"Deployment\", \"StatefulSet\"]",
+          "  parameters:",
+          "    labels: [\"app\", \"owner\", \"cost-center\"]"
+        ],
+        "assertions": [
+          {
+            "label": {
+              "en": "Matches Deployment & StatefulSet",
+              "vi": "Áp dụng cho Deployment & StatefulSet"
+            },
+            "path": "spec.match.kinds[0].kinds",
+            "op": "equals",
+            "value": [
+              "Deployment",
+              "StatefulSet"
+            ]
+          },
+          {
+            "label": {
+              "en": "Requires app, owner, cost-center",
+              "vi": "Yêu cầu đủ app, owner, cost-center"
+            },
+            "path": "spec.parameters.labels",
+            "op": "equals",
+            "value": [
+              "app",
+              "owner",
+              "cost-center"
+            ]
+          }
+        ]
+      },
+      "par_keys": 58
+    }
+  ]
+}

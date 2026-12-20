@@ -12,9 +12,9 @@ import (
 func TestLoadFromFSAndSorting(t *testing.T) {
 	fsys := fstest.MapFS{
 		"games/AUTHORING_GUIDE.md": &fstest.MapFile{Data: []byte("# guide")},
-		"games/sub/nested.json":    &fstest.MapFile{Data: []byte(`{}`)},
-		"games/b.json":             &fstest.MapFile{Data: []byte(`{"id":"pack-b","order":1,"difficulty":"intermediate","tasks":[]}`)},
-		"games/a.json":             &fstest.MapFile{Data: []byte(`{"id":"pack-a","order":1,"difficulty":"beginner","tasks":[]}`)},
+		"games/cka/nested.json":    &fstest.MapFile{Data: []byte(`{"id":"pack-cka","order":2,"difficulty":"advanced","tasks":[]}`)},
+		"games/k8s/b.json":         &fstest.MapFile{Data: []byte(`{"id":"pack-b","order":1,"difficulty":"intermediate","tasks":[]}`)},
+		"games/a.json":             &fstest.MapFile{Data: []byte(`{"id":"pack-a","order":1,"category":"vim","difficulty":"beginner","tasks":[]}`)},
 		"games/first.json":         &fstest.MapFile{Data: []byte(`{"id":"pack-0","order":0,"difficulty":"master","tasks":[]}`)},
 	}
 
@@ -22,22 +22,29 @@ func TestLoadFromFSAndSorting(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadFromFS failed: %v", err)
 	}
-	if len(packs) != 3 {
-		t.Fatalf("expected 3 packs, got %d", len(packs))
+	if len(packs) != 4 {
+		t.Fatalf("expected 4 packs, got %d", len(packs))
 	}
-	if packs[0].ID != "pack-0" || packs[1].ID != "pack-a" || packs[2].ID != "pack-b" {
-		t.Errorf("unexpected pack sort order: %s, %s, %s", packs[0].ID, packs[1].ID, packs[2].ID)
+	if packs[0].ID != "pack-0" || packs[1].ID != "pack-a" || packs[2].ID != "pack-b" || packs[3].ID != "pack-cka" {
+		t.Errorf("unexpected pack sort order: %+v", packs)
+	}
+	if packs[2].EffectiveCategory() != "k8s" || packs[3].EffectiveCategory() != "cka" {
+		t.Errorf("expected inferred folder categories k8s/cka, got %q/%q", packs[2].Category, packs[3].Category)
 	}
 }
 
 func TestLoadFromDiskAndErrors(t *testing.T) {
 	tmp := t.TempDir()
-	if err := os.WriteFile(filepath.Join(tmp, "p1.json"), []byte(`{"id":"p1","order":1,"difficulty":"beginner","tasks":[{"id":"t1"}]}`), 0o644); err != nil {
+	subDir := filepath.Join(tmp, "cks")
+	if err := os.MkdirAll(subDir, 0o755); err != nil {
+		t.Fatalf("mkdir cks: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(subDir, "p1.json"), []byte(`{"id":"p1","order":1,"difficulty":"beginner","tasks":[{"id":"t1"}]}`), 0o644); err != nil {
 		t.Fatalf("write pack: %v", err)
 	}
 	packs, err := LoadFromDisk(tmp)
-	if err != nil || len(packs) != 1 || packs[0].ID != "p1" {
-		t.Fatalf("LoadFromDisk failed: packs=%v err=%v", packs, err)
+	if err != nil || len(packs) != 1 || packs[0].ID != "p1" || packs[0].EffectiveCategory() != "cks" {
+		t.Fatalf("LoadFromDisk nested failed: packs=%+v err=%v", packs, err)
 	}
 
 	badDir := t.TempDir()

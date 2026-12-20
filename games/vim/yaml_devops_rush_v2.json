@@ -1,7 +1,7 @@
 {
   "id": "yaml-devops-rush-v2",
   "order": 3,
-  "category": "k8s",
+  "category": "vim",
   "difficulty": "intermediate",
   "title": {
     "en": "60s Kubernetes YAML Rush v2 — SkyRide & PulseAI (36 Manifests)",

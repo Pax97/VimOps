@@ -2,12 +2,15 @@ package main
 
 import (
 	"bytes"
+	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -20,13 +23,14 @@ import (
 	"vimops/internal/model"
 	"vimops/internal/storage"
 	"vimops/internal/ui"
+	"vimops/internal/validator"
 )
 
 // Version is the VimOps CLI release version (overridable via -ldflags "-X main.Version=...").
 var Version = "1.0.0"
 
 func main() {
-	code := run(os.Args[1:], os.Stdout, os.Stderr, func(app *ui.App) error {
+	code := runWithIO(os.Args[1:], os.Stdin, os.Stdout, os.Stderr, func(app *ui.App) error {
 		p := tea.NewProgram(app, tea.WithAltScreen())
 		_, err := p.Run()
 		return err
@@ -37,6 +41,14 @@ func main() {
 }
 
 func run(args []string, stdout, stderr io.Writer, runTUI func(*ui.App) error) int {
+	return runWithIO(args, strings.NewReader(""), stdout, stderr, runTUI)
+}
+
+func runWithIO(args []string, stdin io.Reader, stdout, stderr io.Writer, runTUI func(*ui.App) error) int {
+	if len(args) > 0 && args[0] == "validate" {
+		return runValidate(args[1:], stdin, stdout, stderr)
+	}
+
 	fs := flag.NewFlagSet("vops", flag.ContinueOnError)
 	var flagErr bytes.Buffer
 	fs.SetOutput(&flagErr)
@@ -242,6 +254,78 @@ func run(args []string, stdout, stderr io.Writer, runTUI func(*ui.App) error) in
 		return 1
 	}
 	log.Printf("vops exited cleanly")
+	return 0
+}
+
+// runValidate executes `vops validate --spec <path> --exercise <n> --tier <offline|full> [--file <path>]`.
+// It evaluates semantic config assertions (and optional allowlisted Tier-2 CLI/SSH dry-run) and prints JSON Report to stdout.
+func runValidate(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("vops validate", flag.ContinueOnError)
+	var flagErr bytes.Buffer
+	fs.SetOutput(&flagErr)
+
+	specPath := fs.String("spec", "", "Path to session spec.vops JSON file")
+	exIdx := fs.Int("exercise", 1, "1-based exercise index inside spec")
+	tier := fs.String("tier", "offline", "Validation tier: offline or full")
+	filePath := fs.String("file", "", "Optional config file path (defaults to stdin)")
+
+	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			fs.SetOutput(stdout)
+			fs.PrintDefaults()
+			return 0
+		}
+		_, _ = io.Copy(stderr, &flagErr)
+		return 2
+	}
+
+	if *specPath == "" {
+		_, _ = fmt.Fprintln(stderr, "Error: --spec is required")
+		return 1
+	}
+
+	rawSpec, err := os.ReadFile(*specPath)
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "Error reading spec: %v\n", err)
+		return 1
+	}
+
+	var spec model.SessionSpec
+	if err := json.Unmarshal(rawSpec, &spec); err != nil {
+		_, _ = fmt.Fprintf(stderr, "Error parsing spec: %v\n", err)
+		return 1
+	}
+	if *exIdx < 1 || *exIdx > len(spec.Exercises) {
+		_, _ = fmt.Fprintf(stderr, "Error: exercise %d out of range (1..%d)\n", *exIdx, len(spec.Exercises))
+		return 1
+	}
+
+	var contentBytes []byte
+	if *filePath != "" {
+		contentBytes, err = os.ReadFile(*filePath)
+		if err != nil {
+			_, _ = fmt.Fprintf(stderr, "Error reading file: %v\n", err)
+			return 1
+		}
+	} else {
+		contentBytes, err = io.ReadAll(stdin)
+		if err != nil {
+			_, _ = fmt.Fprintf(stderr, "Error reading stdin: %v\n", err)
+			return 1
+		}
+	}
+
+	spec.Validators.Normalize()
+	ex := spec.Exercises[*exIdx-1]
+	reg := validator.NewDefaultRegistry()
+	rep := reg.Validate(context.Background(), string(contentBytes), ex.Validation, spec.Lang, spec.Validators, *tier)
+
+	out, err := json.Marshal(rep)
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "Error encoding validation report: %v\n", err)
+		return 1
+	}
+	_, _ = fmt.Fprintln(stdout, string(out))
 	return 0
 }
 

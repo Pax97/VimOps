@@ -92,16 +92,18 @@ type Strings struct {
 	StatsNoHistory     string
 	StatsNotPlayed     string
 	ErrorTitle         string
+	CategoryLabel      string
+	CategoryAll        string
 }
 
 func getStrings(lang model.Lang) Strings {
 	if lang == model.LangVI {
 		return Strings{
-			AppTagline:         "Học Vim từ Cơ bản đến Master",
-			MenuTutorTitle:     "1. Tutor — Học Lý thuyết & Thực hành",
-			MenuTutorDesc:     "Giáo trình song ngữ VI/EN đủ 6 Tier (38 bài × 3 = 114 bài tập) chuẩn vimtutor & :help",
-			MenuGameTitle:     "2. Rush & Exams — Luyện Phản xạ & Kiểm tra (Cơ bản → Master)",
-			MenuGameDesc:      "60s Rush liên tục + Bài kiểm tra trình độ từ games/*.json (hỗ trợ đủ 10 kiểu chấm)",
+			AppTagline:         "Học Vim & Cấu hình DevOps (CKAD/CKA/CKS) từ Cơ bản đến Master",
+			MenuTutorTitle:     "1. Tutor — Học Lý thuyết & Thực hành (Vim + DevOps Config)",
+			MenuTutorDesc:      "Giáo trình song ngữ VI/EN: Vim Mastery + Kubernetes CKAD / CKA / CKS (lọc theo Tab)",
+			MenuGameTitle:      "2. Rush & Exams — Luyện Phản xạ & Đề thi Thực chiến",
+			MenuGameDesc:       "60s Rush + Đề thi thử CKA/CKAD/CKS từ games/*.json (chấm Vim + ngữ nghĩa config)",
 			MenuStatsTitle:     "3. Thống kê & Huy chương",
 			MenuStatsDesc:      "Theo dõi tiến độ từng Chặng, XP, huy chương Vàng/Bạc/Đồng và kỷ lục Game",
 			MenuLangTitle:      "4. Ngôn ngữ: Tiếng Việt (VI) ⇄ English (EN)",
@@ -114,9 +116,9 @@ func getStrings(lang model.Lang) Strings {
 			ProgressSummary:    "Tiến độ Tutor",
 			RankLabel:          "Cấp bậc",
 			FooterHome:         "↑/↓ hoặc j/k: Chọn  •  Enter: Mở  •  L: Đổi VI/EN  •  q: Thoát",
-			FooterTutorList:    "↑/↓ hoặc j/k: Chọn bài  •  Enter: Đọc lý thuyết  •  p: Thực hành ngay  •  L: VI/EN  •  Esc/b: Về Menu",
+			FooterTutorList:    "↑/↓ j/k: Chọn  •  Tab: Lọc nhóm  •  Enter: Lý thuyết  •  p: Thực hành  •  L: VI/EN  •  Esc/b: Menu",
 			FooterTheory:       "Enter: Bắt đầu thực hành trong Neovim  •  L: Đổi VI/EN  •  Esc/b: Danh sách bài",
-			FooterGameMenu:     "↑/↓ hoặc j/k: Chọn gói  •  Enter: Cấu hình & Chơi  •  L: VI/EN  •  Esc/b: Về Menu",
+			FooterGameMenu:     "↑/↓ j/k: Chọn gói  •  Tab: Lọc nhóm  •  Enter: Cấu hình & Chơi  •  L: VI/EN  •  Esc/b: Menu",
 			FooterRushSetup:    "↑/↓: Chọn mục  •  ←/→ hoặc h/l: Đổi giá trị  •  Enter: Bắt đầu  •  r: Mặc định  •  Esc/b: Quay lại",
 			FooterResult:       "n: Gói/Bài kế tiếp  •  r: Chơi lại  •  Enter/b: Quay lại",
 			FooterStats:        "Tab hoặc 1/2/3 hoặc ←/→: Đổi tab  •  j/k: Cuộn  •  L: VI/EN  •  Esc/b: Về Menu",
@@ -185,15 +187,17 @@ func getStrings(lang model.Lang) Strings {
 			StatsNoHistory:     "Chưa có lịch sử chơi Rush/Exam nào. Hãy thử 1 phiên ở mục 2!",
 			StatsNotPlayed:     "Chưa chơi",
 			ErrorTitle:         "Không thể khởi chạy Neovim",
+			CategoryLabel:      "Nhóm (Tab)",
+			CategoryAll:        "Tất cả",
 		}
 	}
 
 	return Strings{
-		AppTagline:         "Master Vim from Zero to Hero",
-		MenuTutorTitle:     "1. Tutor — Theory & Guided Practice",
-		MenuTutorDesc:     "Bilingual VI/EN curriculum across 6 Tiers (38 lessons x 3 = 114 drills) — vimtutor & :help",
-		MenuGameTitle:     "2. Rush & Exams — Reflex Drills & Level Tests (Basic -> Master)",
-		MenuGameDesc:      "Continuous 60s Rush + Timed/Untimed Skill Exams from games/*.json (all 10 validators)",
+		AppTagline:         "Master Vim & DevOps Config Authoring (CKAD/CKA/CKS)",
+		MenuTutorTitle:     "1. Tutor — Theory & Guided Practice (Vim + DevOps Config)",
+		MenuTutorDesc:      "Bilingual VI/EN curriculum: Vim Mastery + Kubernetes CKAD / CKA / CKS (Tab to filter)",
+		MenuGameTitle:      "2. Rush & Exams — Reflex Drills & Certification Mock Exams",
+		MenuGameDesc:       "60s Rush + Timed CKAD/CKA/CKS Mock Exams from games/*.json (Vim + Semantic Config checks)",
 		MenuStatsTitle:     "3. Progress & Medals",
 		MenuStatsDesc:      "Track completion by Tier, XP, Gold/Silver/Bronze medals & Game records",
 		MenuLangTitle:      "4. Language: English (EN) ⇄ Tiếng Việt (VI)",
@@ -206,9 +210,9 @@ func getStrings(lang model.Lang) Strings {
 		ProgressSummary:    "Tutor Progress",
 		RankLabel:          "Rank",
 		FooterHome:         "↑/↓ or j/k: Navigate  •  Enter: Select  •  L: Toggle VI/EN  •  q: Quit",
-		FooterTutorList:    "↑/↓ or j/k: Select lesson  •  Enter: Read theory  •  p: Practice now  •  L: VI/EN  •  Esc/b: Home",
+		FooterTutorList:    "↑/↓ j/k: Select  •  Tab: Filter track  •  Enter: Theory  •  p: Practice  •  L: VI/EN  •  Esc/b: Home",
 		FooterTheory:       "Enter: Launch Practice in Neovim  •  L: Toggle VI/EN  •  Esc/b: Lesson list",
-		FooterGameMenu:     "↑/↓ or j/k: Select pack  •  Enter: Configure & Play  •  L: VI/EN  •  Esc/b: Home",
+		FooterGameMenu:     "↑/↓ j/k: Select pack  •  Tab: Filter track  •  Enter: Setup & Play  •  L: VI/EN  •  Esc/b: Home",
 		FooterRushSetup:    "↑/↓: Select option  •  ←/→ or h/l: Change value  •  Enter: Start  •  r: Reset  •  Esc/b: Back",
 		FooterResult:       "n: Next  •  r: Retry  •  Enter/b: Back",
 		FooterStats:        "Tab or 1/2/3 or ←/→: Switch tab  •  j/k: Scroll  •  L: VI/EN  •  Esc/b: Home",
@@ -277,6 +281,8 @@ func getStrings(lang model.Lang) Strings {
 		StatsNoHistory:     "No Rush/Exam match history yet. Play a session in Rush & Exams!",
 		StatsNotPlayed:     "Not played yet",
 		ErrorTitle:         "Unable to launch Neovim",
+		CategoryLabel:      "Track (Tab)",
+		CategoryAll:        "All",
 	}
 }
 

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io/fs"
 	"sort"
+	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -57,6 +58,8 @@ type App struct {
 	statsScroll   int
 	statsTab      int
 	historyFilter model.DifficultyFilter
+	tutorCategory string
+	gameCategory  string
 
 	activeLesson  *model.Lesson
 	activePack    *model.RushPack
@@ -70,7 +73,7 @@ type App struct {
 
 // NewApp initializes the Bubble Tea shell with loaded config, curriculum, rush packs, and progress.
 func NewApp(assets fs.FS, cfg config.Config, log *logger.Logger, store *storage.Store, progress *model.UserProgress, tiers []model.Tier, packs []model.RushPack, env engine.EnvStatus) *App {
-	return &App{
+	app := &App{
 		assets:    assets,
 		cfg:       cfg,
 		log:       log,
@@ -84,6 +87,94 @@ func NewApp(assets fs.FS, cfg config.Config, log *logger.Logger, store *storage.
 		width:     96,
 		height:    32,
 	}
+	defCat := strings.ToLower(strings.TrimSpace(cfg.DefaultCategory))
+	if defCat != "" {
+		if containsString(app.tutorCategories(), defCat) {
+			app.tutorCategory = defCat
+		}
+		if containsString(app.gameCategories(), defCat) {
+			app.gameCategory = defCat
+		}
+	}
+	return app
+}
+
+func containsString(list []string, target string) bool {
+	for _, v := range list {
+		if v == target {
+			return true
+		}
+	}
+	return false
+}
+
+func (a *App) tutorCategories() []string {
+	cats := []string{""}
+	seen := map[string]bool{"": true}
+	for _, t := range a.tiers {
+		c := t.EffectiveCategory()
+		if !seen[c] {
+			seen[c] = true
+			cats = append(cats, c)
+		}
+	}
+	return cats
+}
+
+func (a *App) filteredTutorData() ([]model.Tier, []model.Lesson) {
+	if a.tutorCategory == "" {
+		return a.tiers, a.lessons
+	}
+	var tiers []model.Tier
+	var lessons []model.Lesson
+	for _, t := range a.tiers {
+		if t.EffectiveCategory() == a.tutorCategory {
+			tiers = append(tiers, t)
+			lessons = append(lessons, t.Lessons...)
+		}
+	}
+	return tiers, lessons
+}
+
+func (a *App) gameCategories() []string {
+	cats := []string{""}
+	seen := map[string]bool{"": true}
+	for _, p := range a.rushPacks {
+		c := p.EffectiveCategory()
+		if !seen[c] {
+			seen[c] = true
+			cats = append(cats, c)
+		}
+	}
+	return cats
+}
+
+func (a *App) filteredRushPacks() []model.RushPack {
+	if a.gameCategory == "" {
+		return a.rushPacks
+	}
+	var out []model.RushPack
+	for _, p := range a.rushPacks {
+		if p.EffectiveCategory() == a.gameCategory {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func cycleCategory(cats []string, current string, delta int) string {
+	if len(cats) == 0 {
+		return ""
+	}
+	idx := 0
+	for i, c := range cats {
+		if c == current {
+			idx = i
+			break
+		}
+	}
+	idx = (idx + delta + len(cats)) % len(cats)
+	return cats[idx]
 }
 
 func (a *App) Init() tea.Cmd {
@@ -204,11 +295,28 @@ func (a *App) handleHomeKey(k string) (tea.Model, tea.Cmd) {
 }
 
 func (a *App) handleTutorListKey(k string) (tea.Model, tea.Cmd) {
-	if len(a.lessons) == 0 {
+	switch k {
+	case "tab", "]":
+		a.tutorCategory = cycleCategory(a.tutorCategories(), a.tutorCategory, 1)
+		a.tutorCursor = 0
+		a.lastErr = ""
+		return a, nil
+	case "shift+tab", "[":
+		a.tutorCategory = cycleCategory(a.tutorCategories(), a.tutorCategory, -1)
+		a.tutorCursor = 0
+		a.lastErr = ""
+		return a, nil
+	}
+
+	_, visibleLessons := a.filteredTutorData()
+	if len(visibleLessons) == 0 {
 		if k == "esc" || k == "b" || k == "q" {
 			a.screen = screenHome
 		}
 		return a, nil
+	}
+	if a.tutorCursor >= len(visibleLessons) {
+		a.tutorCursor = len(visibleLessons) - 1
 	}
 	switch k {
 	case "esc", "b", "q":
@@ -219,22 +327,22 @@ func (a *App) handleTutorListKey(k string) (tea.Model, tea.Cmd) {
 			a.tutorCursor--
 		}
 	case "down", "j":
-		if a.tutorCursor < len(a.lessons)-1 {
+		if a.tutorCursor < len(visibleLessons)-1 {
 			a.tutorCursor++
 		}
 	case "g":
 		a.tutorCursor = 0
 	case "G":
-		a.tutorCursor = len(a.lessons) - 1
+		a.tutorCursor = len(visibleLessons) - 1
 	case "enter", " ":
-		lesson := a.lessons[a.tutorCursor]
+		lesson := visibleLessons[a.tutorCursor]
 		a.activeLesson = &lesson
 		a.activePack = nil
 		a.theoryScroll = 0
 		a.lastErr = ""
 		a.screen = screenTutorTheory
 	case "p":
-		lesson := a.lessons[a.tutorCursor]
+		lesson := visibleLessons[a.tutorCursor]
 		a.activeLesson = &lesson
 		a.activePack = nil
 		a.returnScreen = screenTutorList
@@ -267,11 +375,28 @@ func (a *App) handleTutorTheoryKey(k string) (tea.Model, tea.Cmd) {
 }
 
 func (a *App) handleGameMenuKey(k string) (tea.Model, tea.Cmd) {
-	if len(a.rushPacks) == 0 {
+	switch k {
+	case "tab", "]":
+		a.gameCategory = cycleCategory(a.gameCategories(), a.gameCategory, 1)
+		a.gameCursor = 0
+		a.lastErr = ""
+		return a, nil
+	case "shift+tab", "[":
+		a.gameCategory = cycleCategory(a.gameCategories(), a.gameCategory, -1)
+		a.gameCursor = 0
+		a.lastErr = ""
+		return a, nil
+	}
+
+	visiblePacks := a.filteredRushPacks()
+	if len(visiblePacks) == 0 {
 		if k == "esc" || k == "b" || k == "q" {
 			a.screen = screenHome
 		}
 		return a, nil
+	}
+	if a.gameCursor >= len(visiblePacks) {
+		a.gameCursor = len(visiblePacks) - 1
 	}
 	switch k {
 	case "esc", "b", "q":
@@ -282,11 +407,11 @@ func (a *App) handleGameMenuKey(k string) (tea.Model, tea.Cmd) {
 			a.gameCursor--
 		}
 	case "down", "j":
-		if a.gameCursor < len(a.rushPacks)-1 {
+		if a.gameCursor < len(visiblePacks)-1 {
 			a.gameCursor++
 		}
 	case "enter", " ":
-		a.openRushSetup(a.rushPacks[a.gameCursor])
+		a.openRushSetup(visiblePacks[a.gameCursor])
 	}
 	return a, nil
 }
@@ -440,9 +565,10 @@ func (a *App) handleResultKey(k string) (tea.Model, tea.Cmd) {
 		}
 	case "n":
 		if a.activeLesson != nil {
-			if next, ok := curriculum.FindNextLesson(a.tiers, a.activeLesson.ID); ok {
+			visTiers, visLessons := a.filteredTutorData()
+			if next, ok := curriculum.FindNextLesson(visTiers, a.activeLesson.ID); ok {
 				a.activeLesson = next
-				for i, l := range a.lessons {
+				for i, l := range visLessons {
 					if l.ID == next.ID {
 						a.tutorCursor = i
 						break
@@ -453,10 +579,13 @@ func (a *App) handleResultKey(k string) (tea.Model, tea.Cmd) {
 				a.screen = screenTutorTheory
 				return a, nil
 			}
-		} else if a.activePack != nil && a.gameCursor+1 < len(a.rushPacks) {
-			a.gameCursor++
-			a.openRushSetup(a.rushPacks[a.gameCursor])
-			return a, nil
+		} else if a.activePack != nil {
+			visPacks := a.filteredRushPacks()
+			if a.gameCursor+1 < len(visPacks) {
+				a.gameCursor++
+				a.openRushSetup(visPacks[a.gameCursor])
+				return a, nil
+			}
 		}
 	case "enter", "b", "esc", "q":
 		a.lastErr = ""
@@ -635,12 +764,16 @@ func (a *App) findTierForLesson(tierID string) *model.Tier {
 
 func (a *App) nextLabel(s Strings) string {
 	if a.activeLesson != nil {
-		if next, ok := curriculum.FindNextLesson(a.tiers, a.activeLesson.ID); ok {
+		visTiers, _ := a.filteredTutorData()
+		if next, ok := curriculum.FindNextLesson(visTiers, a.activeLesson.ID); ok {
 			return fmt.Sprintf("%s: %s", s.ActionNext, next.Title.Get(a.progress.Lang))
 		}
 	}
-	if a.activePack != nil && a.gameCursor+1 < len(a.rushPacks) {
-		return fmt.Sprintf("%s: %s", s.ActionNext, a.rushPacks[a.gameCursor+1].Title.Get(a.progress.Lang))
+	if a.activePack != nil {
+		visPacks := a.filteredRushPacks()
+		if a.gameCursor+1 < len(visPacks) {
+			return fmt.Sprintf("%s: %s", s.ActionNext, visPacks[a.gameCursor+1].Title.Get(a.progress.Lang))
+		}
 	}
 	return ""
 }

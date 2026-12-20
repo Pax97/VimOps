@@ -4,13 +4,13 @@ Thư mục `games/` hỗ trợ tạo **cả Game luyện phản xạ liên tục
 
 ---
 
-## 1. Cách VimOps nạp đề từ `games/*.json`
+## 1. Cách VimOps nạp đề từ `games/<category>/*.json`
 
-Thứ tự ưu tiên:
+Thứ tự ưu tiên (hỗ trợ nạp đệ quy theo thư mục con như `games/vim/`, `games/ckad/`, `games/cka/`, `games/cks/`, `games/nginx/` — tự nhận diện tên thư mục con làm `category` nếu JSON bỏ trống):
 1. Cờ CLI: `./vops --games-dir /duong/dan/games`
 2. Trường `games_dir` trong `config.vops`
-3. Thư mục `./games` ngay tại thư mục gốc đang chạy (thả file `.json` mới vào là chơi/thi được **ngay lập tức**, không cần build lại!)
-4. Fallback về bộ đề nhúng sẵn trong binary (`go:embed games/*.json`)
+3. Thư mục `./games` ngay tại thư mục gốc đang chạy (thả file `.json` mới vào `games/<category>/` là chơi/thi được **ngay lập tức**, không cần build lại!)
+4. Fallback về bộ đề nhúng sẵn trong binary (`go:embed curriculum games ...`)
 
 ---
 
@@ -26,7 +26,7 @@ Chỉ cần kết hợp 3 trường cấp Pack (`duration_sec`, `shuffle`, `stop
 
 ---
 
-## 3. Cấu trúc đầy đủ một file Pack (`games/<ten_goi>.json`)
+### 3. Cấu trúc đầy đủ một file Pack (`games/<category>/<ten_goi>.json`)
 
 ### Các trường cấp Pack (Root Object)
 
@@ -66,12 +66,12 @@ Chỉ cần kết hợp 3 trường cấp Pack (`duration_sec`, `shuffle`, `stop
 | `initial_lines` | `string[]` | Có | Nội dung buffer ban đầu |
 | `initial_cursor` | `{row, col}` | Có | Vị trí con trỏ xuất phát (`row` từ **1**, `col` từ **0**) |
 | `extra_buffers` | `ExtraBuffer[]` | Không | Nạp sẵn các file/buffer phụ cho bài `:r file`, `:bufdo`, `:vimgrep` + `:cdo` |
-| `validation` | `ValidationSpec` | Có | Quy tắc chấm tự động (hỗ trợ **đủ cả 10 kiểu** bên dưới) |
+| `validation` | `ValidationSpec` | Có | Quy tắc chấm tự động (hỗ trợ **đủ cả 11 kiểu** bên dưới, gồm cả `config_semantic` cho YAML/K8s) |
 | `par_keys` | `int` | Có | Số phím chuẩn để đạt thưởng **PERFECT (`+150 × Combo`)** |
 
 ---
 
-## 4. Toàn bộ 10 kiểu Chấm điểm (`validation.type`) — Cơ bản → Master
+## 4. Toàn bộ 11 kiểu Chấm điểm (`validation.type`) — Cơ bản → Master & DevOps Config
 
 ### 1. `"text"` — So khớp nội dung văn bản (hỗ trợ `valid_json`)
 Dùng cho: Insert/Delete/Change, Text Objects, Visual Block, Macros, `:norm`, Regex `:%s`, `:global`, `:sort`, JSON/YAML/Code.
@@ -190,6 +190,39 @@ Kết hợp với trường `extra_buffers` trên `RushTask`:
 }
 ```
 
+### 11. `"config_semantic"` — Kiểm tra Ngữ nghĩa Config 2 Tầng (YAML / Kubernetes CKA·CKAD·CKS & Mở rộng)
+Dùng cho bài viết/sửa manifest Kubernetes (hỗ trợ **multi-document `---`**), không ép thứ tự dòng hay comment — người dùng viết đúng cấu trúc & ngữ nghĩa đều đạt, đồng thời **vẫn chấm điểm thao tác Vim (`par_keys`)**!
+- **Tầng 1 (Offline Built-in):** Parse YAML thực (`gopkg.in/yaml.v3`), báo chính xác dòng lỗi cú pháp và chấm danh sách `assertions`.
+- **Tầng 2 (External CLI / SSH Dry-run — kích hoạt bằng `<Space>c` hoặc `:w`):** Chỉ cho phép tên trong allowlist (`"k8s_dry_run_client"`, `"k8s_dry_run_server"`, `"kubeconform"`), cấu hình kết nối local/SSH tại `[validators.k8s]` trong `config.vops`.
+- **Toán tử `op` hỗ trợ:** `exists`, `not_exists`, `equals`, `not_equals`, `contains`, `not_contains`, `regex`, `gte`, `lte`, `len_gte`, `len_eq`.
+- **Biểu thức `path` hỗ trợ:** dot keys (`spec.replicas`), ngoặc cho key có dấu `.`/`/` (`metadata.labels['pod-security.kubernetes.io/enforce']`), chỉ mục mảng (`rules[0].verbs`), wildcard (`spec.containers[*].image`), và lọc phần tử (`spec.containers[name=app].securityContext.runAsNonRoot`).
+- **Luôn kèm `expected_lines`:** dùng cho nút xem đáp án tham khảo (`<Space>d`) và để `go test -run TestRushPacksIntegrity` tự chứng minh đáp án mẫu pass 100% các `assertions`.
+```json
+"validation": {
+  "type": "config_semantic",
+  "format": "k8s_yaml",
+  "require_normal": true,
+  "external_check": "k8s_dry_run_server",
+  "expected_lines": ["..."],
+  "assertions": [
+    {
+      "label": { "en": "Replicas is 3", "vi": "Replicas bằng 3" },
+      "doc_match": { "kind": "Deployment", "name": "api-gw" },
+      "path": "spec.replicas",
+      "op": "equals",
+      "value": 3
+    },
+    {
+      "label": { "en": "Drops ALL capabilities", "vi": "Bỏ toàn bộ capabilities (ALL)" },
+      "doc_match": { "kind": "Deployment" },
+      "path": "spec.template.spec.containers[name=api].securityContext.capabilities.drop",
+      "op": "contains",
+      "value": "ALL"
+    }
+  ]
+}
+```
+
 ---
 
 ## 5. Công thức Tính điểm, Combo & Huy chương
@@ -210,6 +243,6 @@ Sau khi tạo hoặc chỉnh sửa file trong `games/*.json`, chạy lệnh sau 
 go test -v -run TestRushPacksIntegrity ./...
 ```
 
-Tham khảo trực tiếp 2 file mẫu đầy đủ nhất có sẵn trong thư mục này:
-- `games/motion_sniper_rush.json` — mẫu Endless Rush cho kỹ năng Di chuyển (`cursor_sequence`)
-- `games/master_exam.json` — mẫu Bài kiểm tra tổng hợp 180s (`stop_on_complete: true`) dùng đủ `mark`, `register`, `splits`, `multi_buffer`, `quickfix`, `regex`, `:global`!
+Tham khảo trực tiếp các file mẫu có sẵn trong thư mục này:
+- `games/vim/yaml_devops_rush.json` — mẫu Endless Rush 60s cho Kubernetes YAML (4 cấp độ)
+- `games/ckad/ckad_mock_exam.json`, `games/cka/cka_mock_exam.json`, `games/cks/cks_security_exam.json` — mẫu Đề thi thử 300s (`stop_on_complete: true`) sử dụng bộ chấm ngữ nghĩa `config_semantic` kết hợp chấm điểm thao tác Vim!

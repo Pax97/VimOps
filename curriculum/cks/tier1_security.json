@@ -1,0 +1,2026 @@
+{
+  "id": "cks-tier1-security",
+  "number": 1,
+  "category": "cks",
+  "level": {
+    "en": "CKS",
+    "vi": "CKS"
+  },
+  "title": {
+    "en": "Tier 1: CKS — Pod Security, RBAC, NetworkPolicy & Hardening",
+    "vi": "Chặng 1: CKS — Pod Security, RBAC, NetworkPolicy & Bảo mật Cluster"
+  },
+  "description": {
+    "en": "Defense-in-depth security authoring for CKS (aligned with k8s-security-policies): Pod Security Standards, Restricted SecurityContext, Least-Privilege RBAC, NetworkPolicies (Default-Deny, DNS, AND vs OR), Workload Hardening & Admission Policies.",
+    "vi": "Luyện viết cấu hình bảo mật chuẩn thi CKS (bám sát k8s-security-policies): Pod Security Standards, Restricted SecurityContext, RBAC quyền tối thiểu, NetworkPolicy (Default-Deny, DNS, bẫy AND vs OR), Hardening & Admission Policy."
+  },
+  "help_manual": "CKS • k8s.io",
+  "lessons": [
+    {
+      "id": "cks-t1-01-pss-security-context",
+      "order": 1,
+      "title": {
+        "en": "1.1 Pod Security Standards (Restricted) & SecurityContext",
+        "vi": "1.1 Pod Security Standards (Restricted) & SecurityContext"
+      },
+      "summary": {
+        "en": "Enforce Namespace Pod Security Admission labels and harden Pods to satisfy the Restricted profile.",
+        "vi": "Áp nhãn Pod Security Admission ở cấp Namespace và gia cố Pod đạt chuẩn Restricted."
+      },
+      "theory": {
+        "en": "CKS Pod Security Standards (from k8s-security-policies):\n  • PodSecurityPolicy was removed in K8s 1.25 — use Pod Security Admission labels on Namespace:\n    pod-security.kubernetes.io/enforce: restricted (+ audit, warn).\n  • Restricted Pod SecurityContext checklist:\n    - Pod: runAsNonRoot: true, seccompProfile.type: RuntimeDefault\n    - Container: allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities.drop: [\"ALL\"]\n\nVim Pairing:\n  • :%s/privileged/restricted/g hardens all 3 Namespace PSS labels in one command!",
+        "vi": "Pod Security Standards trong CKS (theo k8s-security-policies):\n  • PodSecurityPolicy đã bị gỡ từ K8s 1.25 — dùng nhãn Pod Security Admission trên Namespace:\n    pod-security.kubernetes.io/enforce: restricted (+ audit, warn).\n  • Checklist Pod chuẩn Restricted:\n    - Cấp Pod: runAsNonRoot: true, seccompProfile.type: RuntimeDefault\n    - Cấp Container: allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities.drop: [\"ALL\"]\n\nKết hợp Vim:\n  • :%s/privileged/restricted/g gia cố cả 3 nhãn PSS trên Namespace chỉ trong 1 lệnh!"
+      },
+      "keys": [
+        {
+          "keys": ":%s/old/new/g",
+          "desc": {
+            "en": "Harden all PSS labels at once",
+            "vi": "Đổi đồng loạt 3 nhãn PSS"
+          }
+        },
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Flip booleans to secure values",
+            "vi": "Đổi nhanh cờ boolean bảo mật"
+          }
+        },
+        {
+          "keys": "ci[",
+          "desc": {
+            "en": "Set capabilities.drop to [\"ALL\"]",
+            "vi": "Đặt capabilities.drop thành [\"ALL\"]"
+          }
+        }
+      ],
+      "help_ref": ":help :substitute",
+      "vimtutor_ref": "CKS Pod Security",
+      "filetype": "yaml",
+      "discourage_arrows": true,
+      "skill_tags": [
+        "cks",
+        "pss",
+        "securitycontext",
+        "seccomp"
+      ],
+      "exercises": [
+        {
+          "title": {
+            "en": "Enforce Restricted Pod Security Admission on Namespace",
+            "vi": "Bật Pod Security Admission mức Restricted trên Namespace"
+          },
+          "objective": {
+            "en": "Harden Namespace 'payments-prod' so enforce, audit, and warn Pod Security labels are all set to 'restricted'.",
+            "vi": "Gia cố Namespace 'payments-prod' sao cho cả 3 nhãn enforce, audit và warn đều đặt mức 'restricted'."
+          },
+          "hint": {
+            "en": "Run :%s/privileged/restricted/g<CR> and :%s/baseline/restricted/g<CR>!",
+            "vi": "Chạy :%s/privileged/restricted/g<CR> và :%s/baseline/restricted/g<CR>!"
+          },
+          "filetype": "yaml",
+          "initial_lines": [
+            "apiVersion: v1",
+            "kind: Namespace",
+            "metadata:",
+            "  name: payments-prod",
+            "  labels:",
+            "    pod-security.kubernetes.io/enforce: privileged",
+            "    pod-security.kubernetes.io/audit: baseline",
+            "    pod-security.kubernetes.io/warn: baseline"
+          ],
+          "initial_cursor": {
+            "row": 6,
+            "col": 0
+          },
+          "validation": {
+            "type": "config_semantic",
+            "format": "k8s_yaml",
+            "require_normal": true,
+            "external_check": "k8s_dry_run_server",
+            "expected_lines": [
+              "apiVersion: v1",
+              "kind: Namespace",
+              "metadata:",
+              "  name: payments-prod",
+              "  labels:",
+              "    pod-security.kubernetes.io/enforce: restricted",
+              "    pod-security.kubernetes.io/audit: restricted",
+              "    pod-security.kubernetes.io/warn: restricted"
+            ],
+            "assertions": [
+              {
+                "label": {
+                  "en": "PSS enforce is restricted",
+                  "vi": "Nhãn enforce là restricted"
+                },
+                "path": "metadata.labels['pod-security.kubernetes.io/enforce']",
+                "op": "equals",
+                "value": "restricted"
+              },
+              {
+                "label": {
+                  "en": "PSS audit is restricted",
+                  "vi": "Nhãn audit là restricted"
+                },
+                "path": "metadata.labels['pod-security.kubernetes.io/audit']",
+                "op": "equals",
+                "value": "restricted"
+              },
+              {
+                "label": {
+                  "en": "PSS warn is restricted",
+                  "vi": "Nhãn warn là restricted"
+                },
+                "path": "metadata.labels['pod-security.kubernetes.io/warn']",
+                "op": "equals",
+                "value": "restricted"
+              }
+            ]
+          },
+          "par_keys": 46
+        },
+        {
+          "title": {
+            "en": "Harden Pod to Meet Restricted Profile",
+            "vi": "Gia cố Pod đạt chuẩn Restricted"
+          },
+          "objective": {
+            "en": "Set Pod securityContext (runAsNonRoot: true, runAsUser: 1000, seccompProfile.type: RuntimeDefault) and Container securityContext (allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities.drop: [\"ALL\"]).",
+            "vi": "Đặt Pod securityContext (runAsNonRoot: true, runAsUser: 1000, seccompProfile.type: RuntimeDefault) và Container securityContext (allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities.drop: [\"ALL\"])."
+          },
+          "hint": {
+            "en": "Fix each insecure field with f: w C, and update capabilities.drop with ci[.",
+            "vi": "Sửa từng trường chưa an toàn bằng f: w C, rồi đổi capabilities.drop bằng ci[."
+          },
+          "filetype": "yaml",
+          "initial_lines": [
+            "apiVersion: v1",
+            "kind: Pod",
+            "metadata:",
+            "  name: hardened-api",
+            "  namespace: payments-prod",
+            "spec:",
+            "  securityContext:",
+            "    runAsNonRoot: false",
+            "    runAsUser: 0",
+            "    seccompProfile:",
+            "      type: Unconfined",
+            "  containers:",
+            "    - name: app",
+            "      image: ghcr.io/acme/api:2.1.0",
+            "      securityContext:",
+            "        allowPrivilegeEscalation: true",
+            "        readOnlyRootFilesystem: false",
+            "        capabilities:",
+            "          drop: [\"NET_RAW\"]"
+          ],
+          "initial_cursor": {
+            "row": 8,
+            "col": 0
+          },
+          "validation": {
+            "type": "config_semantic",
+            "format": "k8s_yaml",
+            "require_normal": true,
+            "external_check": "k8s_dry_run_server",
+            "expected_lines": [
+              "apiVersion: v1",
+              "kind: Pod",
+              "metadata:",
+              "  name: hardened-api",
+              "  namespace: payments-prod",
+              "spec:",
+              "  securityContext:",
+              "    runAsNonRoot: true",
+              "    runAsUser: 1000",
+              "    seccompProfile:",
+              "      type: RuntimeDefault",
+              "  containers:",
+              "    - name: app",
+              "      image: ghcr.io/acme/api:2.1.0",
+              "      securityContext:",
+              "        allowPrivilegeEscalation: false",
+              "        readOnlyRootFilesystem: true",
+              "        capabilities:",
+              "          drop: [\"ALL\"]"
+            ],
+            "assertions": [
+              {
+                "label": {
+                  "en": "runAsNonRoot is true",
+                  "vi": "runAsNonRoot là true"
+                },
+                "path": "spec.securityContext.runAsNonRoot",
+                "op": "equals",
+                "value": true
+              },
+              {
+                "label": {
+                  "en": "runAsUser >= 1000",
+                  "vi": "runAsUser >= 1000"
+                },
+                "path": "spec.securityContext.runAsUser",
+                "op": "gte",
+                "value": 1000
+              },
+              {
+                "label": {
+                  "en": "seccompProfile is RuntimeDefault",
+                  "vi": "seccompProfile là RuntimeDefault"
+                },
+                "path": "spec.securityContext.seccompProfile.type",
+                "op": "equals",
+                "value": "RuntimeDefault"
+              },
+              {
+                "label": {
+                  "en": "allowPrivilegeEscalation is false",
+                  "vi": "allowPrivilegeEscalation là false"
+                },
+                "path": "spec.containers[name=app].securityContext.allowPrivilegeEscalation",
+                "op": "equals",
+                "value": false
+              },
+              {
+                "label": {
+                  "en": "readOnlyRootFilesystem is true",
+                  "vi": "readOnlyRootFilesystem là true"
+                },
+                "path": "spec.containers[name=app].securityContext.readOnlyRootFilesystem",
+                "op": "equals",
+                "value": true
+              },
+              {
+                "label": {
+                  "en": "Drops ALL capabilities",
+                  "vi": "Bỏ toàn bộ capabilities (ALL)"
+                },
+                "path": "spec.containers[name=app].securityContext.capabilities.drop",
+                "op": "contains",
+                "value": "ALL"
+              }
+            ]
+          },
+          "par_keys": 66
+        },
+        {
+          "title": {
+            "en": "Writable /tmp with readOnlyRootFilesystem: true",
+            "vi": "Cấp /tmp ghi tạm khi bật readOnlyRootFilesystem: true"
+          },
+          "objective": {
+            "en": "Keep readOnlyRootFilesystem: true on container 'web', drop ALL capabilities, and mount an emptyDir volume 'tmp-dir' at '/tmp'.",
+            "vi": "Bật readOnlyRootFilesystem: true trên container 'web', bỏ ALL capabilities và gắn volume emptyDir 'tmp-dir' tại '/tmp'."
+          },
+          "hint": {
+            "en": "Flip readOnlyRootFilesystem to true and add the emptyDir volume 'tmp-dir' under spec.volumes.",
+            "vi": "Đổi readOnlyRootFilesystem thành true và thêm volume emptyDir 'tmp-dir' ở spec.volumes."
+          },
+          "filetype": "yaml",
+          "initial_lines": [
+            "apiVersion: v1",
+            "kind: Pod",
+            "metadata:",
+            "  name: ro-web",
+            "spec:",
+            "  containers:",
+            "    - name: web",
+            "      image: nginx:1.27.3",
+            "      securityContext:",
+            "        allowPrivilegeEscalation: false",
+            "        readOnlyRootFilesystem: false",
+            "        capabilities:",
+            "          drop: [\"ALL\"]",
+            "      volumeMounts:",
+            "        - name: tmp-dir",
+            "          mountPath: /tmp",
+            "  volumes: []"
+          ],
+          "initial_cursor": {
+            "row": 11,
+            "col": 0
+          },
+          "validation": {
+            "type": "config_semantic",
+            "format": "k8s_yaml",
+            "require_normal": true,
+            "external_check": "k8s_dry_run_server",
+            "expected_lines": [
+              "apiVersion: v1",
+              "kind: Pod",
+              "metadata:",
+              "  name: ro-web",
+              "spec:",
+              "  containers:",
+              "    - name: web",
+              "      image: nginx:1.27.3",
+              "      securityContext:",
+              "        allowPrivilegeEscalation: false",
+              "        readOnlyRootFilesystem: true",
+              "        capabilities:",
+              "          drop: [\"ALL\"]",
+              "      volumeMounts:",
+              "        - name: tmp-dir",
+              "          mountPath: /tmp",
+              "  volumes:",
+              "    - name: tmp-dir",
+              "      emptyDir: {}"
+            ],
+            "assertions": [
+              {
+                "label": {
+                  "en": "readOnlyRootFilesystem is true",
+                  "vi": "readOnlyRootFilesystem là true"
+                },
+                "path": "spec.containers[name=web].securityContext.readOnlyRootFilesystem",
+                "op": "equals",
+                "value": true
+              },
+              {
+                "label": {
+                  "en": "Drops ALL capabilities",
+                  "vi": "Bỏ toàn bộ capabilities"
+                },
+                "path": "spec.containers[name=web].securityContext.capabilities.drop",
+                "op": "contains",
+                "value": "ALL"
+              },
+              {
+                "label": {
+                  "en": "Volume tmp-dir uses emptyDir",
+                  "vi": "Volume tmp-dir dùng emptyDir"
+                },
+                "path": "spec.volumes[name=tmp-dir].emptyDir",
+                "op": "exists"
+              }
+            ]
+          },
+          "par_keys": 48
+        }
+      ]
+    },
+    {
+      "id": "cks-t1-02-rbac-least-privilege",
+      "order": 2,
+      "title": {
+        "en": "1.2 RBAC Least-Privilege & ServiceAccount Token Hardening",
+        "vi": "1.2 RBAC Quyền Tối Thiểu & Khóa ServiceAccount Token"
+      },
+      "summary": {
+        "en": "Eliminate wildcard secrets access, scope Roles with resourceNames, and disable automountServiceAccountToken.",
+        "vi": "Loại bỏ quyền wildcard trên secrets, thu hẹp Role bằng resourceNames và tắt automountServiceAccountToken."
+      },
+      "theory": {
+        "en": "CKS RBAC Rules (from k8s-security-policies/references/rbac-patterns.md):\n  • Never grant wildcard ('*') verbs or broad list/watch on 'secrets' — restrict with verbs: [\"get\"] + resourceNames.\n  • Never bind roles to the 'default' ServiceAccount — create a dedicated ServiceAccount.\n  • Set automountServiceAccountToken: false whenever the workload does not talk to the K8s API.\n  • Binding a ClusterRole via RoleBinding scopes its permissions to ONLY that namespace!\n\nVim Pairing:\n  • ci[ replaces overly permissive verbs/resources lists cleanly in one motion.",
+        "vi": "Nguyên tắc RBAC trong CKS (theo k8s-security-policies):\n  • Không cấp wildcard ('*') hay list/watch rộng trên 'secrets' — thu hẹp bằng verbs: [\"get\"] + resourceNames.\n  • Không gán quyền vào ServiceAccount 'default' — luôn tạo ServiceAccount riêng.\n  • Đặt automountServiceAccountToken: false nếu Pod không cần gọi K8s API.\n  • Gắn ClusterRole qua RoleBinding sẽ giới hạn quyền chỉ trong 1 namespace duy nhất!\n\nKết hợp Vim:\n  • ci[ thay thế nhanh danh sách verbs/resources quá rộng chỉ trong 1 thao tác."
+      },
+      "keys": [
+        {
+          "keys": "ci[",
+          "desc": {
+            "en": "Tighten RBAC verbs/resources list",
+            "vi": "Thu hẹp nhanh mảng verbs/resources"
+          }
+        },
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Fix roleRef/subject/automount",
+            "vi": "Sửa roleRef/subject/automount"
+          }
+        },
+        {
+          "keys": "o",
+          "desc": {
+            "en": "Add resourceNames constraint",
+            "vi": "Thêm dòng giới hạn resourceNames"
+          }
+        }
+      ],
+      "help_ref": ":help ci",
+      "vimtutor_ref": "CKS RBAC",
+      "filetype": "yaml",
+      "discourage_arrows": true,
+      "skill_tags": [
+        "cks",
+        "rbac",
+        "serviceaccount",
+        "least-privilege"
+      ],
+      "exercises": [
+        {
+          "title": {
+            "en": "Eliminate Wildcard Secret Access with resourceNames",
+            "vi": "Loại bỏ Wildcard trên Secrets bằng resourceNames"
+          },
+          "objective": {
+            "en": "Restrict Role 'app-secret-reader' to resources: [\"secrets\"], verbs: [\"get\"], and resourceNames: [\"db-creds\"].",
+            "vi": "Thu hẹp Role 'app-secret-reader' chỉ còn resources: [\"secrets\"], verbs: [\"get\"] và resourceNames: [\"db-creds\"]."
+          },
+          "hint": {
+            "en": "Use ci[ on resources and verbs, then add resourceNames: [\"db-creds\"] under rules[0].",
+            "vi": "Dùng ci[ trên resources và verbs, sau đó thêm dòng resourceNames: [\"db-creds\"]."
+          },
+          "filetype": "yaml",
+          "initial_lines": [
+            "apiVersion: rbac.authorization.k8s.io/v1",
+            "kind: Role",
+            "metadata:",
+            "  name: app-secret-reader",
+            "  namespace: prod",
+            "rules:",
+            "  - apiGroups: [\"\"]",
+            "    resources: [\"*\"]",
+            "    verbs: [\"*\"]"
+          ],
+          "initial_cursor": {
+            "row": 8,
+            "col": 0
+          },
+          "validation": {
+            "type": "config_semantic",
+            "format": "k8s_yaml",
+            "require_normal": true,
+            "external_check": "k8s_dry_run_server",
+            "expected_lines": [
+              "apiVersion: rbac.authorization.k8s.io/v1",
+              "kind: Role",
+              "metadata:",
+              "  name: app-secret-reader",
+              "  namespace: prod",
+              "rules:",
+              "  - apiGroups: [\"\"]",
+              "    resources: [\"secrets\"]",
+              "    verbs: [\"get\"]",
+              "    resourceNames: [\"db-creds\"]"
+            ],
+            "assertions": [
+              {
+                "label": {
+                  "en": "Resources limited to secrets (no wildcard)",
+                  "vi": "Resources chỉ là secrets (không *)"
+                },
+                "path": "rules[0].resources",
+                "op": "equals",
+                "value": [
+                  "secrets"
+                ]
+              },
+              {
+                "label": {
+                  "en": "Verbs limited to get (no wildcard)",
+                  "vi": "Verbs chỉ là get (không *)"
+                },
+                "path": "rules[0].verbs",
+                "op": "equals",
+                "value": [
+                  "get"
+                ]
+              },
+              {
+                "label": {
+                  "en": "Scoped to resourceNames db-creds",
+                  "vi": "Giới hạn đúng resourceNames db-creds"
+                },
+                "path": "rules[0].resourceNames",
+                "op": "equals",
+                "value": [
+                  "db-creds"
+                ]
+              }
+            ]
+          },
+          "par_keys": 52
+        },
+        {
+          "title": {
+            "en": "Dedicated ServiceAccount with automountServiceAccountToken: false",
+            "vi": "Tạo ServiceAccount riêng & tắt automountServiceAccountToken"
+          },
+          "objective": {
+            "en": "Set automountServiceAccountToken: false on ServiceAccount 'app-sa' AND bind Deployment 'web' to serviceAccountName 'app-sa' with automountServiceAccountToken: false.",
+            "vi": "Đặt automountServiceAccountToken: false cho ServiceAccount 'app-sa' VÀ gán Deployment 'web' dùng 'app-sa' kèm automountServiceAccountToken: false."
+          },
+          "hint": {
+            "en": "Run :%s/automountServiceAccountToken: true/automountServiceAccountToken: false/g<CR> and change 'default' -> 'app-sa'.",
+            "vi": "Chạy :%s/automountServiceAccountToken: true/automountServiceAccountToken: false/g<CR> rồi đổi 'default' -> 'app-sa'."
+          },
+          "filetype": "yaml",
+          "initial_lines": [
+            "apiVersion: v1",
+            "kind: ServiceAccount",
+            "metadata:",
+            "  name: app-sa",
+            "  namespace: prod",
+            "automountServiceAccountToken: true",
+            "---",
+            "apiVersion: apps/v1",
+            "kind: Deployment",
+            "metadata:",
+            "  name: web",
+            "  namespace: prod",
+            "spec:",
+            "  replicas: 2",
+            "  selector:",
+            "    matchLabels:",
+            "      app: web",
+            "  template:",
+            "    metadata:",
+            "      labels:",
+            "        app: web",
+            "    spec:",
+            "      serviceAccountName: default",
+            "      automountServiceAccountToken: true",
+            "      containers:",
+            "        - name: web",
+            "          image: nginx:1.27.3"
+          ],
+          "initial_cursor": {
+            "row": 6,
+            "col": 0
+          },
+          "validation": {
+            "type": "config_semantic",
+            "format": "k8s_yaml",
+            "require_normal": true,
+            "external_check": "k8s_dry_run_server",
+            "expected_lines": [
+              "apiVersion: v1",
+              "kind: ServiceAccount",
+              "metadata:",
+              "  name: app-sa",
+              "  namespace: prod",
+              "automountServiceAccountToken: false",
+              "---",
+              "apiVersion: apps/v1",
+              "kind: Deployment",
+              "metadata:",
+              "  name: web",
+              "  namespace: prod",
+              "spec:",
+              "  replicas: 2",
+              "  selector:",
+              "    matchLabels:",
+              "      app: web",
+              "  template:",
+              "    metadata:",
+              "      labels:",
+              "        app: web",
+              "    spec:",
+              "      serviceAccountName: app-sa",
+              "      automountServiceAccountToken: false",
+              "      containers:",
+              "        - name: web",
+              "          image: nginx:1.27.3"
+            ],
+            "assertions": [
+              {
+                "label": {
+                  "en": "ServiceAccount disables token automount",
+                  "vi": "ServiceAccount tắt automount token"
+                },
+                "path": "automountServiceAccountToken",
+                "op": "equals",
+                "value": false,
+                "doc_match": {
+                  "kind": "ServiceAccount",
+                  "name": "app-sa"
+                }
+              },
+              {
+                "label": {
+                  "en": "Deployment uses dedicated app-sa",
+                  "vi": "Deployment dùng ServiceAccount app-sa"
+                },
+                "path": "spec.template.spec.serviceAccountName",
+                "op": "equals",
+                "value": "app-sa",
+                "doc_match": {
+                  "kind": "Deployment"
+                }
+              },
+              {
+                "label": {
+                  "en": "Pod disables token automount",
+                  "vi": "Pod tắt automount token"
+                },
+                "path": "spec.template.spec.automountServiceAccountToken",
+                "op": "equals",
+                "value": false,
+                "doc_match": {
+                  "kind": "Deployment"
+                }
+              }
+            ]
+          },
+          "par_keys": 46
+        },
+        {
+          "title": {
+            "en": "Downgrade ClusterRoleBinding to Namespace RoleBinding",
+            "vi": "Hạ ClusterRoleBinding thành RoleBinding theo Namespace"
+          },
+          "objective": {
+            "en": "Convert ClusterRoleBinding 'pod-viewer-bind' to a namespace-scoped RoleBinding in namespace 'staging' bound to ServiceAccount 'auditor-sa'.",
+            "vi": "Chuyển ClusterRoleBinding 'pod-viewer-bind' thành RoleBinding trong namespace 'staging' gán cho ServiceAccount 'auditor-sa'."
+          },
+          "hint": {
+            "en": "Change kind -> RoleBinding, add namespace: staging under metadata, and update subject name to 'auditor-sa'.",
+            "vi": "Đổi kind -> RoleBinding, thêm namespace: staging trong metadata và đổi subject name thành 'auditor-sa'."
+          },
+          "filetype": "yaml",
+          "initial_lines": [
+            "apiVersion: rbac.authorization.k8s.io/v1",
+            "kind: ClusterRoleBinding",
+            "metadata:",
+            "  name: pod-viewer-bind",
+            "subjects:",
+            "  - kind: ServiceAccount",
+            "    name: default",
+            "    namespace: staging",
+            "roleRef:",
+            "  kind: ClusterRole",
+            "  name: view",
+            "  apiGroup: rbac.authorization.k8s.io"
+          ],
+          "initial_cursor": {
+            "row": 2,
+            "col": 0
+          },
+          "validation": {
+            "type": "config_semantic",
+            "format": "k8s_yaml",
+            "require_normal": true,
+            "external_check": "k8s_dry_run_server",
+            "expected_lines": [
+              "apiVersion: rbac.authorization.k8s.io/v1",
+              "kind: RoleBinding",
+              "metadata:",
+              "  name: pod-viewer-bind",
+              "  namespace: staging",
+              "subjects:",
+              "  - kind: ServiceAccount",
+              "    name: auditor-sa",
+              "    namespace: staging",
+              "roleRef:",
+              "  kind: ClusterRole",
+              "  name: view",
+              "  apiGroup: rbac.authorization.k8s.io"
+            ],
+            "assertions": [
+              {
+                "label": {
+                  "en": "Kind is RoleBinding (namespace-scoped)",
+                  "vi": "Kind là RoleBinding (phạm vi namespace)"
+                },
+                "path": "kind",
+                "op": "equals",
+                "value": "RoleBinding"
+              },
+              {
+                "label": {
+                  "en": "Metadata namespace is staging",
+                  "vi": "Metadata namespace là staging"
+                },
+                "path": "metadata.namespace",
+                "op": "equals",
+                "value": "staging"
+              },
+              {
+                "label": {
+                  "en": "Bound to auditor-sa (not default)",
+                  "vi": "Gán cho auditor-sa (không phải default)"
+                },
+                "path": "subjects[0].name",
+                "op": "equals",
+                "value": "auditor-sa"
+              },
+              {
+                "label": {
+                  "en": "roleRef still references ClusterRole view",
+                  "vi": "roleRef vẫn trỏ ClusterRole view"
+                },
+                "path": "roleRef.kind",
+                "op": "equals",
+                "value": "ClusterRole"
+              }
+            ]
+          },
+          "par_keys": 44
+        }
+      ]
+    },
+    {
+      "id": "cks-t1-03-netpol-default-deny-dns",
+      "order": 3,
+      "title": {
+        "en": "1.3 NetworkPolicy: Default-Deny All & Allow CoreDNS (Port 53)",
+        "vi": "1.3 NetworkPolicy: Chặn Mặc định (Default-Deny) & Mở DNS (Cổng 53)"
+      },
+      "summary": {
+        "en": "Isolate namespaces with default-deny-all Ingress+Egress policies and explicitly allow UDP/TCP port 53 DNS.",
+        "vi": "Cô lập namespace bằng default-deny-all (Ingress+Egress) và mở lại DNS UDP/TCP cổng 53."
+      },
+      "theory": {
+        "en": "CKS NetworkPolicy Fundamentals (from k8s-security-policies):\n  • podSelector: {} selects ALL Pods in the namespace.\n  • Setting policyTypes: [Ingress, Egress] with NO ingress/egress rules denies ALL traffic in both directions.\n  • Once Egress is denied, Pods lose DNS! Always pair with an allow-dns policy permitting UDP & TCP port 53 to namespace label kubernetes.io/metadata.name: kube-system.\n\nVim Pairing:\n  • yyp + cw duplicates port 53 UDP -> TCP in 4 keystrokes.",
+        "vi": "Cốt lõi NetworkPolicy trong CKS (theo k8s-security-policies):\n  • podSelector: {} chọn TOÀN BỘ Pod trong namespace.\n  • Đặt policyTypes: [Ingress, Egress] mà không có luật ingress/egress sẽ chặn SẠCH 2 chiều.\n  • Khi chặn Egress, Pod sẽ mất phân giải DNS! Luôn mở thêm allow-dns (UDP & TCP cổng 53) tới namespace có nhãn kubernetes.io/metadata.name: kube-system.\n\nKết hợp Vim:\n  • V1jy p + cw nhân đôi khối cổng 53 UDP -> TCP cực gọn."
+      },
+      "keys": [
+        {
+          "keys": "V1jy p",
+          "desc": {
+            "en": "Clone UDP port block for TCP",
+            "vi": "Nhân đôi khối port UDP sang TCP"
+          }
+        },
+        {
+          "keys": "ci[",
+          "desc": {
+            "en": "Edit policyTypes array",
+            "vi": "Sửa nhanh mảng policyTypes"
+          }
+        },
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Update labels and ports",
+            "vi": "Sửa nhãn và số cổng"
+          }
+        }
+      ],
+      "help_ref": ":help V",
+      "vimtutor_ref": "CKS NetworkPolicy",
+      "filetype": "yaml",
+      "discourage_arrows": true,
+      "skill_tags": [
+        "cks",
+        "networkpolicy",
+        "default-deny",
+        "dns"
+      ],
+      "exercises": [
+        {
+          "title": {
+            "en": "Default-Deny All Ingress & Egress",
+            "vi": "Chặn mặc định toàn bộ Ingress & Egress"
+          },
+          "objective": {
+            "en": "Configure NetworkPolicy 'default-deny-all' in namespace 'production' with empty podSelector: {} and policyTypes covering both Ingress and Egress (and remove stray ingress rules).",
+            "vi": "Cấu hình NetworkPolicy 'default-deny-all' trong namespace 'production' với podSelector: {}, policyTypes gồm cả Ingress và Egress (xóa bỏ luật ingress thừa)."
+          },
+          "hint": {
+            "en": "Set podSelector: {}, add Egress to policyTypes, and delete the 'ingress: [{}]' line with dd!",
+            "vi": "Đặt podSelector: {}, thêm Egress vào policyTypes và xóa dòng 'ingress: [{}]' bằng dd!"
+          },
+          "filetype": "yaml",
+          "initial_lines": [
+            "apiVersion: networking.k8s.io/v1",
+            "kind: NetworkPolicy",
+            "metadata:",
+            "  name: default-deny-all",
+            "  namespace: production",
+            "spec:",
+            "  podSelector:",
+            "    matchLabels:",
+            "      app: web",
+            "  policyTypes:",
+            "    - Ingress",
+            "  ingress:",
+            "    - {}"
+          ],
+          "initial_cursor": {
+            "row": 7,
+            "col": 0
+          },
+          "validation": {
+            "type": "config_semantic",
+            "format": "k8s_yaml",
+            "require_normal": true,
+            "external_check": "k8s_dry_run_server",
+            "expected_lines": [
+              "apiVersion: networking.k8s.io/v1",
+              "kind: NetworkPolicy",
+              "metadata:",
+              "  name: default-deny-all",
+              "  namespace: production",
+              "spec:",
+              "  podSelector: {}",
+              "  policyTypes:",
+              "    - Ingress",
+              "    - Egress"
+            ],
+            "assertions": [
+              {
+                "label": {
+                  "en": "podSelector is empty {}",
+                  "vi": "podSelector rỗng {}"
+                },
+                "path": "spec.podSelector",
+                "op": "len_eq",
+                "value": 0
+              },
+              {
+                "label": {
+                  "en": "policyTypes includes Ingress",
+                  "vi": "policyTypes có Ingress"
+                },
+                "path": "spec.policyTypes",
+                "op": "contains",
+                "value": "Ingress"
+              },
+              {
+                "label": {
+                  "en": "policyTypes includes Egress",
+                  "vi": "policyTypes có Egress"
+                },
+                "path": "spec.policyTypes",
+                "op": "contains",
+                "value": "Egress"
+              },
+              {
+                "label": {
+                  "en": "No ingress allow-all rule",
+                  "vi": "Không còn luật mở ingress"
+                },
+                "path": "spec.ingress",
+                "op": "not_exists"
+              }
+            ]
+          },
+          "par_keys": 34
+        },
+        {
+          "title": {
+            "en": "Allow Egress DNS (UDP & TCP 53) to kube-system",
+            "vi": "Mở Egress DNS (UDP & TCP 53) tới kube-system"
+          },
+          "objective": {
+            "en": "Allow Egress on BOTH UDP 53 and TCP 53 to namespace matching label 'kubernetes.io/metadata.name: kube-system'.",
+            "vi": "Mở Egress cho CẢ UDP 53 và TCP 53 tới namespace có nhãn 'kubernetes.io/metadata.name: kube-system'."
+          },
+          "hint": {
+            "en": "Fix namespace label to kube-system, then clone the UDP 53 block with V1jy p and change UDP -> TCP.",
+            "vi": "Sửa nhãn namespace thành kube-system, rồi nhân đôi khối UDP 53 (V1jy p) và đổi UDP -> TCP."
+          },
+          "filetype": "yaml",
+          "initial_lines": [
+            "apiVersion: networking.k8s.io/v1",
+            "kind: NetworkPolicy",
+            "metadata:",
+            "  name: allow-dns",
+            "  namespace: production",
+            "spec:",
+            "  podSelector: {}",
+            "  policyTypes:",
+            "    - Egress",
+            "  egress:",
+            "    - to:",
+            "        - namespaceSelector:",
+            "            matchLabels:",
+            "              kubernetes.io/metadata.name: default",
+            "      ports:",
+            "        - protocol: UDP",
+            "          port: 53"
+          ],
+          "initial_cursor": {
+            "row": 14,
+            "col": 0
+          },
+          "validation": {
+            "type": "config_semantic",
+            "format": "k8s_yaml",
+            "require_normal": true,
+            "external_check": "k8s_dry_run_server",
+            "expected_lines": [
+              "apiVersion: networking.k8s.io/v1",
+              "kind: NetworkPolicy",
+              "metadata:",
+              "  name: allow-dns",
+              "  namespace: production",
+              "spec:",
+              "  podSelector: {}",
+              "  policyTypes:",
+              "    - Egress",
+              "  egress:",
+              "    - to:",
+              "        - namespaceSelector:",
+              "            matchLabels:",
+              "              kubernetes.io/metadata.name: kube-system",
+              "      ports:",
+              "        - protocol: UDP",
+              "          port: 53",
+              "        - protocol: TCP",
+              "          port: 53"
+            ],
+            "assertions": [
+              {
+                "label": {
+                  "en": "Targets kube-system namespace",
+                  "vi": "Trỏ tới namespace kube-system"
+                },
+                "path": "spec.egress[0].to[0].namespaceSelector.matchLabels['kubernetes.io/metadata.name']",
+                "op": "equals",
+                "value": "kube-system"
+              },
+              {
+                "label": {
+                  "en": "Allows UDP port 53",
+                  "vi": "Cho phép UDP cổng 53"
+                },
+                "path": "spec.egress[0].ports",
+                "op": "contains",
+                "value": {
+                  "protocol": "UDP",
+                  "port": 53
+                }
+              },
+              {
+                "label": {
+                  "en": "Allows TCP port 53",
+                  "vi": "Cho phép TCP cổng 53"
+                },
+                "path": "spec.egress[0].ports",
+                "op": "contains",
+                "value": {
+                  "protocol": "TCP",
+                  "port": 53
+                }
+              }
+            ]
+          },
+          "par_keys": 32
+        },
+        {
+          "title": {
+            "en": "Block Cloud Metadata IP (169.254.169.254/32) via ipBlock.except",
+            "vi": "Chặn Cloud Metadata IP (169.254.169.254/32) bằng ipBlock.except"
+          },
+          "objective": {
+            "en": "Allow external Egress to 0.0.0.0/0 on TCP 443 while explicitly excluding '169.254.169.254/32' in ipBlock.except.",
+            "vi": "Cho phép Egress ra 0.0.0.0/0 trên TCP 443 nhưng loại trừ rõ '169.254.169.254/32' trong ipBlock.except."
+          },
+          "hint": {
+            "en": "Add 'except: [\"169.254.169.254/32\"]' under ipBlock and fix port to 443.",
+            "vi": "Thêm 'except: [\"169.254.169.254/32\"]' dưới ipBlock và sửa cổng thành 443."
+          },
+          "filetype": "yaml",
+          "initial_lines": [
+            "apiVersion: networking.k8s.io/v1",
+            "kind: NetworkPolicy",
+            "metadata:",
+            "  name: allow-https-no-metadata",
+            "  namespace: production",
+            "spec:",
+            "  podSelector:",
+            "    matchLabels:",
+            "      role: fetcher",
+            "  policyTypes:",
+            "    - Egress",
+            "  egress:",
+            "    - to:",
+            "        - ipBlock:",
+            "            cidr: 0.0.0.0/0",
+            "      ports:",
+            "        - protocol: TCP",
+            "          port: 80"
+          ],
+          "initial_cursor": {
+            "row": 15,
+            "col": 0
+          },
+          "validation": {
+            "type": "config_semantic",
+            "format": "k8s_yaml",
+            "require_normal": true,
+            "external_check": "k8s_dry_run_server",
+            "expected_lines": [
+              "apiVersion: networking.k8s.io/v1",
+              "kind: NetworkPolicy",
+              "metadata:",
+              "  name: allow-https-no-metadata",
+              "  namespace: production",
+              "spec:",
+              "  podSelector:",
+              "    matchLabels:",
+              "      role: fetcher",
+              "  policyTypes:",
+              "    - Egress",
+              "  egress:",
+              "    - to:",
+              "        - ipBlock:",
+              "            cidr: 0.0.0.0/0",
+              "            except:",
+              "              - 169.254.169.254/32",
+              "      ports:",
+              "        - protocol: TCP",
+              "          port: 443"
+            ],
+            "assertions": [
+              {
+                "label": {
+                  "en": "Allows CIDR 0.0.0.0/0",
+                  "vi": "Mở CIDR 0.0.0.0/0"
+                },
+                "path": "spec.egress[0].to[0].ipBlock.cidr",
+                "op": "equals",
+                "value": "0.0.0.0/0"
+              },
+              {
+                "label": {
+                  "en": "Excludes metadata IP 169.254.169.254/32",
+                  "vi": "Loại trừ metadata IP 169.254.169.254/32"
+                },
+                "path": "spec.egress[0].to[0].ipBlock.except",
+                "op": "contains",
+                "value": "169.254.169.254/32"
+              },
+              {
+                "label": {
+                  "en": "Restricted to TCP port 443",
+                  "vi": "Giới hạn đúng TCP cổng 443"
+                },
+                "path": "spec.egress[0].ports",
+                "op": "contains",
+                "value": {
+                  "protocol": "TCP",
+                  "port": 443
+                }
+              }
+            ]
+          },
+          "par_keys": 46
+        }
+      ]
+    },
+    {
+      "id": "cks-t1-04-netpol-and-vs-or",
+      "order": 4,
+      "title": {
+        "en": "1.4 NetworkPolicy Exam Trap: AND vs OR Selectors (Single Dash vs Two Dashes)",
+        "vi": "1.4 Bẫy thi CKS kinh điển: AND vs OR trong NetworkPolicy (1 dấu '-' vs 2 dấu '-')"
+      },
+      "summary": {
+        "en": "Master the subtle YAML dash distinction between AND (combined peer) and OR (separate peer items) in NetworkPolicy.",
+        "vi": "Làm chủ sự khác biệt sống còn giữa phép AND (1 phần tử peer) và OR (2 phần tử peer) trong NetworkPolicy."
+      },
+      "theory": {
+        "en": "THE #1 CKS NetworkPolicy Trap:\n  • AND (BOTH must match — 1 list item with ONE '-'):\n      from:\n        - namespaceSelector: { matchLabels: { env: prod } }\n          podSelector: { matchLabels: { app: frontend } }\n  • OR (EITHER matches — 2 list items with TWO '-'):\n      from:\n        - namespaceSelector: { matchLabels: { env: prod } }\n        - podSelector: { matchLabels: { app: frontend } }\n\nVim Pairing:\n  • r<Space> turns '- podSelector:' into '  podSelector:' (converting OR -> AND in 2 keystrokes!).",
+        "vi": "Bẫy thi CKS số 1 về NetworkPolicy:\n  • Phép AND (THỎA CẢ HAI — 1 phần tử có MỘT dấu '-'):\n      from:\n        - namespaceSelector: { matchLabels: { env: prod } }\n          podSelector: { matchLabels: { app: frontend } }\n  • Phép OR (CHỈ CẦN 1 TRONG 2 — 2 phần tử có HAI dấu '-'):\n      from:\n        - namespaceSelector: { matchLabels: { env: prod } }\n        - podSelector: { matchLabels: { app: frontend } }\n\nKết hợp Vim:\n  • Phím r<Space> biến '- podSelector:' thành '  podSelector:' (chuyển OR -> AND chỉ trong 2 phím!)."
+      },
+      "keys": [
+        {
+          "keys": "r<Space>",
+          "desc": {
+            "en": "Replace '-' with space (OR -> AND!)",
+            "vi": "Đổi '-' thành khoảng trắng (OR -> AND!)"
+          }
+        },
+        {
+          "keys": "r-",
+          "desc": {
+            "en": "Replace space with '-' (AND -> OR!)",
+            "vi": "Đổi khoảng trắng thành '-' (AND -> OR!)"
+          }
+        },
+        {
+          "keys": "f-",
+          "desc": {
+            "en": "Jump straight to YAML list dash",
+            "vi": "Nhảy thẳng tới dấu gạch đầu dòng"
+          }
+        }
+      ],
+      "help_ref": ":help r",
+      "vimtutor_ref": "CKS NetworkPolicy AND/OR",
+      "filetype": "yaml",
+      "discourage_arrows": true,
+      "skill_tags": [
+        "cks",
+        "networkpolicy",
+        "and-vs-or",
+        "replace-char"
+      ],
+      "exercises": [
+        {
+          "title": {
+            "en": "Convert Dangerous OR Peer to Strict AND Peer",
+            "vi": "Chuyển luật OR nguy hiểm sang luật AND chặt chẽ"
+          },
+          "objective": {
+            "en": "Fix Ingress rule so ONLY Pods with 'app: frontend' INSIDE namespace 'env: prod' can reach 'app: backend' on TCP 8080 (combine into ONE from[] peer item!).",
+            "vi": "Sửa luật Ingress sao cho CHỈ Pod có 'app: frontend' NẰM TRONG namespace 'env: prod' mới gọi được 'app: backend' cổng TCP 8080 (gộp thành 1 phần tử from[]!)."
+          },
+          "hint": {
+            "en": "Jump to '- podSelector:' line, move to '-' with ^ and press r<Space> — one keystroke converts OR to AND!",
+            "vi": "Nhảy tới dòng '- podSelector:', nhấn ^ rồi bấm r<Space> — chỉ 2 phím để đổi OR sang AND!"
+          },
+          "filetype": "yaml",
+          "initial_lines": [
+            "apiVersion: networking.k8s.io/v1",
+            "kind: NetworkPolicy",
+            "metadata:",
+            "  name: allow-prod-frontend",
+            "  namespace: backend-ns",
+            "spec:",
+            "  podSelector:",
+            "    matchLabels:",
+            "      app: backend",
+            "  policyTypes:",
+            "    - Ingress",
+            "  ingress:",
+            "    - from:",
+            "        - namespaceSelector:",
+            "            matchLabels:",
+            "              env: prod",
+            "        - podSelector:",
+            "            matchLabels:",
+            "              app: frontend",
+            "      ports:",
+            "        - protocol: TCP",
+            "          port: 8080"
+          ],
+          "initial_cursor": {
+            "row": 17,
+            "col": 0
+          },
+          "validation": {
+            "type": "config_semantic",
+            "format": "k8s_yaml",
+            "require_normal": true,
+            "external_check": "k8s_dry_run_server",
+            "expected_lines": [
+              "apiVersion: networking.k8s.io/v1",
+              "kind: NetworkPolicy",
+              "metadata:",
+              "  name: allow-prod-frontend",
+              "  namespace: backend-ns",
+              "spec:",
+              "  podSelector:",
+              "    matchLabels:",
+              "      app: backend",
+              "  policyTypes:",
+              "    - Ingress",
+              "  ingress:",
+              "    - from:",
+              "        - namespaceSelector:",
+              "            matchLabels:",
+              "              env: prod",
+              "          podSelector:",
+              "            matchLabels:",
+              "              app: frontend",
+              "      ports:",
+              "        - protocol: TCP",
+              "          port: 8080"
+            ],
+            "assertions": [
+              {
+                "label": {
+                  "en": "from[] has exactly 1 combined AND peer",
+                  "vi": "from[] có đúng 1 phần tử AND gộp"
+                },
+                "path": "spec.ingress[0].from",
+                "op": "len_eq",
+                "value": 1
+              },
+              {
+                "label": {
+                  "en": "Peer requires namespace env=prod",
+                  "vi": "Peer yêu cầu namespace env=prod"
+                },
+                "path": "spec.ingress[0].from[0].namespaceSelector.matchLabels.env",
+                "op": "equals",
+                "value": "prod"
+              },
+              {
+                "label": {
+                  "en": "Same peer requires pod app=frontend",
+                  "vi": "Cùng peer đó yêu cầu pod app=frontend"
+                },
+                "path": "spec.ingress[0].from[0].podSelector.matchLabels.app",
+                "op": "equals",
+                "value": "frontend"
+              }
+            ]
+          },
+          "par_keys": 10
+        },
+        {
+          "title": {
+            "en": "Separate into Two OR Peers (Monitoring OR Frontend)",
+            "vi": "Tách thành 2 phần tử OR (Monitoring HOẶC Frontend)"
+          },
+          "objective": {
+            "en": "Allow Ingress to 'app: api' from EITHER namespace 'role: monitoring' OR same-namespace Pods with 'app: frontend' (2 separate from[] items).",
+            "vi": "Cho phép Ingress tới 'app: api' từ HOẶC namespace 'role: monitoring' HOẶC Pod cùng namespace 'app: frontend' (2 phần tử from[] riêng biệt)."
+          },
+          "hint": {
+            "en": "Jump to 'podSelector:' under from[], move 2 chars left to indent column and press r- to split into a second list item!",
+            "vi": "Nhảy tới dòng 'podSelector:' trong from[], lùi 2 cột rồi nhấn r- để tách thành phần tử OR thứ 2!"
+          },
+          "filetype": "yaml",
+          "initial_lines": [
+            "apiVersion: networking.k8s.io/v1",
+            "kind: NetworkPolicy",
+            "metadata:",
+            "  name: allow-mon-or-fe",
+            "  namespace: prod",
+            "spec:",
+            "  podSelector:",
+            "    matchLabels:",
+            "      app: api",
+            "  policyTypes:",
+            "    - Ingress",
+            "  ingress:",
+            "    - from:",
+            "        - namespaceSelector:",
+            "            matchLabels:",
+            "              role: monitoring",
+            "          podSelector:",
+            "            matchLabels:",
+            "              app: frontend",
+            "      ports:",
+            "        - protocol: TCP",
+            "          port: 8080"
+          ],
+          "initial_cursor": {
+            "row": 1,
+            "col": 0
+          },
+          "validation": {
+            "type": "config_semantic",
+            "format": "k8s_yaml",
+            "require_normal": true,
+            "external_check": "k8s_dry_run_server",
+            "expected_lines": [
+              "apiVersion: networking.k8s.io/v1",
+              "kind: NetworkPolicy",
+              "metadata:",
+              "  name: allow-mon-or-fe",
+              "  namespace: prod",
+              "spec:",
+              "  podSelector:",
+              "    matchLabels:",
+              "      app: api",
+              "  policyTypes:",
+              "    - Ingress",
+              "  ingress:",
+              "    - from:",
+              "        - namespaceSelector:",
+              "            matchLabels:",
+              "              role: monitoring",
+              "        - podSelector:",
+              "            matchLabels:",
+              "              app: frontend",
+              "      ports:",
+              "        - protocol: TCP",
+              "          port: 8080"
+            ],
+            "assertions": [
+              {
+                "label": {
+                  "en": "from[] has exactly 2 separate OR peers",
+                  "vi": "from[] có đúng 2 phần tử OR riêng"
+                },
+                "path": "spec.ingress[0].from",
+                "op": "len_eq",
+                "value": 2
+              },
+              {
+                "label": {
+                  "en": "Peer 1 allows namespace role=monitoring",
+                  "vi": "Peer 1 mở namespace role=monitoring"
+                },
+                "path": "spec.ingress[0].from[0].namespaceSelector.matchLabels.role",
+                "op": "equals",
+                "value": "monitoring"
+              },
+              {
+                "label": {
+                  "en": "Peer 2 allows pod app=frontend",
+                  "vi": "Peer 2 mở pod app=frontend"
+                },
+                "path": "spec.ingress[0].from[1].podSelector.matchLabels.app",
+                "op": "equals",
+                "value": "frontend"
+              }
+            ]
+          },
+          "par_keys": 12
+        },
+        {
+          "title": {
+            "en": "Match Both Frontend Egress & Backend Ingress Pair",
+            "vi": "Khớp cặp Egress của Frontend & Ingress của Backend"
+          },
+          "objective": {
+            "en": "In this multi-doc YAML, update Frontend Egress port to TCP 8080 targeting 'app: backend' AND align Backend Ingress to accept 'app: frontend' on TCP 8080.",
+            "vi": "Trong YAML đa tài liệu này, chỉnh Egress của Frontend tới 'app: backend' cổng TCP 8080 VÀ chỉnh Ingress của Backend nhận 'app: frontend' cổng TCP 8080."
+          },
+          "hint": {
+            "en": "Fix target pod label & port 8080 in doc 1, then jump to doc 2 (/---) and fix from podSelector label to frontend.",
+            "vi": "Sửa nhãn pod đích & cổng 8080 ở doc 1, rồi nhảy sang doc 2 (/---) và sửa nhãn from podSelector thành frontend."
+          },
+          "filetype": "yaml",
+          "initial_lines": [
+            "apiVersion: networking.k8s.io/v1",
+            "kind: NetworkPolicy",
+            "metadata:",
+            "  name: fe-egress",
+            "  namespace: prod",
+            "spec:",
+            "  podSelector:",
+            "    matchLabels:",
+            "      app: frontend",
+            "  policyTypes:",
+            "    - Egress",
+            "  egress:",
+            "    - to:",
+            "        - podSelector:",
+            "            matchLabels:",
+            "              app: wrong-svc",
+            "      ports:",
+            "        - protocol: TCP",
+            "          port: 9000",
+            "---",
+            "apiVersion: networking.k8s.io/v1",
+            "kind: NetworkPolicy",
+            "metadata:",
+            "  name: be-ingress",
+            "  namespace: prod",
+            "spec:",
+            "  podSelector:",
+            "    matchLabels:",
+            "      app: backend",
+            "  policyTypes:",
+            "    - Ingress",
+            "  ingress:",
+            "    - from:",
+            "        - podSelector:",
+            "            matchLabels:",
+            "              app: wrong-client",
+            "      ports:",
+            "        - protocol: TCP",
+            "          port: 8080"
+          ],
+          "initial_cursor": {
+            "row": 16,
+            "col": 0
+          },
+          "validation": {
+            "type": "config_semantic",
+            "format": "k8s_yaml",
+            "require_normal": true,
+            "external_check": "k8s_dry_run_server",
+            "expected_lines": [
+              "apiVersion: networking.k8s.io/v1",
+              "kind: NetworkPolicy",
+              "metadata:",
+              "  name: fe-egress",
+              "  namespace: prod",
+              "spec:",
+              "  podSelector:",
+              "    matchLabels:",
+              "      app: frontend",
+              "  policyTypes:",
+              "    - Egress",
+              "  egress:",
+              "    - to:",
+              "        - podSelector:",
+              "            matchLabels:",
+              "              app: backend",
+              "      ports:",
+              "        - protocol: TCP",
+              "          port: 8080",
+              "---",
+              "apiVersion: networking.k8s.io/v1",
+              "kind: NetworkPolicy",
+              "metadata:",
+              "  name: be-ingress",
+              "  namespace: prod",
+              "spec:",
+              "  podSelector:",
+              "    matchLabels:",
+              "      app: backend",
+              "  policyTypes:",
+              "    - Ingress",
+              "  ingress:",
+              "    - from:",
+              "        - podSelector:",
+              "            matchLabels:",
+              "              app: frontend",
+              "      ports:",
+              "        - protocol: TCP",
+              "          port: 8080"
+            ],
+            "assertions": [
+              {
+                "label": {
+                  "en": "Frontend egress targets app=backend",
+                  "vi": "Frontend egress trỏ tới app=backend"
+                },
+                "path": "spec.egress[0].to[0].podSelector.matchLabels.app",
+                "op": "equals",
+                "value": "backend",
+                "doc_match": {
+                  "kind": "NetworkPolicy",
+                  "name": "fe-egress"
+                }
+              },
+              {
+                "label": {
+                  "en": "Frontend egress allows TCP 8080",
+                  "vi": "Frontend egress mở TCP 8080"
+                },
+                "path": "spec.egress[0].ports",
+                "op": "contains",
+                "value": {
+                  "protocol": "TCP",
+                  "port": 8080
+                },
+                "doc_match": {
+                  "kind": "NetworkPolicy",
+                  "name": "fe-egress"
+                }
+              },
+              {
+                "label": {
+                  "en": "Backend ingress allows app=frontend",
+                  "vi": "Backend ingress cho phép app=frontend"
+                },
+                "path": "spec.ingress[0].from[0].podSelector.matchLabels.app",
+                "op": "equals",
+                "value": "frontend",
+                "doc_match": {
+                  "kind": "NetworkPolicy",
+                  "name": "be-ingress"
+                }
+              }
+            ]
+          },
+          "par_keys": 44
+        }
+      ]
+    },
+    {
+      "id": "cks-t1-05-workload-supply-chain-hardening",
+      "order": 5,
+      "title": {
+        "en": "1.5 Workload & Supply-Chain Hardening (Host Escape & Image Digests)",
+        "vi": "1.5 Gia cố Workload & Chuỗi Cung ứng (Chống Thoát Host & Image Digest)"
+      },
+      "summary": {
+        "en": "Strip hostNetwork/hostPID/hostPath/privileged flags and pin immutable image digests.",
+        "vi": "Gỡ bỏ hostNetwork/hostPID/hostPath/privileged và ghim digest bất biến cho container image."
+      },
+      "theory": {
+        "en": "CKS Host Isolation & Supply-Chain:\n  • Eliminate hostNetwork, hostPID, hostIPC, hostPath mounts, and privileged: true (major container escape vectors!).\n  • Pin container images by SHA256 digest (image@sha256:...) or verified private registry tag — never mutable :latest.\n  • Apply RuntimeClass (e.g. gvisor / kata) when sandboxing untrusted workloads.\n\nVim Pairing:\n  • :g/host\\(Network\\|PID\\|IPC\\)/d strips all 3 dangerous host flags in ONE Ex command!",
+        "vi": "Cô lập Host & Chuỗi Cung ứng trong CKS:\n  • Loại bỏ hostNetwork, hostPID, hostIPC, hostPath và privileged: true (nguy cơ thoát container chiếm quyền host!).\n  • Ghim image bằng SHA256 digest (image@sha256:...) hoặc tag cố định từ registry tin cậy.\n  • Dùng runtimeClassName (vd: gvisor / kata) khi chạy workload không tin cậy.\n\nKết hợp Vim:\n  • :g/host\\(Network\\|PID\\|IPC\\)/d xóa sạch cả 3 cờ host nguy hiểm trong 1 lệnh duy nhất!"
+      },
+      "keys": [
+        {
+          "keys": ":g/host/d",
+          "desc": {
+            "en": "Strip dangerous host* flags",
+            "vi": "Xóa nhanh các cờ host* nguy hiểm"
+          }
+        },
+        {
+          "keys": "dd / 3dd",
+          "desc": {
+            "en": "Delete hostPath volume block",
+            "vi": "Xóa khối volume hostPath"
+          }
+        },
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Pin image digest / runtimeClass",
+            "vi": "Ghim image digest / runtimeClass"
+          }
+        }
+      ],
+      "help_ref": ":help :global",
+      "vimtutor_ref": "CKS Hardening",
+      "filetype": "yaml",
+      "discourage_arrows": true,
+      "skill_tags": [
+        "cks",
+        "hardening",
+        "supply-chain",
+        "global"
+      ],
+      "exercises": [
+        {
+          "title": {
+            "en": "Strip Host Escape Flags & Privileged Mode",
+            "vi": "Gỡ bỏ cờ Host Escape & chế độ Privileged"
+          },
+          "objective": {
+            "en": "Remove hostNetwork, hostPID, and hostIPC from Pod 'untrusted-app', and set privileged: false + allowPrivilegeEscalation: false.",
+            "vi": "Xóa hostNetwork, hostPID và hostIPC khỏi Pod 'untrusted-app', đồng thời đặt privileged: false và allowPrivilegeEscalation: false."
+          },
+          "hint": {
+            "en": "Run :g/host/d<CR>, then change privileged: true -> false with cw false<Esc>.",
+            "vi": "Chạy :g/host/d<CR>, rồi đổi privileged: true -> false bằng cw false<Esc>."
+          },
+          "filetype": "yaml",
+          "initial_lines": [
+            "apiVersion: v1",
+            "kind: Pod",
+            "metadata:",
+            "  name: untrusted-app",
+            "spec:",
+            "  hostNetwork: true",
+            "  hostPID: true",
+            "  hostIPC: true",
+            "  containers:",
+            "    - name: app",
+            "      image: ghcr.io/acme/web:1.2.0",
+            "      securityContext:",
+            "        privileged: true",
+            "        allowPrivilegeEscalation: false"
+          ],
+          "initial_cursor": {
+            "row": 6,
+            "col": 0
+          },
+          "validation": {
+            "type": "config_semantic",
+            "format": "k8s_yaml",
+            "require_normal": true,
+            "external_check": "k8s_dry_run_server",
+            "expected_lines": [
+              "apiVersion: v1",
+              "kind: Pod",
+              "metadata:",
+              "  name: untrusted-app",
+              "spec:",
+              "  containers:",
+              "    - name: app",
+              "      image: ghcr.io/acme/web:1.2.0",
+              "      securityContext:",
+              "        privileged: false",
+              "        allowPrivilegeEscalation: false"
+            ],
+            "assertions": [
+              {
+                "label": {
+                  "en": "hostNetwork removed",
+                  "vi": "Đã gỡ hostNetwork"
+                },
+                "path": "spec.hostNetwork",
+                "op": "not_exists"
+              },
+              {
+                "label": {
+                  "en": "hostPID removed",
+                  "vi": "Đã gỡ hostPID"
+                },
+                "path": "spec.hostPID",
+                "op": "not_exists"
+              },
+              {
+                "label": {
+                  "en": "hostIPC removed",
+                  "vi": "Đã gỡ hostIPC"
+                },
+                "path": "spec.hostIPC",
+                "op": "not_exists"
+              },
+              {
+                "label": {
+                  "en": "privileged is false",
+                  "vi": "privileged là false"
+                },
+                "path": "spec.containers[name=app].securityContext.privileged",
+                "op": "equals",
+                "value": false
+              }
+            ]
+          },
+          "par_keys": 26
+        },
+        {
+          "title": {
+            "en": "Pin Immutable SHA256 Digest & Sandbox RuntimeClass",
+            "vi": "Ghim Image Digest SHA256 & Sandbox RuntimeClass"
+          },
+          "objective": {
+            "en": "Set runtimeClassName: gvisor and pin container image to 'registry.acme.io/api@sha256:abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789'.",
+            "vi": "Đặt runtimeClassName: gvisor và ghim image sang 'registry.acme.io/api@sha256:abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789'."
+          },
+          "hint": {
+            "en": "Add runtimeClassName: gvisor under spec, then replace the mutable ':latest' image line with f: w C.",
+            "vi": "Thêm runtimeClassName: gvisor dưới spec, rồi thay dòng image ':latest' bằng f: w C."
+          },
+          "filetype": "yaml",
+          "initial_lines": [
+            "apiVersion: v1",
+            "kind: Pod",
+            "metadata:",
+            "  name: sandboxed-api",
+            "spec:",
+            "  runtimeClassName: runc",
+            "  containers:",
+            "    - name: api",
+            "      image: registry.acme.io/api:latest"
+          ],
+          "initial_cursor": {
+            "row": 6,
+            "col": 0
+          },
+          "validation": {
+            "type": "config_semantic",
+            "format": "k8s_yaml",
+            "require_normal": true,
+            "external_check": "k8s_dry_run_server",
+            "expected_lines": [
+              "apiVersion: v1",
+              "kind: Pod",
+              "metadata:",
+              "  name: sandboxed-api",
+              "spec:",
+              "  runtimeClassName: gvisor",
+              "  containers:",
+              "    - name: api",
+              "      image: registry.acme.io/api@sha256:abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789"
+            ],
+            "assertions": [
+              {
+                "label": {
+                  "en": "runtimeClassName is gvisor",
+                  "vi": "runtimeClassName là gvisor"
+                },
+                "path": "spec.runtimeClassName",
+                "op": "equals",
+                "value": "gvisor"
+              },
+              {
+                "label": {
+                  "en": "Image pinned by @sha256 digest",
+                  "vi": "Image được ghim bằng @sha256 digest"
+                },
+                "path": "spec.containers[name=api].image",
+                "op": "regex",
+                "value": "^registry\\.acme\\.io/api@sha256:[a-f0-9]{64}$"
+              },
+              {
+                "label": {
+                  "en": "No :latest tag",
+                  "vi": "Không còn tag :latest"
+                },
+                "path": "spec.containers[name=api].image",
+                "op": "not_contains",
+                "value": ":latest"
+              }
+            ]
+          },
+          "par_keys": 86
+        },
+        {
+          "title": {
+            "en": "Replace Dangerous hostPath Mount with emptyDir",
+            "vi": "Thay hostPath nguy hiểm bằng emptyDir"
+          },
+          "objective": {
+            "en": "Replace the hostPath volume mounting '/var/run/docker.sock' on 'log-collector' with a safe emptyDir volume.",
+            "vi": "Thay volume hostPath gắn '/var/run/docker.sock' trên 'log-collector' bằng volume emptyDir an toàn."
+          },
+          "hint": {
+            "en": "Delete the hostPath lines and replace with 'emptyDir: {}' under volume 'scratch'.",
+            "vi": "Xóa khối hostPath và thay bằng 'emptyDir: {}' dưới volume 'scratch'."
+          },
+          "filetype": "yaml",
+          "initial_lines": [
+            "apiVersion: v1",
+            "kind: Pod",
+            "metadata:",
+            "  name: log-collector",
+            "spec:",
+            "  containers:",
+            "    - name: collector",
+            "      image: fluent/fluent-bit:3.1.9",
+            "      volumeMounts:",
+            "        - name: scratch",
+            "          mountPath: /var/tmp/logs",
+            "  volumes:",
+            "    - name: scratch",
+            "      hostPath:",
+            "        path: /var/run/docker.sock"
+          ],
+          "initial_cursor": {
+            "row": 14,
+            "col": 0
+          },
+          "validation": {
+            "type": "config_semantic",
+            "format": "k8s_yaml",
+            "require_normal": true,
+            "external_check": "k8s_dry_run_server",
+            "expected_lines": [
+              "apiVersion: v1",
+              "kind: Pod",
+              "metadata:",
+              "  name: log-collector",
+              "spec:",
+              "  containers:",
+              "    - name: collector",
+              "      image: fluent/fluent-bit:3.1.9",
+              "      volumeMounts:",
+              "        - name: scratch",
+              "          mountPath: /var/tmp/logs",
+              "  volumes:",
+              "    - name: scratch",
+              "      emptyDir: {}"
+            ],
+            "assertions": [
+              {
+                "label": {
+                  "en": "hostPath completely removed",
+                  "vi": "Đã gỡ bỏ hoàn toàn hostPath"
+                },
+                "path": "spec.volumes[name=scratch].hostPath",
+                "op": "not_exists"
+              },
+              {
+                "label": {
+                  "en": "emptyDir volume configured",
+                  "vi": "Đã thay bằng emptyDir"
+                },
+                "path": "spec.volumes[name=scratch].emptyDir",
+                "op": "exists"
+              }
+            ]
+          },
+          "par_keys": 26
+        }
+      ]
+    },
+    {
+      "id": "cks-t1-06-admission-audit-cis",
+      "order": 6,
+      "title": {
+        "en": "1.6 Policy, Audit & CIS Benchmark: Audit Policy, Gatekeeper & Istio mTLS",
+        "vi": "1.6 Policy, Audit & CIS: Audit Policy, Gatekeeper & Istio mTLS"
+      },
+      "summary": {
+        "en": "Author safe Kubernetes Audit Policies (never log secret payloads), OPA Gatekeeper Constraints, and STRICT mTLS.",
+        "vi": "Viết Kubernetes Audit Policy an toàn (không ghi payload secrets), OPA Gatekeeper Constraint và Istio STRICT mTLS."
+      },
+      "theory": {
+        "en": "CKS Monitoring, Auditing & Policy (from k8s-security-policies):\n  • Audit Policy: ALWAYS log 'secrets' and 'configmaps' at level: Metadata (NEVER RequestResponse — that leaks secret values into audit logs!).\n  • OPA Gatekeeper Constraint enforces cluster-wide required labels or registry allowlists.\n  • Service Mesh PeerAuthentication with mtls.mode: STRICT blocks plaintext east-west traffic.\n\nVim Pairing:\n  • f: w C and ci[ quickly remediate audit levels, policy parameters, and mTLS modes.",
+        "vi": "Giám sát, Audit & Policy trong CKS (theo k8s-security-policies):\n  • Audit Policy: LUÔN ghi 'secrets' ở level: Metadata (KHÔNG dùng RequestResponse vì sẽ làm lộ plaintext secret vào file audit log!).\n  • OPA Gatekeeper Constraint ép buộc nhãn bắt buộc hoặc danh sách registry trên toàn cluster.\n  • PeerAuthentication đặt mtls.mode: STRICT chặn toàn bộ lưu lượng nội bộ không mã hóa.\n\nKết hợp Vim:\n  • f: w C và ci[ sửa nhanh mức audit, tham số policy và chế độ mTLS."
+      },
+      "keys": [
+        {
+          "keys": "f: w C",
+          "desc": {
+            "en": "Fix audit level / mTLS mode",
+            "vi": "Sửa nhanh mức audit / chế độ mTLS"
+          }
+        },
+        {
+          "keys": "ci[",
+          "desc": {
+            "en": "Update policy labels/resources",
+            "vi": "Cập nhật mảng labels/resources"
+          }
+        },
+        {
+          "keys": "<Space>c",
+          "desc": {
+            "en": "Verify semantic rules",
+            "vi": "Kiểm tra quy tắc ngữ nghĩa"
+          }
+        }
+      ],
+      "help_ref": ":help C",
+      "vimtutor_ref": "CKS Audit & Policy",
+      "filetype": "yaml",
+      "discourage_arrows": true,
+      "skill_tags": [
+        "cks",
+        "audit",
+        "gatekeeper",
+        "mtls"
+      ],
+      "exercises": [
+        {
+          "title": {
+            "en": "Fix Audit Policy to Prevent Secret Leakage",
+            "vi": "Sửa Audit Policy tránh rò rỉ dữ liệu Secrets"
+          },
+          "objective": {
+            "en": "Set audit rule for 'secrets' to level: Metadata (not RequestResponse!) and log 'deployments' at level: RequestResponse.",
+            "vi": "Đặt mức audit cho 'secrets' là level: Metadata (không dùng RequestResponse!) và ghi 'deployments' ở mức level: RequestResponse."
+          },
+          "hint": {
+            "en": "Change RequestResponse -> Metadata on rule 1 and None -> RequestResponse on rule 2 using f: w C.",
+            "vi": "Đổi RequestResponse -> Metadata ở luật 1 và None -> RequestResponse ở luật 2 bằng f: w C."
+          },
+          "filetype": "yaml",
+          "initial_lines": [
+            "apiVersion: audit.k8s.io/v1",
+            "kind: Policy",
+            "rules:",
+            "  - level: RequestResponse",
+            "    resources:",
+            "      - group: \"\"",
+            "        resources: [\"secrets\"]",
+            "  - level: None",
+            "    resources:",
+            "      - group: \"apps\"",
+            "        resources: [\"deployments\"]"
+          ],
+          "initial_cursor": {
+            "row": 4,
+            "col": 0
+          },
+          "validation": {
+            "type": "config_semantic",
+            "format": "k8s_yaml",
+            "require_normal": true,
+            "external_check": "",
+            "expected_lines": [
+              "apiVersion: audit.k8s.io/v1",
+              "kind: Policy",
+              "rules:",
+              "  - level: Metadata",
+              "    resources:",
+              "      - group: \"\"",
+              "        resources: [\"secrets\"]",
+              "  - level: RequestResponse",
+              "    resources:",
+              "      - group: \"apps\"",
+              "        resources: [\"deployments\"]"
+            ],
+            "assertions": [
+              {
+                "label": {
+                  "en": "Secrets audited at Metadata level only",
+                  "vi": "Secrets chỉ audit ở mức Metadata"
+                },
+                "path": "rules[0].level",
+                "op": "equals",
+                "value": "Metadata"
+              },
+              {
+                "label": {
+                  "en": "Deployments audited at RequestResponse",
+                  "vi": "Deployments được audit ở mức RequestResponse"
+                },
+                "path": "rules[1].level",
+                "op": "equals",
+                "value": "RequestResponse"
+              }
+            ]
+          },
+          "par_keys": 32
+        },
+        {
+          "title": {
+            "en": "Enforce Required Labels via OPA Gatekeeper Constraint",
+            "vi": "Ép buộc nhãn chuẩn qua OPA Gatekeeper Constraint"
+          },
+          "objective": {
+            "en": "Update K8sRequiredLabels constraint 'require-prod-labels' to match kind 'Deployment' and require labels [\"app\", \"owner\", \"environment\"].",
+            "vi": "Cập nhật Constraint 'require-prod-labels' áp dụng cho kind 'Deployment' và yêu cầu các nhãn [\"app\", \"owner\", \"environment\"]."
+          },
+          "hint": {
+            "en": "Edit kinds array and labels array cleanly with ci[.",
+            "vi": "Dùng ci[ sửa nhanh mảng kinds và mảng labels."
+          },
+          "filetype": "yaml",
+          "initial_lines": [
+            "apiVersion: constraints.gatekeeper.sh/v1beta1",
+            "kind: K8sRequiredLabels",
+            "metadata:",
+            "  name: require-prod-labels",
+            "spec:",
+            "  match:",
+            "    kinds:",
+            "      - apiGroups: [\"apps\"]",
+            "        kinds: [\"Pod\"]",
+            "  parameters:",
+            "    labels: [\"app\"]"
+          ],
+          "initial_cursor": {
+            "row": 9,
+            "col": 0
+          },
+          "validation": {
+            "type": "config_semantic",
+            "format": "k8s_yaml",
+            "require_normal": true,
+            "external_check": "",
+            "expected_lines": [
+              "apiVersion: constraints.gatekeeper.sh/v1beta1",
+              "kind: K8sRequiredLabels",
+              "metadata:",
+              "  name: require-prod-labels",
+              "spec:",
+              "  match:",
+              "    kinds:",
+              "      - apiGroups: [\"apps\"]",
+              "        kinds: [\"Deployment\"]",
+              "  parameters:",
+              "    labels: [\"app\", \"owner\", \"environment\"]"
+            ],
+            "assertions": [
+              {
+                "label": {
+                  "en": "Targets Deployment kind",
+                  "vi": "Áp dụng cho kind Deployment"
+                },
+                "path": "spec.match.kinds[0].kinds",
+                "op": "contains",
+                "value": "Deployment"
+              },
+              {
+                "label": {
+                  "en": "Requires app, owner, environment labels",
+                  "vi": "Yêu cầu đủ nhãn app, owner, environment"
+                },
+                "path": "spec.parameters.labels",
+                "op": "equals",
+                "value": [
+                  "app",
+                  "owner",
+                  "environment"
+                ]
+              }
+            ]
+          },
+          "par_keys": 48
+        },
+        {
+          "title": {
+            "en": "Enforce STRICT mTLS PeerAuthentication",
+            "vi": "Bật STRICT mTLS bằng PeerAuthentication"
+          },
+          "objective": {
+            "en": "Switch Istio PeerAuthentication 'default' in namespace 'production' from PERMISSIVE to STRICT.",
+            "vi": "Chuyển PeerAuthentication 'default' trong namespace 'production' từ PERMISSIVE sang STRICT."
+          },
+          "hint": {
+            "en": "Jump to PERMISSIVE and press cw STRICT<Esc>.",
+            "vi": "Nhảy tới PERMISSIVE rồi nhấn cw STRICT<Esc>."
+          },
+          "filetype": "yaml",
+          "initial_lines": [
+            "apiVersion: security.istio.io/v1beta1",
+            "kind: PeerAuthentication",
+            "metadata:",
+            "  name: default",
+            "  namespace: production",
+            "spec:",
+            "  mtls:",
+            "    mode: PERMISSIVE"
+          ],
+          "initial_cursor": {
+            "row": 8,
+            "col": 0
+          },
+          "validation": {
+            "type": "config_semantic",
+            "format": "k8s_yaml",
+            "require_normal": true,
+            "external_check": "",
+            "expected_lines": [
+              "apiVersion: security.istio.io/v1beta1",
+              "kind: PeerAuthentication",
+              "metadata:",
+              "  name: default",
+              "  namespace: production",
+              "spec:",
+              "  mtls:",
+              "    mode: STRICT"
+            ],
+            "assertions": [
+              {
+                "label": {
+                  "en": "mTLS mode is STRICT",
+                  "vi": "Chế độ mTLS là STRICT"
+                },
+                "path": "spec.mtls.mode",
+                "op": "equals",
+                "value": "STRICT"
+              },
+              {
+                "label": {
+                  "en": "Applied in production namespace",
+                  "vi": "Áp dụng trong namespace production"
+                },
+                "path": "metadata.namespace",
+                "op": "equals",
+                "value": "production"
+              }
+            ]
+          },
+          "par_keys": 14
+        }
+      ]
+    }
+  ]
+}
