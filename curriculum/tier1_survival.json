@@ -1,0 +1,449 @@
+{
+  "id": "tier1-survival",
+  "number": 1,
+  "level": { "en": "Beginner", "vi": "Cơ bản" },
+  "title": { "en": "Tier 1: Survival, Modes & :help", "vi": "Chặng 1: Sinh tồn, Các chế độ & :help" },
+  "description": {
+    "en": "Covers 100% of vimtutor Lesson 1, 2.7, 3.2, 6.1–6.3, 6.5, 7.1–7.3 & :help usr_02. Each lesson includes 3 progressive drills.",
+    "vi": "Phủ 100% vimtutor Bài 1, 2.7, 3.2, 6.1–6.3, 6.5, 7.1–7.3 & :help usr_02. Mỗi bài gồm 3 bài thực hành tăng dần độ khó."
+  },
+  "help_manual": ":help usr_02.txt",
+  "lessons": [
+    {
+      "id": "t1-01-hjkl",
+      "order": 1,
+      "title": { "en": "1.1 Moving the Cursor (h j k l)", "vi": "1.1 Di chuyển con trỏ (h j k l)" },
+      "summary": { "en": "Keep your fingers on the home row using h, j, k, l.", "vi": "Giữ ngón tay ở hàng phím chuẩn với h, j, k, l." },
+      "theory": {
+        "en": "Vim is a modal editor. You start in NORMAL mode, where keys are commands rather than text.\n\nInstead of reaching for arrow keys, Vim puts navigation under your right hand:\n  • h : move left  (on the left)\n  • j : move down  (looks like a downward arrow)\n  • k : move up\n  • l : move right (on the right)\n\nPro tip: Prefix a count like 4j or 10l to move faster!",
+        "vi": "Vim là trình soạn thảo theo chế độ (Modal Editor). Khi mở lên, bạn đang ở NORMAL mode — mọi phím bấm là lệnh chứ không phải gõ chữ.\n\n4 phím di chuyển nằm ngay dưới tay phải:\n  • h : sang trái  (nằm ngoài cùng bên trái)\n  • j : đi xuống   (chữ j có móc hướng xuống)\n  • k : đi lên\n  • l : sang phải  (nằm ngoài cùng bên phải)\n\nMẹo: Thêm số đếm phía trước như 4j hoặc 10l để nhảy nhanh hơn!"
+      },
+      "keys": [
+        { "keys": "h", "desc": { "en": "Move cursor left", "vi": "Di chuyển sang trái" } },
+        { "keys": "j", "desc": { "en": "Move cursor down", "vi": "Di chuyển xuống dưới" } },
+        { "keys": "k", "desc": { "en": "Move cursor up", "vi": "Di chuyển lên trên" } },
+        { "keys": "l", "desc": { "en": "Move cursor right", "vi": "Di chuyển sang phải" } }
+      ],
+      "help_ref": ":help motion.txt",
+      "vimtutor_ref": "vimtutor Lesson 1.1",
+      "filetype": "text",
+      "discourage_arrows": true,
+      "skill_tags": ["hjkl", "motion-basic"],
+      "exercises": [
+        {
+          "title": { "en": "Box Loop (l -> j -> h -> k)", "vi": "Vòng vuông cơ bản (l -> j -> h -> k)" },
+          "objective": { "en": "Visit markers 1 -> 2 -> 3 -> 4 clockwise using h, j, k, l.", "vi": "Di chuyển lần lượt qua các điểm 1 -> 2 -> 3 -> 4 bằng h, j, k, l." },
+          "hint": { "en": "Go right (l) to 1, down (j) to 2, left (h) to 3, up (k) to 4.", "vi": "Dùng l sang 1, j xuống 2, h sang 3, k lên 4." },
+          "initial_lines": [
+            "START            1",
+            "                 |",
+            "                 |",
+            "  4              |",
+            "  |              |",
+            "  3 ------------ 2"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "cursor_sequence",
+            "target_positions": [
+              { "row": 1, "col": 17 },
+              { "row": 6, "col": 17 },
+              { "row": 6, "col": 2 },
+              { "row": 4, "col": 2 }
+            ]
+          },
+          "par_keys": 39
+        },
+        {
+          "title": { "en": "Zig-Zag Stairs", "vi": "Bậc thang Zig-Zag" },
+          "objective": { "en": "Step diagonally down-right across markers A -> B -> C -> D.", "vi": "Đi zíc-zắc qua từng điểm sáng A -> B -> C -> D." },
+          "hint": { "en": "Alternate j and l (or 2l, 3l) to walk smoothly down the stairs.", "vi": "Kết hợp nhịp j và l (hoặc 4l) để đi dọc bậc thang." },
+          "initial_lines": [
+            "S---A",
+            "    |---B",
+            "        |---C",
+            "            |---D"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "cursor_sequence",
+            "target_positions": [
+              { "row": 1, "col": 4 },
+              { "row": 2, "col": 8 },
+              { "row": 3, "col": 12 },
+              { "row": 4, "col": 16 }
+            ]
+          },
+          "par_keys": 19
+        },
+        {
+          "title": { "en": "Vertical Counts (4j / 3k)", "vi": "Kết hợp số đếm (4j / 3k)" },
+          "objective": { "en": "Hit markers X -> Y -> Z using counted vertical and horizontal moves.", "vi": "Chạm lần lượt X -> Y -> Z bằng số đếm kết hợp hjkl." },
+          "hint": { "en": "Try 5j to reach row 6, 10l for X, 4k for Y, 6h for Z!", "vi": "Thử 5j xuống dòng 6, 10l tới X, 4k lên Y, 6h sang Z!" },
+          "initial_lines": [
+            "start",
+            "....Z.....Y",
+            "..........|",
+            "..........|",
+            "..........|",
+            "..........X"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "cursor_sequence",
+            "target_positions": [
+              { "row": 6, "col": 10 },
+              { "row": 2, "col": 10 },
+              { "row": 2, "col": 4 }
+            ]
+          },
+          "par_keys": 9
+        }
+      ]
+    },
+    {
+      "id": "t1-02-x-and-insert",
+      "order": 2,
+      "title": { "en": "1.2 Delete (x) & Insert Mode (i, Esc)", "vi": "1.2 Xóa ký tự (x) & Chế độ Insert (i, Esc)" },
+      "summary": { "en": "Fix typos using x in Normal mode and i / Esc to insert text.", "vi": "Sửa lỗi chính tả bằng x ở Normal mode và i / Esc để chèn chữ." },
+      "theory": {
+        "en": "In NORMAL mode, pressing x deletes the character directly under the cursor (X deletes the character before the cursor).\n\nTo type text, press i to enter INSERT mode (inserts BEFORE the cursor). When finished typing, ALWAYS press <Esc> to return to NORMAL mode.\n\nGolden rule from :help usr_02: NORMAL mode is home base. Enter INSERT mode briefly to type, then press <Esc> immediately.",
+        "vi": "Ở NORMAL mode, nhấn x để xóa đúng 1 ký tự ngay dưới con trỏ (X xóa ký tự liền trước con trỏ).\n\nĐể gõ văn bản, nhấn i để vào INSERT mode (chèn TRƯỚC con trỏ). Gõ xong, LUÔN nhấn <Esc> để quay về NORMAL mode.\n\nQuy tắc vàng từ :help usr_02: NORMAL mode là trạng thái mặc định. Chỉ vào INSERT mode để gõ, gõ xong bấm <Esc> ngay."
+      },
+      "keys": [
+        { "keys": "x", "desc": { "en": "Delete character under cursor", "vi": "Xóa ký tự dưới con trỏ" } },
+        { "keys": "X", "desc": { "en": "Delete character before cursor", "vi": "Xóa ký tự trước con trỏ" } },
+        { "keys": "i", "desc": { "en": "Enter Insert mode before cursor", "vi": "Vào Insert mode trước con trỏ" } },
+        { "keys": "<Esc>", "desc": { "en": "Return to Normal mode", "vi": "Quay về Normal mode" } }
+      ],
+      "help_ref": ":help i",
+      "vimtutor_ref": "vimtutor Lesson 1.3 & 1.4",
+      "filetype": "text",
+      "discourage_arrows": true,
+      "skill_tags": ["insert", "delete-char"],
+      "exercises": [
+        {
+          "title": { "en": "Delete Extra Typos (x)", "vi": "Xóa ký tự thừa (x)" },
+          "objective": { "en": "Delete the extra letters so the sentence reads: 'The cow jumped over the moon.'", "vi": "Dùng x xóa các chữ bị lặp thừa để thành câu: 'The cow jumped over the moon.'" },
+          "hint": { "en": "Move to extra 'c' in 'ccow', 'p' in 'jumpped', and 'v' in 'ovver', pressing x on each.", "vi": "Di chuyển tới 'c' thừa trong 'ccow', 'p' thừa trong 'jumpped' và 'v' thừa trong 'ovver' rồi bấm x." },
+          "initial_lines": ["The ccow jumpped ovver the moon."],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": { "type": "text", "require_normal": true, "expected_lines": ["The cow jumped over the moon."] },
+          "par_keys": 20
+        },
+        {
+          "title": { "en": "Insert Missing Words (i + Esc)", "vi": "Chèn chữ còn thiếu (i + Esc)" },
+          "objective": { "en": "Insert the missing letters so the line reads: 'There is some text missing from this line.'", "vi": "Chèn chữ còn thiếu bằng i để dòng thành: 'There is some text missing from this line.'" },
+          "hint": { "en": "Move to 't' in 't', press i, type 'ex', press <Esc>. Move to 'l' in 'line', press i, type 'this ', press <Esc>.", "vi": "Tới 't' -> bấm i gõ 'ex'<Esc>. Tới 'line' -> bấm i gõ 'this '<Esc>." },
+          "initial_lines": ["There is some t missing from line."],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": { "type": "text", "require_normal": true, "expected_lines": ["There is some text missing from this line."] },
+          "par_keys": 24
+        },
+        {
+          "title": { "en": "Code Cleanup Combo (x + i + Esc)", "vi": "Kết hợp sửa lỗi code (x + i + Esc)" },
+          "objective": { "en": "Fix the syntax typos on both code lines (press <Space>d to check exact target).", "vi": "Sửa lỗi gõ thừa/thiếu ở cả 2 dòng code (nhấn <Space>d để xem đáp án chuẩn)." },
+          "hint": { "en": "Line 1: remove extra 't' in 'constt'. Line 2: insert 'return ' before 'port;'.", "vi": "Dòng 1: xóa 't' thừa trong 'constt'. Dòng 2: chèn 'return ' trước 'port;'." },
+          "filetype": "javascript",
+          "initial_lines": [
+            "constt port = 3000;",
+            "port;"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "const port = 3000;",
+              "return port;"
+            ]
+          },
+          "par_keys": 16
+        }
+      ]
+    },
+    {
+      "id": "t1-03-append-open",
+      "order": 3,
+      "title": { "en": "1.3 Append (a, A, I) & Open Line (o, O)", "vi": "1.3 Chèn sau (a, A, I) & Mở dòng mới (o, O)" },
+      "summary": { "en": "Enter Insert mode exactly where needed without extra cursor moves.", "vi": "Vào Insert mode đúng vị trí cần gõ mà không tốn phím di chuyển." },
+      "theory": {
+        "en": "From vimtutor Lessons 1.5, 6.1 & 6.2 — smart entry points into INSERT mode:\n  • a : append AFTER the cursor\n  • A : append at the VERY END of the current line\n  • I : insert at the first non-blank character of the line\n  • o : open a new blank line BELOW and enter Insert mode\n  • O : open a new blank line ABOVE and enter Insert mode",
+        "vi": "Từ vimtutor Bài 1.5, 6.1 & 6.2 — các cổng vào INSERT mode siêu nhanh:\n  • a : chèn SAU con trỏ\n  • A : nhảy thẳng ra CUỐI dòng và vào Insert mode\n  • I : nhảy ra ĐẦU dòng (bỏ qua khoảng trắng) và vào Insert mode\n  • o : mở một dòng trống mới BÊN DƯỚI và vào Insert mode\n  • O : mở một dòng trống mới BÊN TRÊN và vào Insert mode"
+      },
+      "keys": [
+        { "keys": "a / A", "desc": { "en": "Append after cursor / at end of line", "vi": "Chèn sau con trỏ / ở cuối dòng" } },
+        { "keys": "I", "desc": { "en": "Insert at first non-blank char", "vi": "Chèn ở đầu dòng (sau indent)" } },
+        { "keys": "o / O", "desc": { "en": "Open new line below / above", "vi": "Mở dòng mới bên dưới / bên trên" } }
+      ],
+      "help_ref": ":help i_A",
+      "vimtutor_ref": "vimtutor Lesson 1.5, 6.1 & 6.2",
+      "filetype": "javascript",
+      "discourage_arrows": true,
+      "skill_tags": ["insert", "append", "open-line"],
+      "exercises": [
+        {
+          "title": { "en": "Append at End of Lines (A)", "vi": "Thêm vào cuối dòng (A)" },
+          "objective": { "en": "Add missing semicolons ';' to the end of both lines using A.", "vi": "Thêm dấu ';' vào cuối cả 2 dòng bằng phím A." },
+          "hint": { "en": "Press A;<Esc> on line 1, then j and A;<Esc> on line 2.", "vi": "Nhấn A;<Esc> ở dòng 1, rồi j và A;<Esc> ở dòng 2." },
+          "initial_lines": [
+            "const host = \"localhost\"",
+            "const port = 8080"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "const host = \"localhost\";",
+              "const port = 8080;"
+            ]
+          },
+          "par_keys": 7
+        },
+        {
+          "title": { "en": "Insert at Indented Start (I)", "vi": "Chèn đầu dòng có thụt lề (I)" },
+          "objective": { "en": "Prepend 'const ' right before 'a = 1;' and 'b = 2;' (keeping the 2 leading spaces) using I.", "vi": "Thêm 'const ' ngay trước 'a = 1;' và 'b = 2;' (giữ 2 dấu cách thụt lề) bằng phím I." },
+          "hint": { "en": "Even from the end of the line, pressing I jumps right after the indentation! Press Iconst <Esc>, then j Iconst <Esc>.", "vi": "Dù con trỏ ở cuối dòng, bấm I sẽ nhảy đúng sau khoảng thụt lề! Bấm Iconst <Esc> rồi j Iconst <Esc>." },
+          "initial_lines": [
+            "  a = 1;",
+            "  b = 2;"
+          ],
+          "initial_cursor": { "row": 1, "col": 7 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "  const a = 1;",
+              "  const b = 2;"
+            ]
+          },
+          "par_keys": 17
+        },
+        {
+          "title": { "en": "Open Above & Below (O, o, A)", "vi": "Mở dòng trên & dưới (O, o, A)" },
+          "objective": { "en": "Add ';' to line 1 (A), open a line above (O) with '// config', and open a line below (o) with 'return ok;'.", "vi": "Thêm ';' cuối dòng 1 (A), mở dòng trên (O) gõ '// config', và mở dòng dưới (o) gõ 'return ok;'." },
+          "hint": { "en": "A;<Esc> -> O// config<Esc> -> j -> oreturn ok;<Esc>.", "vi": "A;<Esc> -> O// config<Esc> -> j -> oreturn ok;<Esc>." },
+          "initial_lines": ["const ok = true"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "// config",
+              "const ok = true;",
+              "return ok;"
+            ]
+          },
+          "par_keys": 28
+        }
+      ]
+    },
+    {
+      "id": "t1-04-replace-mode",
+      "order": 4,
+      "title": { "en": "1.4 Replace Single (r) & Replace Mode (R)", "vi": "1.4 Thay 1 ký tự (r) & Chế độ ghi đè (R)" },
+      "summary": { "en": "Overwrite one character with r or overwrite continuously with R.", "vi": "Ghi đè đúng 1 ký tự bằng r hoặc ghi đè liên tiếp nhiều ký tự bằng R." },
+      "theory": {
+        "en": "From vimtutor Lessons 3.2 & 6.3:\n  • r{char} : replaces ONLY the character under the cursor and IMMEDIATELY stays in Normal mode!\n  • R       : enters REPLACE mode — every character you type overwrites the existing character until <Esc>. <Backspace> restores original text!\n\nUse r for single-letter typos and R for fixed-width numbers, dates, or tables.",
+        "vi": "Từ vimtutor Bài 3.2 & 6.3:\n  • r{ch} : thay ĐÚNG 1 ký tự dưới con trỏ rồi giữ nguyên ở Normal mode!\n  • R     : vào REPLACE mode (ghi đè) — mỗi phím bạn gõ sẽ đè lên ký tự cũ tới khi bấm <Esc>. <Backspace> khôi phục chữ gốc!\n\nDùng r cho lỗi 1 chữ cái và R khi sửa ngày tháng, số hiệu hoặc bảng."
+      },
+      "keys": [
+        { "keys": "r{c}", "desc": { "en": "Replace single char (stays Normal)", "vi": "Thay 1 ký tự (vẫn ở Normal)" } },
+        { "keys": "R", "desc": { "en": "Enter continuous Replace mode", "vi": "Vào chế độ ghi đè liên tiếp" } },
+        { "keys": "<Esc>", "desc": { "en": "Exit Replace mode", "vi": "Thoát Replace mode" } }
+      ],
+      "help_ref": ":help R",
+      "vimtutor_ref": "vimtutor Lesson 3.2 & 6.3",
+      "filetype": "text",
+      "discourage_arrows": true,
+      "skill_tags": ["replace"],
+      "exercises": [
+        {
+          "title": { "en": "Single-Char Fixes (r)", "vi": "Sửa lỗi 1 ký tự (r)" },
+          "objective": { "en": "Fix 'purt' -> 'port' and 'hust' -> 'host' using r.", "vi": "Sửa 'purt' -> 'port' và 'hust' -> 'host' bằng lệnh r." },
+          "hint": { "en": "Move to 'u' in 'purt' -> ro. Move to 'u' in 'hust' -> ro.", "vi": "Tới 'u' trong 'purt' -> bấm ro. Tới 'u' trong 'hust' -> bấm ro." },
+          "initial_lines": ["Configure purt and hust carefully."],
+          "initial_cursor": { "row": 1, "col": 10 },
+          "validation": { "type": "text", "require_normal": true, "expected_lines": ["Configure port and host carefully."] },
+          "par_keys": 13
+        },
+        {
+          "title": { "en": "Continuous Overwrite (R)", "vi": "Ghi đè liên tiếp (R)" },
+          "objective": { "en": "Overwrite '1234' -> '8080' and '2020-01-01' -> '2026-12-18' using R.", "vi": "Ghi đè '1234' -> '8080' và '2020-01-01' -> '2026-12-18' bằng R." },
+          "hint": { "en": "Line 1: move to '1', press R8080<Esc>. Line 2: move to '2020', press R2026-12-18<Esc>.", "vi": "Dòng 1: tới '1' -> R8080<Esc>. Dòng 2: tới '2020' -> R2026-12-18<Esc>." },
+          "initial_lines": [
+            "PORT = 1234",
+            "DATE = 2020-01-01"
+          ],
+          "initial_cursor": { "row": 1, "col": 7 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "PORT = 8080",
+              "DATE = 2026-12-18"
+            ]
+          },
+          "par_keys": 20
+        },
+        {
+          "title": { "en": "Update Fixed-Width Table (r + R)", "vi": "Sửa bảng căn cột cố định (r + R)" },
+          "objective": { "en": "Update status 'WAIT' -> 'DONE' and grade 'B' -> 'A' without shifting table pipes '|'.", "vi": "Sửa trạng thái 'WAIT' -> 'DONE' và điểm 'B' -> 'A' mà không làm lệch cột '|'." },
+          "hint": { "en": "Line 2: move to 'W' -> RDONE<Esc>, move to 'B' -> rA.", "vi": "Dòng 2: tới 'W' -> RDONE<Esc>, tới 'B' -> rA." },
+          "initial_lines": [
+            "| Task  | State | Grade |",
+            "| drill | WAIT  | B     |"
+          ],
+          "initial_cursor": { "row": 2, "col": 10 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "| Task  | State | Grade |",
+              "| drill | DONE  | A     |"
+            ]
+          },
+          "par_keys": 15
+        }
+      ]
+    },
+    {
+      "id": "t1-05-undo-redo",
+      "order": 5,
+      "title": { "en": "1.5 Undo (u, U) & Redo (Ctrl-r)", "vi": "1.5 Hoàn tác (u, U) & Làm lại (Ctrl-r)" },
+      "summary": { "en": "Recover from mistakes fearlessly with u, U, and Ctrl-r.", "vi": "Sửa sai không lo lắng với u, U và Ctrl-r." },
+      "theory": {
+        "en": "From vimtutor Lesson 2.7 & :help undo.txt:\n  • u      : undo the last change (press repeatedly to step back)\n  • Ctrl-r : REDO (undo the undos!) — works natively in Terminal without reloading a browser tab\n  • U      : restore ALL changes made on the current line\n\nNotice: One Insert session (from i to <Esc>) counts as a single undoable step.",
+        "vi": "Từ vimtutor Bài 2.7 & :help undo.txt:\n  • u      : hoàn tác thay đổi gần nhất (nhấn nhiều lần để lùi sâu hơn)\n  • Ctrl-r : làm lại bước vừa hoàn tác (Redo) — chạy chuẩn trên Terminal không bị reload tab!\n  • U      : khôi phục TOÀN BỘ thay đổi trên dòng hiện tại\n\nLưu ý: Một lượt vào Insert mode cho tới khi nhấn <Esc> được tính là 1 bước undo."
+      },
+      "keys": [
+        { "keys": "u", "desc": { "en": "Undo last change", "vi": "Hoàn tác lệnh gần nhất" } },
+        { "keys": "Ctrl-r", "desc": { "en": "Redo undone change", "vi": "Làm lại lệnh vừa hoàn tác" } },
+        { "keys": "U", "desc": { "en": "Restore entire line", "vi": "Khôi phục cả dòng hiện tại" } }
+      ],
+      "help_ref": ":help undo.txt",
+      "vimtutor_ref": "vimtutor Lesson 2.7",
+      "filetype": "text",
+      "discourage_arrows": true,
+      "skill_tags": ["undo", "redo"],
+      "exercises": [
+        {
+          "title": { "en": "Fix & Practice Undo/Redo", "vi": "Sửa lỗi & thử Undo/Redo" },
+          "objective": { "en": "Fix 'eerors' -> 'errors' and 'reaplace' -> 'replace'. Try pressing u then Ctrl-r!", "vi": "Sửa 'eerors' -> 'errors' và 'reaplace' -> 'replace'. Thử nhấn u rồi Ctrl-r để cảm nhận!" },
+          "hint": { "en": "Delete extra 'e' in 'eerors' and extra 'a' in 'reaplace' with x.", "vi": "Dùng x xóa chữ 'e' thừa trong 'eerors' và chữ 'a' thừa trong 'reaplace'." },
+          "initial_lines": ["Fix the eerors on this line and reaplace them with undo."],
+          "initial_cursor": { "row": 1, "col": 8 },
+          "validation": { "type": "text", "require_normal": true, "expected_lines": ["Fix the errors on this line and replace them with undo."] },
+          "par_keys": 18
+        },
+        {
+          "title": { "en": "Multi-Step Cleanup", "vi": "Sửa lỗi nhiều bước" },
+          "objective": { "en": "Clean both lines to: 'Undo saves time.' and 'Redo saves mistakes.' (use u if you over-delete!).", "vi": "Sửa 2 dòng thành: 'Undo saves time.' và 'Redo saves mistakes.' (nếu xóa lố hãy bấm u!)." },
+          "hint": { "en": "Remove 'XXX' on line 1 and 'YYY' on line 2 using 3x (or x x x).", "vi": "Xóa 'XXX' ở dòng 1 và 'YYY' ở dòng 2 bằng 3x." },
+          "initial_lines": [
+            "Undo XXXsaves time.",
+            "Redo saves YYYmistakes."
+          ],
+          "initial_cursor": { "row": 1, "col": 5 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "Undo saves time.",
+              "Redo saves mistakes."
+            ]
+          },
+          "par_keys": 14
+        },
+        {
+          "title": { "en": "Atomic Insert Undo Unit", "vi": "Đơn vị Undo trong Insert mode" },
+          "objective": { "en": "Complete both lines: 'Step 1: edit cleanly' and 'Step 2: press Esc'.", "vi": "Hoàn thiện 2 dòng thành: 'Step 1: edit cleanly' và 'Step 2: press Esc'." },
+          "hint": { "en": "Line 1: A cleanly<Esc>. Line 2: j A Esc<Esc>. Try pressing u once — the entire word disappears in one undo step, then Ctrl-r restores it!", "vi": "Dòng 1: A cleanly<Esc>. Dòng 2: j A Esc<Esc>. Thử bấm u sẽ thấy cả cụm biến mất trong 1 bước, rồi bấm Ctrl-r khôi phục lại!" },
+          "initial_lines": [
+            "Step 1: edit",
+            "Step 2: press"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "Step 1: edit cleanly",
+              "Step 2: press Esc"
+            ]
+          },
+          "par_keys": 18
+        }
+      ]
+    },
+    {
+      "id": "t1-06-write-quit-help",
+      "order": 6,
+      "title": { "en": "1.6 Saving (:w, :wq, :q!), Options (:set) & :help", "vi": "1.6 Lưu (:w, :wq, :q!), Tùy chọn (:set) & Tra :help" },
+      "summary": { "en": "Save files, quit cleanly, toggle Vim options, and master Vim's built-in :help manual.", "vi": "Lưu file, thoát đúng cách, bật/tắt tùy chọn :set và làm chủ tài liệu :help tích hợp sẵn." },
+      "theory": {
+        "en": "From vimtutor Lessons 1.2, 1.6, 6.5 & 7.1–7.3:\n  • :w   <Enter> : Write (save) the current file\n  • :q   <Enter> : Quit (warns safely if unsaved)\n  • :wq  or ZZ   : Save and quit\n  • :q!  or ZQ   : Quit and DISCARD unsaved changes\n  • :set ic / noic : Toggle ignorecase; :noh clears search highlight\n\nMaster habit (vimtutor 7.1): Type :help {topic} (e.g. :help usr_02) inside Vim anytime! Press Ctrl-] on a |tag| to follow links and Ctrl-t to jump back.",
+        "vi": "Từ vimtutor Bài 1.2, 1.6, 6.5 & 7.1–7.3:\n  • :w   <Enter> : Write — lưu file hiện tại\n  • :q   <Enter> : Quit — thoát (báo an toàn nếu chưa lưu)\n  • :wq  hoặc ZZ : Lưu và thoát\n  • :q!  hoặc ZQ : Thoát và HỦY mọi thay đổi chưa lưu\n  • :set ic / noic : Không phân biệt hoa/thường khi tìm; :noh tắt tô sáng\n\nThói quen Master (vimtutor 7.1): Gõ :help {chủ đề} (vd: :help usr_02) bất cứ lúc nào! Nhấn Ctrl-] trên thẻ |tag| để mở link và Ctrl-t để quay lại."
+      },
+      "keys": [
+        { "keys": ":w / :wq", "desc": { "en": "Save / Save and quit", "vi": "Lưu / Lưu và thoát" } },
+        { "keys": ":q! / ZZ", "desc": { "en": "Force quit / Quick save+quit", "vi": "Thoát bỏ lưu / Lưu+thoát nhanh" } },
+        { "keys": ":set ic", "desc": { "en": "Ignore case in search", "vi": "Tìm không phân biệt hoa thường" } },
+        { "keys": ":help {cmd}", "desc": { "en": "Open built-in Vim manual", "vi": "Mở tài liệu hướng dẫn gốc" } }
+      ],
+      "help_ref": ":help helphelp",
+      "vimtutor_ref": "vimtutor Lesson 1.2, 1.6, 6.5 & 7.1",
+      "filetype": "text",
+      "discourage_arrows": true,
+      "skill_tags": ["command-line", "save-quit", "help"],
+      "exercises": [
+        {
+          "title": { "en": "Edit & Save File (:w)", "vi": "Sửa & Lưu file thật (:w)" },
+          "objective": { "en": "Append '!' to the end of the line, press <Esc>, and save the file with :w<Enter>.", "vi": "Thêm dấu '!' vào cuối dòng, bấm <Esc>, rồi lưu file thật bằng :w<Enter>." },
+          "hint": { "en": "Press A!<Esc> then type :w<Enter>.", "vi": "Nhấn A!<Esc> rồi gõ :w<Enter>." },
+          "initial_lines": ["I know how to save, quit, and read :help in Vim"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": { "type": "write", "require_normal": true, "expected_lines": ["I know how to save, quit, and read :help in Vim!"] },
+          "par_keys": 6
+        },
+        {
+          "title": { "en": "Edit Config & Save (:w)", "vi": "Sửa file cấu hình & Lưu (:w)" },
+          "objective": { "en": "Change 'false' to 'true' on line 2 and save with :w<Enter>.", "vi": "Đổi 'false' thành 'true' ở dòng 2 rồi lưu file bằng :w<Enter>." },
+          "hint": { "en": "Move to 'false' on line 2, fix it to 'true', press <Esc>, then run :w<Enter>.", "vi": "Xuống dòng 2 đổi 'false' thành 'true', bấm <Esc>, rồi gõ :w<Enter>." },
+          "filetype": "toml",
+          "initial_lines": [
+            "[editor]",
+            "saved = false"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "write",
+            "require_normal": true,
+            "expected_lines": [
+              "[editor]",
+              "saved = true"
+            ]
+          },
+          "par_keys": 15
+        },
+        {
+          "title": { "en": "Add Note & Save (:w)", "vi": "Ghi chú & Lưu file (:w)" },
+          "objective": { "en": "Open a new line below (o), write ':help usr_02', press <Esc>, and save with :w<Enter>.", "vi": "Mở dòng mới bên dưới (o), gõ ':help usr_02', bấm <Esc>, rồi lưu bằng :w<Enter>." },
+          "hint": { "en": "Press o, type :help usr_02, press <Esc>, then type :w<Enter>.", "vi": "Nhấn o, gõ :help usr_02, bấm <Esc>, rồi gõ :w<Enter>." },
+          "initial_lines": ["# My Vim Study Notes"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "write",
+            "require_normal": true,
+            "expected_lines": [
+              "# My Vim Study Notes",
+              ":help usr_02"
+            ]
+          },
+          "par_keys": 18
+        }
+      ]
+    }
+  ]
+}

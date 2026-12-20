@@ -1,0 +1,449 @@
+{
+  "id": "tier4-intermediate",
+  "number": 4,
+  "level": { "en": "Intermediate+", "vi": "Trung cấp nâng cao" },
+  "title": { "en": "Tier 4: Visual Block, All Registers & Completion", "vi": "Chặng 4: Visual Block, Toàn tập Thanh ghi & Gợi ý gõ" },
+  "description": {
+    "en": "Covers 100% of vimtutor2 Lessons 2.1.2–2.1.5, vimtutor 7.2 & :help usr_10, usr_24. Each lesson includes 3 progressive drills.",
+    "vi": "Phủ 100% vimtutor2 Bài 2.1.2–2.1.5, vimtutor 7.2 & :help usr_10, usr_24. Mỗi bài gồm 3 bài thực hành tăng dần độ khó."
+  },
+  "help_manual": ":help registers",
+  "lessons": [
+    {
+      "id": "t4-01-visual-block",
+      "order": 1,
+      "title": { "en": "4.1 Visual Block Mode (Ctrl-v + I, A, c, d)", "vi": "4.1 Khối cột — Visual Block (Ctrl-v + I, A, c, d)" },
+      "summary": { "en": "Edit multiple lines in a vertical column simultaneously.", "vi": "Chèn, sửa hoặc xóa theo cột dọc trên nhiều dòng cùng lúc." },
+      "theory": {
+        "en": "From :help visual-block & :help usr_10.txt:\n  • Ctrl-v : enter BLOCK-wise Visual mode (select a vertical rectangle!)\n  • Move vertically (3j or G) and horizontally if needed\n  • Press I (Insert before block) or A (Append after block) — or d / c to delete/change a vertical column!\n  • Press <Esc> — Vim applies it to EVERY line in the block!",
+        "vi": "Từ :help visual-block & :help usr_10.txt:\n  • Ctrl-v : vào Visual Block (bôi đen hình chữ nhật theo cột dọc!)\n  • Di chuyển xuống (3j hoặc G) và sang ngang nếu cần\n  • Nhấn I (chèn đầu khối), A (chèn cuối khối), hoặc d / c để xóa/sửa thẳng cột dọc!\n  • Nhấn <Esc> — Vim áp dụng lên MỌI dòng trong khối!"
+      },
+      "keys": [
+        { "keys": "Ctrl-v", "desc": { "en": "Enter Visual Block mode", "vi": "Vào Visual Block (chọn cột)" } },
+        { "keys": "I / A", "desc": { "en": "Insert before / append after block", "vi": "Chèn đầu / cuối khối cho mọi dòng" } },
+        { "keys": "d / c", "desc": { "en": "Delete / change vertical column", "vi": "Xóa / sửa cả cột dọc" } }
+      ],
+      "help_ref": ":help visual-block",
+      "vimtutor_ref": ":help usr_10.txt (Blockwise visual)",
+      "filetype": "go",
+      "discourage_arrows": true,
+      "skill_tags": ["visual-block"],
+      "exercises": [
+        {
+          "title": { "en": "Bulk Comment with Ctrl-v + I", "vi": "Comment hàng loạt với Ctrl-v + I" },
+          "objective": { "en": "Prepend '// ' to ALL 4 lines using Ctrl-v, 3j, I, '// ', <Esc>.", "vi": "Thêm '// ' vào đầu CẢ 4 dòng bằng Ctrl-v, 3j, I, '// ', <Esc>." },
+          "hint": { "en": "Ctrl-v G I// <Esc>", "vi": "Ctrl-v G I// <Esc>" },
+          "initial_lines": [
+            "debugLog(\"init\")",
+            "debugLog(\"connect\")",
+            "debugLog(\"query\")",
+            "debugLog(\"done\")"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "// debugLog(\"init\")",
+              "// debugLog(\"connect\")",
+              "// debugLog(\"query\")",
+              "// debugLog(\"done\")"
+            ]
+          },
+          "par_keys": 8
+        },
+        {
+          "title": { "en": "Bulk Uncomment Column (Ctrl-v + d)", "vi": "Bỏ comment cả cột dọc (Ctrl-v + d)" },
+          "objective": { "en": "Strip the leading '// ' (3 columns) from all 4 lines in ONE Visual Block delete!", "vi": "Xóa cột '// ' (3 ký tự đầu) trên cả 4 dòng chỉ bằng 1 lượt Visual Block d!" },
+          "hint": { "en": "Ctrl-v 3j 2l d !", "vi": "Ctrl-v 3j 2l d !" },
+          "initial_lines": [
+            "// runStep1()",
+            "// runStep2()",
+            "// runStep3()",
+            "// runStep4()"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "runStep1()",
+              "runStep2()",
+              "runStep3()",
+              "runStep4()"
+            ]
+          },
+          "par_keys": 7
+        },
+        {
+          "title": { "en": "Append to Ragged Line Ends (Ctrl-v + $ + A)", "vi": "Thêm ký tự vào cuối nhiều dòng độ dài khác nhau (Ctrl-v $ A)" },
+          "objective": { "en": "Append ';' to the end of ALL 4 lines (despite different lengths!) using Ctrl-v G $ A ; <Esc>!", "vi": "Thêm dấu ';' vào cuối CẢ 4 dòng (dù độ dài khác nhau!) bằng Ctrl-v G $ A ; <Esc>!" },
+          "hint": { "en": "Press Ctrl-v, then G, then $, then A (capital A), type ;, then press <Esc>!", "vi": "Bấm Ctrl-v, rồi G, rồi $, rồi A hoa, gõ ;, rồi bấm <Esc>!" },
+          "filetype": "javascript",
+          "initial_lines": [
+            "const a = 1",
+            "const longerName = 22",
+            "const x = true",
+            "const message = \"done\""
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "const a = 1;",
+              "const longerName = 22;",
+              "const x = true;",
+              "const message = \"done\";"
+            ]
+          },
+          "par_keys": 6
+        }
+      ]
+    },
+    {
+      "id": "t4-02-visual-block-numbers",
+      "order": 2,
+      "title": { "en": "4.2 Sequential Numbering (Ctrl-v + g Ctrl-a) & Case (gU)", "vi": "4.2 Đánh số tự động (Ctrl-v + g Ctrl-a) & Chuyển HOA/thường (gU)" },
+      "summary": { "en": "Turn a column of zeros into 1, 2, 3, 4, 5 in 4 keystrokes!", "vi": "Biến một cột số 0 thành 1, 2, 3, 4, 5 chỉ trong 4 phím bấm!" },
+      "theory": {
+        "en": "From :help v_g_CTRL-A:\n  • Select a vertical column of numbers with Ctrl-v\n  • Ctrl-a   : increments every selected number by +1\n  • g Ctrl-a : SEQUENTIALLY increments by +1, +2, +3, +4... (0 -> 1, 2, 3, 4!)\n  • {n} g Ctrl-a : increment sequentially by step {n} (e.g. 10 g Ctrl-a -> 10, 20, 30!)\n  • gU / gu  : UPPERCASE / lowercase any visual selection!",
+        "vi": "Từ :help v_g_CTRL-A:\n  • Bôi đen cột số bằng Ctrl-v\n  • Ctrl-a       : tăng mọi số thêm +1\n  • g Ctrl-a     : tăng TUẦN TỰ +1, +2, +3, +4... (0 -> 1, 2, 3, 4!)\n  • {n} g Ctrl-a : tăng tuần tự theo bước {n} (vd: 10 g Ctrl-a -> 10, 20, 30!)\n  • gU / gu      : đổi vùng chọn sang CHỮ HOA / chữ thường!"
+      },
+      "keys": [
+        { "keys": "g Ctrl-a", "desc": { "en": "Sequential increment (+1,+2,+3)", "vi": "Tăng số tuần tự 1, 2, 3..." } },
+        { "keys": "10 g Ctrl-a", "desc": { "en": "Sequential step by 10", "vi": "Tăng tuần tự bước nhảy 10" } },
+        { "keys": "gU / gu", "desc": { "en": "Uppercase / lowercase selection", "vi": "Đổi vùng chọn sang HOA / thường" } }
+      ],
+      "help_ref": ":help v_g_CTRL-A",
+      "vimtutor_ref": ":help usr_12.txt",
+      "filetype": "text",
+      "discourage_arrows": true,
+      "skill_tags": ["visual-block", "numbers", "case"],
+      "exercises": [
+        {
+          "title": { "en": "Number List 1..5 (Ctrl-v + g Ctrl-a)", "vi": "Đánh số tự động 1..5 (Ctrl-v + g Ctrl-a)" },
+          "objective": { "en": "Select the column of '0's with Ctrl-v 4j and press g Ctrl-a to number them 1..5!", "vi": "Chọn cột số '0' bằng Ctrl-v 4j rồi bấm g Ctrl-a để đánh số 1..5!" },
+          "hint": { "en": "Ctrl-v 4j g Ctrl-a !", "vi": "Ctrl-v 4j g Ctrl-a !" },
+          "initial_lines": ["item_0", "item_0", "item_0", "item_0", "item_0"],
+          "initial_cursor": { "row": 1, "col": 5 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": ["item_1", "item_2", "item_3", "item_4", "item_5"]
+          },
+          "par_keys": 5
+        },
+        {
+          "title": { "en": "Step Increment by 10 (10 g Ctrl-a)", "vi": "Tăng số theo bước 10 (10 g Ctrl-a)" },
+          "objective": { "en": "Turn all 4 '0' ports into 10, 20, 30, 40 using Ctrl-v 3j then 10 g Ctrl-a!", "vi": "Biến cột số '0' thành 10, 20, 30, 40 bằng Ctrl-v 3j rồi bấm 10 g Ctrl-a!" },
+          "hint": { "en": "From '0' on line 1: Ctrl-v G 10 g Ctrl-a !", "vi": "Tại số '0' dòng 1: Ctrl-v G 10 g Ctrl-a !" },
+          "initial_lines": ["score = 0", "score = 0", "score = 0", "score = 0"],
+          "initial_cursor": { "row": 1, "col": 8 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": ["score = 10", "score = 20", "score = 30", "score = 40"]
+          },
+          "par_keys": 6
+        },
+        {
+          "title": { "en": "Uppercase Column Keys (Ctrl-v + gU)", "vi": "Viết HOA cột tên biến (Ctrl-v + gU)" },
+          "objective": { "en": "Select the 4-letter keys ('host', 'port', 'user', 'pass') in a Visual Block and UPPERCASE them with gU!", "vi": "Bôi đen cột tên biến 4 chữ cái ('host', 'port', 'user', 'pass') bằng Ctrl-v rồi bấm gU!" },
+          "hint": { "en": "Ctrl-v 3j 3l gU !", "vi": "Ctrl-v 3j 3l gU !" },
+          "initial_lines": [
+            "host = localhost",
+            "port = 5432",
+            "user = admin",
+            "pass = secret"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "HOST = localhost",
+              "PORT = 5432",
+              "USER = admin",
+              "PASS = secret"
+            ]
+          },
+          "par_keys": 7
+        }
+      ]
+    },
+    {
+      "id": "t4-03-named-registers",
+      "order": 3,
+      "title": { "en": "4.3 Named Registers (\"a–\"z) & Appending (\"A)", "vi": "4.3 Thanh ghi có tên (\"a–\"z) & Nối thêm nội dung (\"A)" },
+      "summary": { "en": "Manage 26 independent clipboards and append lines into one register with \"A.", "vi": "Dùng 26 ngăn clipboard độc lập và gom nhiều dòng vào cùng 1 thanh ghi bằng chữ hoa \"A." },
+      "theory": {
+        "en": "From vimtutor2 Lesson 2.1.2 & :help quotea:\n  • \"{a-z}y / d / p : use one of 26 named registers (e.g. \"ayy, \"ap)\n  • \"{A-Z}y / d     : UPPERCASE register APPENDS to that register instead of replacing it!\n  • :reg a           : inspect the contents of register 'a'",
+        "vi": "Từ vimtutor2 Bài 2.1.2 & :help quotea:\n  • \"{a-z}y / d / p : lưu/dán với 26 thanh ghi có tên (vd: \"ayy, \"ap)\n  • \"{A-Z}y / d     : viết HOA tên thanh ghi sẽ NỐI THÊM thay vì ghi đè!\n  • :reg a           : xem nội dung thanh ghi 'a'"
+      },
+      "keys": [
+        { "keys": "\"ayy", "desc": { "en": "Yank line into register 'a'", "vi": "Copy dòng vào thanh ghi 'a'" } },
+        { "keys": "\"Ayy", "desc": { "en": "APPEND line to register 'a'", "vi": "NỐI THÊM dòng vào thanh ghi 'a'" } },
+        { "keys": "\"ap", "desc": { "en": "Put from register 'a'", "vi": "Dán nội dung thanh ghi 'a'" } },
+        { "keys": ":reg", "desc": { "en": "Inspect all registers", "vi": "Xem toàn bộ thanh ghi" } }
+      ],
+      "help_ref": ":help quotea",
+      "vimtutor_ref": "vimtutor2 Lesson 2.1.2",
+      "filetype": "text",
+      "discourage_arrows": true,
+      "skill_tags": ["registers"],
+      "exercises": [
+        {
+          "title": { "en": "Collect & Append into Register 'a' (\"ayy + \"Ayy)", "vi": "Gom nhiều dòng vào thanh ghi 'a' (\"ayy + \"Ayy)" },
+          "objective": { "en": "Yank 'FIRST' into 'a' (\"ayy), APPEND 'SECOND' into 'a' (\"Ayy), then put 'a' below '---' (\"ap).", "vi": "Copy 'FIRST' vào 'a' (\"ayy), NỐI THÊM 'SECOND' vào 'a' (\"Ayy), rồi dán 'a' dưới '---' (\"ap)." },
+          "hint": { "en": "\"ayy -> 2j \"Ayy -> G \"ap", "vi": "\"ayy -> 2j \"Ayy -> G \"ap" },
+          "initial_lines": ["FIRST", "skip_me", "SECOND", "---"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "register",
+            "register_name": "a",
+            "expected_reg_text": "FIRST\nSECOND",
+            "require_normal": true,
+            "expected_lines": ["FIRST", "skip_me", "SECOND", "---", "FIRST", "SECOND"]
+          },
+          "par_keys": 14
+        },
+        {
+          "title": { "en": "Two Independent Clipboards (\"a and \"b)", "vi": "Dùng song song 2 thanh ghi \"a và \"b" },
+          "objective": { "en": "Yank 'ALPHA' into \"a and 'BETA' into \"b, then paste \"b first and \"a second below 'OUT:'.", "vi": "Lưu 'ALPHA' vào \"a và 'BETA' vào \"b, rồi dán \"b trước và \"a sau bên dưới 'OUT:'." },
+          "hint": { "en": "\"ayy -> j \"byy -> G \"bp -> \"ap", "vi": "\"ayy -> j \"byy -> G \"bp -> \"ap" },
+          "initial_lines": ["ALPHA", "BETA", "OUT:"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": ["ALPHA", "BETA", "OUT:", "BETA", "ALPHA"]
+          },
+          "par_keys": 16
+        },
+        {
+          "title": { "en": "Cut Scattered Items into One Register (\"add + \"Add)", "vi": "Cắt gom các dòng rải rác vào 1 thanh ghi (\"add + \"Add)" },
+          "objective": { "en": "Cut both 'TODO' lines into register 't' using \"tdd then \"Tdd, and put them together below 'TASKS:' (\"tp).", "vi": "Cắt cả 2 dòng 'TODO' vào thanh ghi 't' bằng \"tdd rồi \"Tdd, sau đó dán chúng dưới 'TASKS:' (\"tp)." },
+          "hint": { "en": "Line 1: \"tdd. Move to second TODO (j): \"Tdd. Bottom: G \"tp !", "vi": "Dòng 1: \"tdd. Xuống TODO thứ hai (j): \"Tdd. Cuối file: G \"tp !" },
+          "initial_lines": [
+            "TODO: write docs",
+            "DONE: setup repo",
+            "TODO: add tests",
+            "TASKS:"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "register",
+            "register_name": "t",
+            "expected_reg_text": "TODO: write docs\nTODO: add tests",
+            "require_normal": true,
+            "expected_lines": [
+              "DONE: setup repo",
+              "TASKS:",
+              "TODO: write docs",
+              "TODO: add tests"
+            ]
+          },
+          "par_keys": 13
+        }
+      ]
+    },
+    {
+      "id": "t4-04-numbered-blackhole",
+      "order": 4,
+      "title": { "en": "4.4 Numbered (\"0, \"1–\"9) & Black Hole Registers (\"_)", "vi": "4.4 Thanh ghi số (\"0, \"1–\"9) & Hố đen (\"_)" },
+      "summary": { "en": "Never lose your yanked text when deleting junk lines.", "vi": "Không bao giờ bị mất nội dung vừa copy khi xóa dòng rác." },
+      "theory": {
+        "en": "From vimtutor2 Lessons 2.1.4 & 2.1.5:\n  • \"\" (unnamed) : overwritten by EVERY d, c, x, and y\n  • \"0 (yank)    : ALWAYS holds your most recent YANK — dd NEVER overwrites \"0!\n  • \"1–\"9        : rolling history of your last 9 line-wise deletes\n  • \"_ (black hole): deletes straight into oblivion without touching ANY register (\"_dd, \"_dw, \"_ciw)!",
+        "vi": "Từ vimtutor2 Bài 2.1.4 & 2.1.5:\n  • \"\" (mặc định): bị ghi đè bởi MỌI lệnh d, c, x, y\n  • \"0 (yank)    : LUÔN giữ lần YANK gần nhất — bấm dd KHÔNG ảnh hưởng tới \"0!\n  • \"1–\"9        : lịch sử 9 lần xóa cả dòng gần nhất\n  • \"_ (hố đen)  : xóa thẳng không lưu vào bất kỳ thanh ghi nào (\"_dd, \"_dw, \"_ciw)!"
+      },
+      "keys": [
+        { "keys": "\"0p", "desc": { "en": "Put most recent YANK", "vi": "Dán lần yank gần nhất" } },
+        { "keys": "\"_dd", "desc": { "en": "Delete line into black hole", "vi": "Xóa dòng vào hố đen" } },
+        { "keys": "\"_dw", "desc": { "en": "Delete word into black hole", "vi": "Xóa từ vào hố đen" } }
+      ],
+      "help_ref": ":help quote_number",
+      "vimtutor_ref": "vimtutor2 Lesson 2.1.4 & 2.1.5",
+      "filetype": "text",
+      "discourage_arrows": true,
+      "skill_tags": ["registers", "black-hole"],
+      "exercises": [
+        {
+          "title": { "en": "Yank + Delete Junk + Paste (\"_dd + p or \"0p)", "vi": "Yank + Xóa rác + Dán (\"_dd + p hoặc \"0p)" },
+          "objective": { "en": "Yank 'KEEP_TEMPLATE', delete 'DELETE_THIS_JUNK', and paste 'KEEP_TEMPLATE' at the bottom.", "vi": "Yank 'KEEP_TEMPLATE', xóa 'DELETE_THIS_JUNK', rồi dán 'KEEP_TEMPLATE' xuống cuối file." },
+          "hint": { "en": "yy -> j \"_dd -> G p  (or yy -> j dd -> G \"0p)!", "vi": "yy -> j \"_dd -> G p  (hoặc yy -> j dd -> G \"0p)!" },
+          "initial_lines": ["KEEP_TEMPLATE", "DELETE_THIS_JUNK", "MIDDLE_SECTION"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": ["KEEP_TEMPLATE", "MIDDLE_SECTION", "KEEP_TEMPLATE"]
+          },
+          "par_keys": 9
+        },
+        {
+          "title": { "en": "Replace Multiple Words with Yank Register (\"0p)", "vi": "Dán đè nhiều từ bằng thanh ghi yank (\"0)" },
+          "objective": { "en": "Yank 'golden' (yiw), then replace BOTH 'rusty' and 'broken' with 'golden' without losing your yank!", "vi": "Yank từ 'golden' (yiw), rồi thay CẢ 'rusty' lẫn 'broken' thành 'golden' bằng \"_diw + P hoặc viw\"0p!" },
+          "hint": { "en": "yiw -> w viw\"0p -> w viw\"0p ! (Or use \"_ciw then Ctrl-r 0!)", "vi": "yiw -> nhảy tới 'rusty': viw\"0p -> nhảy tới 'broken': viw\"0p !" },
+          "initial_lines": ["golden rusty broken"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": { "type": "text", "require_normal": true, "expected_lines": ["golden golden golden"] },
+          "par_keys": 17
+        },
+        {
+          "title": { "en": "Black Hole Delete Across 3 Lines", "vi": "Giữ nguyên clipboard qua nhiều lần xóa rác" },
+          "objective": { "en": "Yank 'VALID' (yy), delete ALL three 'TRASH' lines into the black hole (\"_3dd), and paste 'VALID' twice at the bottom (2p)!", "vi": "Yank 'VALID' (yy), xóa sạch 3 dòng 'TRASH' vào hố đen (\"_3dd), rồi dán 'VALID' 2 lần ở cuối (2p)!" },
+          "hint": { "en": "yy -> j \"_3dd -> G 2p !", "vi": "yy -> j \"_3dd -> G 2p !" },
+          "initial_lines": ["VALID", "TRASH 1", "TRASH 2", "TRASH 3", "END"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": ["VALID", "END", "VALID", "VALID"]
+          },
+          "par_keys": 11
+        }
+      ]
+    },
+    {
+      "id": "t4-05-expression-register",
+      "order": 5,
+      "title": { "en": "4.5 Expression Register (\"=, Ctrl-r =) & Special Registers (\"+, \"%)", "vi": "4.5 Thanh ghi biểu thức (\"=, Ctrl-r =) & Thanh ghi đặc biệt (\"+, \"%)" },
+      "summary": { "en": "Evaluate math or Vimscript inline while editing, and access special registers.", "vi": "Tính toán trực tiếp trong Insert/Normal mode và sử dụng các thanh ghi đặc biệt." },
+      "theory": {
+        "en": "From vimtutor2 Lessons 2.1.3 & 2.1.5:\n  • Ctrl-r = (Insert) or \"= (Normal): opens EXPRESSION REGISTER! Type 24*60<Enter> -> inserts '1440'!\n  • Works with strings too: Ctrl-r =repeat('-', 10)<Enter> -> '----------'!\n  • \"+ : OS System Clipboard (\"+yy / \"+p)\n  • \"% : Current filename   |   \"/ : Last search pattern",
+        "vi": "Từ vimtutor2 Bài 2.1.3 & 2.1.5:\n  • Ctrl-r = (Insert) hoặc \"= (Normal): mở THANH GHI BIỂU THỨC! Gõ 24*60<Enter> -> chèn ngay '1440'!\n  • Hỗ trợ cả hàm chuỗi: Ctrl-r =repeat('-', 10)<Enter> -> '----------'!\n  • \"+ : Clipboard hệ thống (\"+yy / \"+p)\n  • \"% : Tên file hiện tại   |   \"/ : Mẫu tìm kiếm gần nhất"
+      },
+      "keys": [
+        { "keys": "Ctrl-r =", "desc": { "en": "Insert evaluated expression", "vi": "Tính biểu thức và chèn (Insert)" } },
+        { "keys": "\"=expr<CR>p", "desc": { "en": "Put expression result (Normal)", "vi": "Tính biểu thức và dán (Normal)" } },
+        { "keys": "\"+yy / \"+p", "desc": { "en": "Copy / paste OS clipboard", "vi": "Copy / dán clipboard hệ thống" } }
+      ],
+      "help_ref": ":help quote=",
+      "vimtutor_ref": "vimtutor2 Lesson 2.1.3 & 2.1.5",
+      "filetype": "python",
+      "discourage_arrows": true,
+      "skill_tags": ["registers", "expression-register"],
+      "exercises": [
+        {
+          "title": { "en": "Inline Math in Insert Mode (Ctrl-r =)", "vi": "Tính toán trực tiếp trong Insert mode (Ctrl-r =)" },
+          "objective": { "en": "Compute 24 * 60 (= 1440) right after 'MINUTES_PER_DAY = ' using Ctrl-r =24*60<Enter>!", "vi": "Tính 24 * 60 (= 1440) ngay sau 'MINUTES_PER_DAY = ' bằng Ctrl-r =24*60<Enter>!" },
+          "hint": { "en": "A Ctrl-r =24*60<Enter><Esc>", "vi": "A Ctrl-r =24*60<Enter><Esc>" },
+          "initial_lines": ["MINUTES_PER_DAY = "],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": { "type": "text", "require_normal": true, "expected_lines": ["MINUTES_PER_DAY = 1440"] },
+          "par_keys": 10
+        },
+        {
+          "title": { "en": "Expression Register in Normal Mode (\"=...p)", "vi": "Dán kết quả tính toán ở Normal mode (\"=...p)" },
+          "objective": { "en": "Put the value of 1024 * 8 (= 8192) right after 'BUFFER_SIZE = ' using Normal mode \"=1024*8<Enter>p!", "vi": "Tính 1024 * 8 (= 8192) và dán sau 'BUFFER_SIZE = ' bằng \"=1024*8<Enter>p ở Normal mode!" },
+          "hint": { "en": "Go to end of line ($), then type \"=1024*8<Enter>p !", "vi": "Ra cuối dòng ($), rồi gõ \"=1024*8<Enter>p !" },
+          "initial_lines": ["BUFFER_SIZE = "],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": { "type": "text", "require_normal": true, "expected_lines": ["BUFFER_SIZE = 8192"] },
+          "par_keys": 12
+        },
+        {
+          "title": { "en": "Generate Divider with Vim Function (repeat)", "vi": "Sinh chuỗi tự động bằng hàm repeat()" },
+          "objective": { "en": "Open a line below (o) and generate 20 '=' characters using Ctrl-r =repeat('=', 20)<Enter>!", "vi": "Mở dòng mới bên dưới (o) và sinh đúng 20 dấu '=' bằng Ctrl-r =repeat('=', 20)<Enter>!" },
+          "hint": { "en": "o Ctrl-r =repeat('=', 20)<Enter><Esc>", "vi": "o Ctrl-r =repeat('=', 20)<Enter><Esc>" },
+          "filetype": "markdown",
+          "initial_lines": ["VimMaster Guide"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "VimMaster Guide",
+              "===================="
+            ]
+          },
+          "par_keys": 21
+        }
+      ]
+    },
+    {
+      "id": "t4-06-insert-completion",
+      "order": 6,
+      "title": { "en": "4.6 Built-in Completion (Ctrl-n, Ctrl-p, Ctrl-x Ctrl-l & <Tab>)", "vi": "4.6 Tự động hoàn thành gốc (Ctrl-n, Ctrl-p, Ctrl-x Ctrl-l & <Tab>)" },
+      "summary": { "en": "Autocomplete identifiers, whole lines, and Ex commands with zero plugins.", "vi": "Gợi ý tên biến dài, cả dòng code và lệnh Ex bằng Vim gốc không cần plugin." },
+      "theory": {
+        "en": "From vimtutor Lesson 7.2 & :help ins-completion:\n  • In Insert mode:\n    - Ctrl-n / Ctrl-p : complete word from open buffers\n    - Ctrl-x Ctrl-l   : complete an ENTIRE matching line!\n    - Ctrl-x Ctrl-f   : complete file paths from disk!\n  • In Command-line mode (:):\n    - <Tab> / Ctrl-d  : autocomplete commands, filenames, and :help topics!",
+        "vi": "Từ vimtutor Bài 7.2 & :help ins-completion:\n  • Ở Insert mode:\n    - Ctrl-n / Ctrl-p : tự động hoàn thành tên biến/từ có sẵn trong buffer!\n    - Ctrl-x Ctrl-l   : tự động hoàn thành CẢ DÒNG!\n    - Ctrl-x Ctrl-f   : gợi ý đường dẫn file trên máy!\n  • Ở Command-line mode (:):\n    - <Tab> / Ctrl-d  : tự động gợi ý lệnh, tên file và chủ đề :help!"
+      },
+      "keys": [
+        { "keys": "Ctrl-n / Ctrl-p", "desc": { "en": "Insert word completion", "vi": "Gợi ý hoàn thành từ (Insert)" } },
+        { "keys": "Ctrl-x Ctrl-l", "desc": { "en": "Whole-line completion", "vi": "Hoàn thành cả dòng (Insert)" } },
+        { "keys": "<Tab> (Cmd)", "desc": { "en": "Command-line completion", "vi": "Gợi ý lệnh/file trên dòng :" } }
+      ],
+      "help_ref": ":help ins-completion",
+      "vimtutor_ref": "vimtutor Lesson 7.2 & :help usr_24.txt",
+      "filetype": "javascript",
+      "discourage_arrows": true,
+      "skill_tags": ["completion"],
+      "exercises": [
+        {
+          "title": { "en": "Word Completion (Ctrl-p / Ctrl-n)", "vi": "Hoàn thành tên biến dài (Ctrl-p / Ctrl-n)" },
+          "objective": { "en": "Finish line 2 to 'return superLongConfigurationIdentifier' using Ctrl-p after typing 'super'!", "vi": "Hoàn thành dòng 2 thành 'return superLongConfigurationIdentifier' bằng cách gõ 'super' rồi nhấn Ctrl-p!" },
+          "hint": { "en": "j A super Ctrl-p <Esc>", "vi": "j A super Ctrl-p <Esc>" },
+          "initial_lines": [
+            "const superLongConfigurationIdentifier = 42;",
+            "return "
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "const superLongConfigurationIdentifier = 42;",
+              "return superLongConfigurationIdentifier"
+            ]
+          },
+          "par_keys": 10
+        },
+        {
+          "title": { "en": "Cycle Multiple Matches (Ctrl-n / Ctrl-p)", "vi": "Chọn giữa nhiều gợi ý (Ctrl-n / Ctrl-p)" },
+          "objective": { "en": "Complete line 3 to 'use(connectionTimeoutSeconds)' using 'conn' + Ctrl-p (press twice if needed)!", "vi": "Hoàn thành dòng 3 thành 'use(connectionTimeoutSeconds)' bằng cách gõ 'conn' + Ctrl-p!" },
+          "hint": { "en": "Move inside () on line 3, insert 'conn', press Ctrl-p until 'connectionTimeoutSeconds' appears, then <Esc>!", "vi": "Vào trong () ở dòng 3, gõ 'conn', nhấn Ctrl-p để chọn 'connectionTimeoutSeconds' rồi <Esc>!" },
+          "initial_lines": [
+            "const connectionPoolMax = 10;",
+            "const connectionTimeoutSeconds = 30;",
+            "use()"
+          ],
+          "initial_cursor": { "row": 3, "col": 3 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "const connectionPoolMax = 10;",
+              "const connectionTimeoutSeconds = 30;",
+              "use(connectionTimeoutSeconds)"
+            ]
+          },
+          "par_keys": 10
+        },
+        {
+          "title": { "en": "Whole-Line Completion (Ctrl-x Ctrl-l)", "vi": "Hoàn thành cả dòng (Ctrl-x Ctrl-l)" },
+          "objective": { "en": "Finish line 3 to match line 1 exactly ('console.info(\"telemetry: checkpoint reached\");') using Ctrl-x Ctrl-l!", "vi": "Hoàn thành dòng 3 giống hệt dòng 1 bằng cách gõ 'console' rồi bấm Ctrl-x Ctrl-l!" },
+          "hint": { "en": "On line 3: A Ctrl-x Ctrl-l <Esc> !", "vi": "Ở dòng 3: A rồi bấm Ctrl-x Ctrl-l rồi <Esc> !" },
+          "initial_lines": [
+            "console.info(\"telemetry: checkpoint reached\");",
+            "runNextPhase();",
+            "console"
+          ],
+          "initial_cursor": { "row": 3, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "console.info(\"telemetry: checkpoint reached\");",
+              "runNextPhase();",
+              "console.info(\"telemetry: checkpoint reached\");"
+            ]
+          },
+          "par_keys": 6
+        }
+      ]
+    }
+  ]
+}

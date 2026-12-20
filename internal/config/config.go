@@ -1,0 +1,308 @@
+package config
+
+import (
+	"bytes"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/BurntSushi/toml"
+)
+
+// Config holds all runtime settings loaded from Defaults -> config.toml -> CLI flags.
+type Config struct {
+	Lang          string         `toml:"lang" json:"lang"`
+	ProgressPath  string         `toml:"progress_path" json:"progress_path"`
+	CurriculumDir string         `toml:"curriculum_dir" json:"curriculum_dir"`
+	GamesDir      string         `toml:"games_dir" json:"games_dir"`
+	NvimPath      string         `toml:"nvim_path" json:"nvim_path"`
+	Debug         DebugConfig    `toml:"debug" json:"debug"`
+	Neovim        NeovimConfig   `toml:"neovim" json:"neovim"`
+	Practice      PracticeConfig `toml:"practice" json:"practice"`
+}
+
+// DebugConfig controls diagnostic logging and temporary session retention.
+type DebugConfig struct {
+	Enabled  bool   `toml:"enabled" json:"enabled"`
+	LogPath  string `toml:"log_path" json:"log_path"`
+	KeepTemp bool   `toml:"keep_temp" json:"keep_temp"`
+}
+
+// NeovimConfig configures editor options applied inside the Neovim sandbox.
+type NeovimConfig struct {
+	Number         bool     `toml:"number" json:"number"`
+	RelativeNumber bool     `toml:"relativenumber" json:"relativenumber"`
+	TabStop        int      `toml:"tabstop" json:"tabstop"`
+	ShiftWidth     int      `toml:"shiftwidth" json:"shiftwidth"`
+	ExpandTab      bool     `toml:"expandtab" json:"expandtab"`
+	AutoIndent     bool     `toml:"autoindent" json:"autoindent"`
+	CursorLine     bool     `toml:"cursorline" json:"cursorline"`
+	Wrap           bool     `toml:"wrap" json:"wrap"`
+	ScrollOff      int      `toml:"scrolloff" json:"scrolloff"`
+	TimeoutLen     int      `toml:"timeoutlen" json:"timeoutlen"`
+	IgnoreCase     bool     `toml:"ignorecase" json:"ignorecase"`
+	SmartCase      bool     `toml:"smartcase" json:"smartcase"`
+	ColorScheme    string   `toml:"colorscheme" json:"colorscheme"`
+	Clipboard      string   `toml:"clipboard" json:"clipboard"`
+	ExtraCommands  []string `toml:"extra_commands" json:"extra_commands"`
+}
+
+// PracticeConfig controls HUD display and coaching behavior during lessons & games.
+type PracticeConfig struct {
+	StrictNoArrows bool    `toml:"strict_no_arrows" json:"strict_no_arrows"`
+	ShowKeystrokes bool    `toml:"show_keystrokes" json:"show_keystrokes"`
+	ShowTimer      bool    `toml:"show_timer" json:"show_timer"`
+	HUDHeight      int     `toml:"hud_height" json:"hud_height"`
+	ParMultiplier  float64 `toml:"par_multiplier" json:"par_multiplier"`
+}
+
+// Default returns the baseline configuration used when no config file or flags are provided.
+func Default() Config {
+	return Config{
+		Lang:          "",
+		ProgressPath:  "",
+		CurriculumDir: "",
+		GamesDir:      "",
+		NvimPath:      "",
+		Debug: DebugConfig{
+			Enabled:  false,
+			LogPath:  "vimmaster.log",
+			KeepTemp: false,
+		},
+		Neovim: NeovimConfig{
+			Number:         true,
+			RelativeNumber: true,
+			TabStop:        2,
+			ShiftWidth:     2,
+			ExpandTab:      true,
+			AutoIndent:     true,
+			CursorLine:     true,
+			Wrap:           false,
+			ScrollOff:      3,
+			TimeoutLen:     500,
+			IgnoreCase:     false,
+			SmartCase:      false,
+			ColorScheme:    "habamax",
+			Clipboard:      "",
+			ExtraCommands:  []string{},
+		},
+		Practice: PracticeConfig{
+			StrictNoArrows: false,
+			ShowKeystrokes: true,
+			ShowTimer:      true,
+			HUDHeight:      7,
+			ParMultiplier:  1.0,
+		},
+	}
+}
+
+// DefaultConfigPath checks ./config.toml in the current project directory first,
+// then ~/.config/vimmaster/config.toml, defaulting to ./config.toml for --init-config.
+func DefaultConfigPath() string {
+	if cwd, err := os.Getwd(); err == nil && cwd != "" {
+		localCfg := filepath.Join(cwd, "config.toml")
+		if _, statErr := os.Stat(localCfg); statErr == nil {
+			return localCfg
+		}
+		if home, herr := os.UserHomeDir(); herr == nil && home != "" {
+			xdg := filepath.Join(home, ".config", "vimmaster", "config.toml")
+			if _, statErr := os.Stat(xdg); statErr == nil {
+				return xdg
+			}
+		}
+		return localCfg
+	}
+	return "config.toml"
+}
+
+// ExpandPath resolves a leading "~" or "~/" to the current user's home directory.
+func ExpandPath(p string) string {
+	p = strings.TrimSpace(p)
+	if p == "" {
+		return ""
+	}
+	if p == "~" || strings.HasPrefix(p, "~/") {
+		if home, err := os.UserHomeDir(); err == nil && home != "" {
+			if p == "~" {
+				return home
+			}
+			return filepath.Join(home, p[2:])
+		}
+	}
+	return p
+}
+
+// Load merges Defaults with a TOML config file.
+// If explicitPath is empty, it checks DefaultConfigPath() and returns defaults if absent.
+// If explicitPath is non-empty, a missing or unreadable file returns an error.
+func Load(explicitPath string) (Config, string, error) {
+	cfg := Default()
+
+	targetPath := ExpandPath(explicitPath)
+	isExplicit := targetPath != ""
+	if !isExplicit {
+		targetPath = DefaultConfigPath()
+	}
+
+	raw, err := os.ReadFile(targetPath)
+	if err != nil {
+		if !isExplicit && os.IsNotExist(err) {
+			cfg.Normalize()
+			return cfg, "", nil
+		}
+		return cfg, targetPath, fmt.Errorf("read config %q: %w", targetPath, err)
+	}
+
+	if _, err := toml.Decode(string(raw), &cfg); err != nil {
+		return cfg, targetPath, fmt.Errorf("parse TOML config %q: %w", targetPath, err)
+	}
+
+	cfg.Normalize()
+	return cfg, targetPath, nil
+}
+
+func resolveAbsPath(p string) string {
+	p = ExpandPath(p)
+	if p == "" {
+		return ""
+	}
+	if abs, err := filepath.Abs(p); err == nil {
+		return abs
+	}
+	return p
+}
+
+// Normalize expands ~ / relative paths and clamps numeric options to safe ranges.
+func (c *Config) Normalize() {
+	c.Lang = strings.ToLower(strings.TrimSpace(c.Lang))
+	c.ProgressPath = resolveAbsPath(c.ProgressPath)
+	c.CurriculumDir = resolveAbsPath(c.CurriculumDir)
+	c.GamesDir = resolveAbsPath(c.GamesDir)
+	c.NvimPath = ExpandPath(c.NvimPath)
+	c.Debug.LogPath = resolveAbsPath(c.Debug.LogPath)
+
+	if c.Neovim.TabStop < 1 {
+		c.Neovim.TabStop = 2
+	}
+	if c.Neovim.ShiftWidth < 1 {
+		c.Neovim.ShiftWidth = c.Neovim.TabStop
+	}
+	if c.Neovim.ScrollOff < 0 {
+		c.Neovim.ScrollOff = 0
+	}
+	if c.Neovim.TimeoutLen < 50 {
+		c.Neovim.TimeoutLen = 500
+	}
+	if strings.TrimSpace(c.Neovim.ColorScheme) == "" {
+		c.Neovim.ColorScheme = "habamax"
+	}
+	if c.Neovim.ExtraCommands == nil {
+		c.Neovim.ExtraCommands = []string{}
+	}
+
+	if c.Practice.HUDHeight < 5 {
+		c.Practice.HUDHeight = 5
+	}
+	if c.Practice.HUDHeight > 12 {
+		c.Practice.HUDHeight = 12
+	}
+	if c.Practice.ParMultiplier <= 0 {
+		c.Practice.ParMultiplier = 1.0
+	}
+}
+
+// FormatTOML encodes the effective configuration as TOML for --print-config.
+func (c Config) FormatTOML() (string, error) {
+	var buf bytes.Buffer
+	enc := toml.NewEncoder(&buf)
+	if err := enc.Encode(c); err != nil {
+		return "", err
+	}
+	return buf.String(), nil
+}
+
+// SampleTOML returns a documented starter config.toml template.
+func SampleTOML() string {
+	return `# VimMaster Configuration File (TOML)
+# Precedence: CLI Flags > config.toml > Built-in Defaults
+# Auto-discovery order: ./config.toml -> ~/.config/vimmaster/config.toml
+
+# UI & curriculum language: "vi" or "en" (empty = use saved preference in progress.json)
+lang = "vi"
+
+# Path to store user progress & game high scores (empty = ./progress.json in current directory)
+progress_path = ""
+
+# Directory of curriculum *.json files (empty = ./curriculum in current directory, fallback to embedded)
+curriculum_dir = ""
+
+# Directory of 60s Rush game *.json packs (empty = ./games in current directory, fallback to embedded)
+games_dir = ""
+
+# Custom path to Neovim binary (empty = auto-detect "nvim" in PATH)
+nvim_path = ""
+
+[debug]
+# Enable detailed logging for both Go TUI and Neovim Lua sandbox
+enabled = false
+# Log output file path (relative paths resolve from current directory)
+log_path = "vimmaster.log"
+# Keep temporary Neovim session folder (spec.json, init.lua, result.json) after exit
+keep_temp = false
+
+[neovim]
+# Basic Neovim options applied automatically inside practice & game buffers
+number = true
+relativenumber = true
+tabstop = 2
+shiftwidth = 2
+expandtab = true
+autoindent = true
+cursorline = true
+wrap = false
+scrolloff = 3
+timeoutlen = 500
+ignorecase = false
+smartcase = false
+# Built-in Neovim colorschemes: "habamax", "retrobox", "slate", "desert", "wildcharm"
+colorscheme = "habamax"
+# Set to "unnamedplus" to sync with OS clipboard
+clipboard = ""
+# Extra Vim Ex commands or custom keymaps executed on startup
+# Example: ["inoremap jk <Esc>", "set list"]
+extra_commands = []
+
+[practice]
+# Hardcore mode: disable arrow keys completely (<Nop>) instead of just warning
+strict_no_arrows = false
+# Show recently pressed keys ("Recent: d i \"") in the Neovim HUD
+show_keystrokes = true
+# Show elapsed timer in the Neovim HUD
+show_timer = true
+# Height of the top HUD split inside Neovim (5..12)
+hud_height = 7
+# Adjust Par threshold for medals (1.0 = standard, 1.2 = more forgiving, 0.9 = harder)
+par_multiplier = 1.0
+`
+}
+
+// WriteTemplate writes SampleTOML to path (creating parent directories).
+func WriteTemplate(path string, force bool) (string, error) {
+	resolved := ExpandPath(path)
+	if resolved == "" {
+		resolved = DefaultConfigPath()
+	}
+	if !force {
+		if _, err := os.Stat(resolved); err == nil {
+			return resolved, fmt.Errorf("config file already exists at %s (remove it or edit it directly)", resolved)
+		}
+	}
+	if err := os.MkdirAll(filepath.Dir(resolved), 0o755); err != nil {
+		return resolved, fmt.Errorf("create config directory: %w", err)
+	}
+	if err := os.WriteFile(resolved, []byte(SampleTOML()), 0o644); err != nil {
+		return resolved, fmt.Errorf("write config file: %w", err)
+	}
+	return resolved, nil
+}

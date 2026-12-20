@@ -1,0 +1,306 @@
+package ui
+
+import "vimmaster/internal/model"
+
+// Strings holds all localized UI copy for the Bubble Tea shell.
+type Strings struct {
+	AppTagline         string
+	MenuTutorTitle     string
+	MenuTutorDesc      string
+	MenuGameTitle      string
+	MenuGameDesc       string
+	MenuStatsTitle     string
+	MenuStatsDesc      string
+	MenuLangTitle      string
+	MenuLangDesc       string
+	MenuQuitTitle      string
+	MenuQuitDesc       string
+	EnvReady           string
+	EnvMissing         string
+	EnvInstallHint     string
+	ProgressSummary    string
+	RankLabel          string
+	FooterHome         string
+	FooterTutorList    string
+	FooterTheory       string
+	FooterGameMenu     string
+	FooterRushSetup    string
+	FooterResult       string
+	FooterStats        string
+	FooterStatsHistory string
+	TutorHeader        string
+	TheoryHeader       string
+	KeysCheatsheet     string
+	ObjectiveLabel     string
+	ReferenceLabel     string
+	ParLabel           string
+	BestLabel          string
+	StartPractice      string
+	GameHeader        string
+	GameRushSection   string
+	GameAuthorHint    string
+	RushScoreLabel    string
+	RushClearedLabel  string
+	RushComboLabel    string
+	RushSkipsLabel    string
+	RushFinishedTitle string
+	RushKeysLabel     string
+	DifficultyLabel    string
+	DiffFull           string
+	DiffBeginner       string
+	DiffIntermediate   string
+	DiffAdvanced       string
+	DiffMaster         string
+	SetupHeader        string
+	SetupDifficulty    string
+	SetupDuration      string
+	SetupMode          string
+	SetupOrder         string
+	SetupHints         string
+	SetupHintsOn       string
+	SetupHintsOff      string
+	SetupModeRush      string
+	SetupModeExam      string
+	SetupOrderShuffle  string
+	SetupOrderSeq      string
+	SetupUntimed       string
+	SetupMatchingTasks string
+	SetupEmptyWarn     string
+	SetupResetHint     string
+	SetupStartPrompt   string
+	ResultPassed       string
+	ResultAborted      string
+	ResultKeys         string
+	ResultTime         string
+	ResultMedal        string
+	ResultXPGained     string
+	ResultArrowWarn    string
+	ActionNext         string
+	ActionRetry        string
+	ActionBack         string
+	StatsHeader        string
+	StatsTabOverview   string
+	StatsTabAnalytics  string
+	StatsTabHistory    string
+	StatsTutorByTier   string
+	StatsGameRecords   string
+	StatsByDifficulty  string
+	StatsByDuration    string
+	StatsHistoryTitle  string
+	StatsHistoryFilter string
+	StatsFilterAll     string
+	StatsNoHistory     string
+	StatsNotPlayed     string
+	ErrorTitle         string
+}
+
+func getStrings(lang model.Lang) Strings {
+	if lang == model.LangVI {
+		return Strings{
+			AppTagline:         "Học Vim từ Cơ bản đến Master",
+			MenuTutorTitle:     "1. Tutor — Học Lý thuyết & Thực hành",
+			MenuTutorDesc:     "Giáo trình song ngữ VI/EN đủ 6 Tier (38 bài × 3 = 114 bài tập) chuẩn vimtutor & :help",
+			MenuGameTitle:     "2. Rush & Exams — Luyện Phản xạ & Kiểm tra (Cơ bản → Master)",
+			MenuGameDesc:      "60s Rush liên tục + Bài kiểm tra trình độ từ games/*.json (hỗ trợ đủ 10 kiểu chấm)",
+			MenuStatsTitle:     "3. Thống kê & Huy chương",
+			MenuStatsDesc:      "Theo dõi tiến độ từng Chặng, XP, huy chương Vàng/Bạc/Đồng và kỷ lục Game",
+			MenuLangTitle:      "4. Ngôn ngữ: Tiếng Việt (VI) ⇄ English (EN)",
+			MenuLangDesc:       "Đổi tức thì giao diện, lý thuyết và HUD trong Neovim",
+			MenuQuitTitle:      "5. Thoát",
+			MenuQuitDesc:       "Lưu tiến độ và đóng VimMaster",
+			EnvReady:           "Neovim sẵn sàng",
+			EnvMissing:         "Chưa tìm thấy Neovim (nvim) trong PATH",
+			EnvInstallHint:     "Cài đặt trên macOS: brew install neovim  (sau đó mở lại app để vào thực hành)",
+			ProgressSummary:    "Tiến độ Tutor",
+			RankLabel:          "Cấp bậc",
+			FooterHome:         "↑/↓ hoặc j/k: Chọn  •  Enter: Mở  •  L: Đổi VI/EN  •  q: Thoát",
+			FooterTutorList:    "↑/↓ hoặc j/k: Chọn bài  •  Enter: Đọc lý thuyết  •  p: Thực hành ngay  •  L: VI/EN  •  Esc/b: Về Menu",
+			FooterTheory:       "Enter: Bắt đầu thực hành trong Neovim  •  L: Đổi VI/EN  •  Esc/b: Danh sách bài",
+			FooterGameMenu:     "↑/↓ hoặc j/k: Chọn gói  •  Enter: Cấu hình & Chơi  •  L: VI/EN  •  Esc/b: Về Menu",
+			FooterRushSetup:    "↑/↓: Chọn mục  •  ←/→ hoặc h/l: Đổi giá trị  •  Enter: Bắt đầu  •  r: Mặc định  •  Esc/b: Quay lại",
+			FooterResult:       "n: Gói/Bài kế tiếp  •  r: Chơi lại  •  Enter/b: Quay lại",
+			FooterStats:        "Tab hoặc 1/2/3 hoặc ←/→: Đổi tab  •  j/k: Cuộn  •  L: VI/EN  •  Esc/b: Về Menu",
+			FooterStatsHistory: "Tab hoặc 1/2/3: Đổi tab  •  f: Lọc cấp độ  •  j/k: Cuộn  •  L: VI/EN  •  Esc/b: Về Menu",
+			TutorHeader:        "TUTOR — GIÁO TRÌNH TỪ CƠ BẢN ĐẾN MASTER",
+			TheoryHeader:       "LÝ THUYẾT & HƯỚNG DẪN",
+			KeysCheatsheet:     "Phím tắt trọng tâm",
+			ObjectiveLabel:     "Mục tiêu thực hành",
+			ReferenceLabel:     "Tài liệu gốc",
+			ParLabel:           "Phím chuẩn (Par)",
+			BestLabel:          "Kỷ lục cá nhân",
+			StartPractice:      "▶ Nhấn [Enter] để mở Neovim và bắt đầu thực hành!",
+			GameHeader:        "RUSH & EXAMS — LUYỆN PHẢN XẠ & KIỂM TRA (CƠ BẢN → MASTER)",
+			GameRushSection:   "⚡ GÓI GAME RUSH & BÀI KIỂM TRA (games/*.json)",
+			GameAuthorHint:    "Thêm đề mới: thả file .json vào ./games/ (xem games/AUTHORING_GUIDE.md)",
+			RushScoreLabel:    "Tổng điểm (Score)",
+			RushClearedLabel:  "Số câu hoàn thành",
+			RushComboLabel:    "Max Combo",
+			RushSkipsLabel:    "Bỏ qua (Skip)",
+			RushFinishedTitle: "KẾT THÚC PHIÊN 60s RUSH!",
+			RushKeysLabel:     "Bộ phím 80/20 khuyên dùng",
+			DifficultyLabel:    "Độ khó",
+			DiffFull:           "Full (Tất cả)",
+			DiffBeginner:       "Cơ bản",
+			DiffIntermediate:   "Trung cấp",
+			DiffAdvanced:       "Nâng cao",
+			DiffMaster:         "Master",
+			SetupHeader:        "CẤU HÌNH PHIÊN RUSH / EXAM",
+			SetupDifficulty:    "Cấp độ câu hỏi",
+			SetupDuration:      "Thời lượng",
+			SetupMode:          "Chế độ chơi",
+			SetupOrder:         "Thứ tự câu",
+			SetupHints:         "Gợi ý (Hint)",
+			SetupHintsOn:       "Bật (Hiện gợi ý)",
+			SetupHintsOff:      "Tắt (Tự nhớ phím)",
+			SetupModeRush:      "Endless Rush (Liên tục)",
+			SetupModeExam:      "Exam (Làm đủ 1 lượt)",
+			SetupOrderShuffle:  "Xáo trộn (Shuffle)",
+			SetupOrderSeq:      "Tuần tự (Sequential)",
+			SetupUntimed:       "∞ (Không giới hạn)",
+			SetupMatchingTasks: "Số câu phù hợp",
+			SetupEmptyWarn:     "Không có câu hỏi nào ở cấp độ này trong gói hiện tại — hãy chọn cấp độ khác!",
+			SetupResetHint:     "Cấu hình tạm thời cho phiên này — tự trở về mặc định của gói khi thoát Rush.",
+			SetupStartPrompt:   "▶ Nhấn [Enter] để bắt đầu trong Neovim!",
+			ResultPassed:       "HOÀN THÀNH XUẤT SẮC!",
+			ResultAborted:      "ĐÃ DỪNG PHIÊN LUYỆN TẬP",
+			ResultKeys:         "Số phím đã bấm",
+			ResultTime:         "Thời gian",
+			ResultMedal:        "Huy chương",
+			ResultXPGained:     "Điểm kinh nghiệm",
+			ResultArrowWarn:    "Lưu ý: Bạn đã bấm phím mũi tên %d lần — hãy tập dùng h/j/k/l để tăng tốc!",
+			ActionNext:         "[n] Bài tiếp theo",
+			ActionRetry:        "[r] Thử lại để lấy Huy chương Vàng",
+			ActionBack:         "[b] Quay lại",
+			StatsHeader:        "THỐNG KÊ HỌC TẬP, PHÂN TÍCH & LỊCH SỬ",
+			StatsTabOverview:   "1. Tổng quan",
+			StatsTabAnalytics:  "2. Phân tích Rush",
+			StatsTabHistory:    "3. Lịch sử chơi",
+			StatsTutorByTier:   "Tiến độ Giáo trình theo Chặng",
+			StatsGameRecords:   "Kỷ lục Game Rush & Exam",
+			StatsByDifficulty:  "Thống kê theo Cấp độ (Difficulty)",
+			StatsByDuration:    "Thống kê theo Thời lượng (Duration)",
+			StatsHistoryTitle:  "Lịch sử các phiên Rush / Exam gần đây",
+			StatsHistoryFilter: "Bộ lọc cấp độ (phím f)",
+			StatsFilterAll:     "Tất cả",
+			StatsNoHistory:     "Chưa có lịch sử chơi Rush/Exam nào. Hãy thử 1 phiên ở mục 2!",
+			StatsNotPlayed:     "Chưa chơi",
+			ErrorTitle:         "Không thể khởi chạy Neovim",
+		}
+	}
+
+	return Strings{
+		AppTagline:         "Master Vim from Zero to Hero",
+		MenuTutorTitle:     "1. Tutor — Theory & Guided Practice",
+		MenuTutorDesc:     "Bilingual VI/EN curriculum across 6 Tiers (38 lessons x 3 = 114 drills) — vimtutor & :help",
+		MenuGameTitle:     "2. Rush & Exams — Reflex Drills & Level Tests (Basic -> Master)",
+		MenuGameDesc:      "Continuous 60s Rush + Timed/Untimed Skill Exams from games/*.json (all 10 validators)",
+		MenuStatsTitle:     "3. Progress & Medals",
+		MenuStatsDesc:      "Track completion by Tier, XP, Gold/Silver/Bronze medals & Game records",
+		MenuLangTitle:      "4. Language: English (EN) ⇄ Tiếng Việt (VI)",
+		MenuLangDesc:       "Instantly toggle UI, lesson theory, and in-Neovim HUD language",
+		MenuQuitTitle:      "5. Quit",
+		MenuQuitDesc:       "Save progress and exit VimMaster",
+		EnvReady:           "Neovim ready",
+		EnvMissing:         "Neovim (nvim) not found in PATH",
+		EnvInstallHint:     "Install on macOS: brew install neovim  (then restart to launch exercises)",
+		ProgressSummary:    "Tutor Progress",
+		RankLabel:          "Rank",
+		FooterHome:         "↑/↓ or j/k: Navigate  •  Enter: Select  •  L: Toggle VI/EN  •  q: Quit",
+		FooterTutorList:    "↑/↓ or j/k: Select lesson  •  Enter: Read theory  •  p: Practice now  •  L: VI/EN  •  Esc/b: Home",
+		FooterTheory:       "Enter: Launch Practice in Neovim  •  L: Toggle VI/EN  •  Esc/b: Lesson list",
+		FooterGameMenu:     "↑/↓ or j/k: Select pack  •  Enter: Configure & Play  •  L: VI/EN  •  Esc/b: Home",
+		FooterRushSetup:    "↑/↓: Select option  •  ←/→ or h/l: Change value  •  Enter: Start  •  r: Reset  •  Esc/b: Back",
+		FooterResult:       "n: Next  •  r: Retry  •  Enter/b: Back",
+		FooterStats:        "Tab or 1/2/3 or ←/→: Switch tab  •  j/k: Scroll  •  L: VI/EN  •  Esc/b: Home",
+		FooterStatsHistory: "Tab or 1/2/3: Switch tab  •  f: Filter level  •  j/k: Scroll  •  L: VI/EN  •  Esc/b: Home",
+		TutorHeader:        "TUTOR — CURRICULUM FROM BASIC TO MASTER",
+		TheoryHeader:       "THEORY & REFERENCE",
+		KeysCheatsheet:     "Keybinding Cheatsheet",
+		ObjectiveLabel:     "Practice Objective",
+		ReferenceLabel:     "Official Reference",
+		ParLabel:           "Par Keystrokes",
+		BestLabel:          "Personal Best",
+		StartPractice:      "▶ Press [Enter] to launch real Neovim and practice!",
+		GameHeader:        "RUSH & EXAMS — REFLEX DRILLS & LEVEL ASSESSMENTS",
+		GameRushSection:   "⚡ RUSH PACKS & SKILL EXAMS (games/*.json)",
+		GameAuthorHint:    "Add custom packs: drop a .json file in ./games/ (see games/AUTHORING_GUIDE.md)",
+		RushScoreLabel:    "Total Score",
+		RushClearedLabel:  "Tasks Cleared",
+		RushComboLabel:    "Max Combo",
+		RushSkipsLabel:    "Skips",
+		RushFinishedTitle: "60s RUSH COMPLETE!",
+		RushKeysLabel:     "Recommended 80/20 Keys",
+		DifficultyLabel:    "Difficulty",
+		DiffFull:           "Full (All)",
+		DiffBeginner:       "Beginner",
+		DiffIntermediate:   "Intermediate",
+		DiffAdvanced:       "Advanced",
+		DiffMaster:         "Master",
+		SetupHeader:        "RUSH / EXAM SESSION SETUP",
+		SetupDifficulty:    "Task Difficulty",
+		SetupDuration:      "Duration",
+		SetupMode:          "Play Mode",
+		SetupOrder:         "Task Order",
+		SetupHints:         "Hints",
+		SetupHintsOn:       "On (Show hints)",
+		SetupHintsOff:      "Off (No spoilers)",
+		SetupModeRush:      "Endless Rush (Loop)",
+		SetupModeExam:      "Exam (1 Pass Complete)",
+		SetupOrderShuffle:  "Shuffle",
+		SetupOrderSeq:      "Sequential",
+		SetupUntimed:       "∞ (Untimed)",
+		SetupMatchingTasks: "Matching Tasks",
+		SetupEmptyWarn:     "No tasks match this difficulty in this pack — pick another difficulty!",
+		SetupResetHint:     "Temporary session settings — automatically reset to pack defaults on exit.",
+		SetupStartPrompt:   "▶ Press [Enter] to launch in Neovim!",
+		ResultPassed:       "CHALLENGE PASSED!",
+		ResultAborted:      "SESSION EXITED EARLY",
+		ResultKeys:         "Keystrokes",
+		ResultTime:         "Elapsed Time",
+		ResultMedal:        "Medal",
+		ResultXPGained:     "XP Earned",
+		ResultArrowWarn:    "Coaching tip: You pressed arrow keys %d time(s) — practice h/j/k/l for speed!",
+		ActionNext:         "[n] Next Lesson",
+		ActionRetry:        "[r] Retry for Gold Medal",
+		ActionBack:         "[b] Back",
+		StatsHeader:        "LEARNING STATS, ANALYTICS & HISTORY",
+		StatsTabOverview:   "1. Overview",
+		StatsTabAnalytics:  "2. Rush Analytics",
+		StatsTabHistory:    "3. Match History",
+		StatsTutorByTier:   "Curriculum Progress by Tier",
+		StatsGameRecords:   "Rush & Exam High Scores",
+		StatsByDifficulty:  "Analytics by Difficulty",
+		StatsByDuration:    "Analytics by Duration",
+		StatsHistoryTitle:  "Recent Rush / Exam Match History",
+		StatsHistoryFilter: "Difficulty filter (f)",
+		StatsFilterAll:     "All",
+		StatsNoHistory:     "No Rush/Exam match history yet. Play a session in Rush & Exams!",
+		StatsNotPlayed:     "Not played yet",
+		ErrorTitle:         "Unable to launch Neovim",
+	}
+}
+
+func getRank(xp int, lang model.Lang) string {
+	switch {
+	case xp >= 1800:
+		if lang == model.LangVI {
+			return "Vim Master (Bậc thầy)"
+		}
+		return "Vim Master"
+	case xp >= 1000:
+		if lang == model.LangVI {
+			return "Nghệ nhân Vim (Craftsman)"
+		}
+		return "Vim Craftsman"
+	case xp >= 450:
+		if lang == model.LangVI {
+			return "Lữ khách Modal (Journeyman)"
+		}
+		return "Modal Journeyman"
+	default:
+		if lang == model.LangVI {
+			return "Tân binh Vim (Apprentice)"
+		}
+		return "Vim Apprentice"
+	}
+}

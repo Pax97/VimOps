@@ -1,0 +1,657 @@
+{
+  "id": "tier2-motions",
+  "number": 2,
+  "level": { "en": "Elementary", "vi": "Sơ trung cấp" },
+  "title": { "en": "Tier 2: Moving Around Fast", "vi": "Chặng 2: Di chuyển tốc độ cao" },
+  "description": {
+    "en": "Covers 100% of vimtutor Lessons 2.4, 4.1–4.3, vimtutor2 Lesson 2.1.6 & :help usr_03. Each lesson includes 3 progressive drills.",
+    "vi": "Phủ 100% vimtutor Bài 2.4, 4.1–4.3, vimtutor2 Bài 2.1.6 & :help usr_03. Mỗi bài gồm 3 bài thực hành tăng dần độ khó."
+  },
+  "help_manual": ":help usr_03.txt",
+  "lessons": [
+    {
+      "id": "t2-01-word-motions",
+      "order": 1,
+      "title": { "en": "2.1 Word vs WORD Motions (w, e, b & W, E, B)", "vi": "2.1 Nhảy theo từ & WORD (w, e, b & W, E, B)" },
+      "summary": { "en": "Distinguish word (stops at punctuation) from WORD (space-delimited chunks).", "vi": "Phân biệt word (dừng ở dấu câu) và WORD (nhảy qua cả cụm URL/path không có dấu cách)." },
+      "theory": {
+        "en": "From vimtutor Lesson 2.4 & :help word-motions:\n  • w / e / b : move by lowercase 'word' — stops at punctuation like '-', '.', '/'\n  • W / E / B : move by uppercase 'WORD' — treats any non-whitespace chunk (like https://vim.org/docs) as ONE single word!\n\nPrefix any motion with a count: 2w jumps 2 words; W leaps across an entire URL in 1 keystroke!",
+        "vi": "Từ vimtutor Bài 2.4 & :help word-motions:\n  • w / e / b : nhảy theo 'word' thường — dừng lại ở các dấu câu như '-', '.', '/'\n  • W / E / B : nhảy theo 'WORD' hoa — coi cả cụm không có dấu cách (như https://vim.org/docs) là MỘT từ duy nhất!\n\nThêm số đếm phía trước: 2w nhảy 2 từ; W nhảy vọt qua cả đường dẫn URL chỉ với 1 phím!"
+      },
+      "keys": [
+        { "keys": "w / e / b", "desc": { "en": "Next word / end / back", "vi": "Đầu từ sau / cuối từ / lùi từ" } },
+        { "keys": "W / E / B", "desc": { "en": "Next WORD / end / back", "vi": "Nhảy qua cả cụm không dấu cách" } },
+        { "keys": "2w / 2b", "desc": { "en": "Word motion with count", "vi": "Nhảy từ kèm số đếm" } }
+      ],
+      "help_ref": ":help word-motions",
+      "vimtutor_ref": "vimtutor Lesson 2.3 & 2.4",
+      "filetype": "text",
+      "discourage_arrows": true,
+      "skill_tags": ["word-motions", "counts"],
+      "exercises": [
+        {
+          "title": { "en": "Basic Words (w, e, b)", "vi": "Nhảy từ cơ bản (w, e, b)" },
+          "objective": { "en": "Hit all 4 highlighted word positions using w, e, and b.", "vi": "Nhảy tới 4 vị trí tô sáng bằng w, e và b." },
+          "hint": { "en": "Press 2w -> 'gamma', e -> end of 'gamma', w -> 'delta', 2b -> 'beta'.", "vi": "Bấm 2w tới 'gamma', e ra cuối 'gamma', w tới 'delta', 2b về 'beta'." },
+          "initial_lines": ["alpha beta gamma delta epsilon"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "cursor_sequence",
+            "target_positions": [
+              { "row": 1, "col": 11 },
+              { "row": 1, "col": 15 },
+              { "row": 1, "col": 17 },
+              { "row": 1, "col": 6 }
+            ]
+          },
+          "par_keys": 7
+        },
+        {
+          "title": { "en": "Leap Across URLs (W, E, B)", "vi": "Nhảy vọt qua URL bằng WORD (W, E, B)" },
+          "objective": { "en": "Jump across 'api-v2.dev/users' in ONE keystroke with W, then hit the remaining targets using W, e, and B.", "vi": "Nhảy qua cụm 'api-v2.dev/users' chỉ bằng 1 phím W, rồi chạm các mục tiêu còn lại với W, e, B." },
+          "hint": { "en": "W -> 'api-v2.dev/users', W -> 'status', e -> end of 'status', B -> back to 'api-v2.dev/users'.", "vi": "W -> 'api-v2.dev/users', W -> 'status', e -> cuối 'status', B -> về lại 'api-v2.dev/users'." },
+          "initial_lines": ["GET api-v2.dev/users status ok"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "cursor_sequence",
+            "target_positions": [
+              { "row": 1, "col": 4 },
+              { "row": 1, "col": 21 },
+              { "row": 1, "col": 26 },
+              { "row": 1, "col": 4 }
+            ]
+          },
+          "par_keys": 4
+        },
+        {
+          "title": { "en": "Multi-Line Code Hopping", "vi": "Nhảy từ trên nhiều dòng code" },
+          "objective": { "en": "Navigate across 3 lines using w, W, E, b to hit all 4 code tokens.", "vi": "Di chuyển qua 3 dòng code bằng w, W, E, b để chạm 4 điểm sáng." },
+          "hint": { "en": "Notice w wraps to the next line automatically! Or combine j with w/W/E.", "vi": "Phím w tự động nhảy xuống dòng sau khi hết dòng, hoặc kết hợp j với w/W/E." },
+          "filetype": "go",
+          "initial_lines": [
+            "pkg.Load(file-one.yaml)",
+            "srv.Bind(127.0.0.1:8080)",
+            "return ready"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "cursor_sequence",
+            "target_positions": [
+              { "row": 1, "col": 9 },
+              { "row": 2, "col": 9 },
+              { "row": 2, "col": 22 },
+              { "row": 3, "col": 7 }
+            ]
+          },
+          "par_keys": 9
+        }
+      ]
+    },
+    {
+      "id": "t2-02-line-edges",
+      "order": 2,
+      "title": { "en": "2.2 Line Boundaries (0, ^, $)", "vi": "2.2 Đầu và cuối dòng (0, ^, $)" },
+      "summary": { "en": "Snap instantly to column 0, first non-blank character, or end of line.", "vi": "Nhảy tức thì về cột 0, ký tự đầu dòng (bỏ thụt lề) hoặc cuối dòng." },
+      "theory": {
+        "en": "Moving across indented code becomes effortless with 3 keys:\n  • 0 : jump to column 0 (absolute start of line, including spaces)\n  • ^ : jump to the FIRST non-blank character on the line (ideal for indented code!)\n  • $ : jump to the LAST character of the line",
+        "vi": "Di chuyển trong mã nguồn có thụt lề trở nên cực nhanh với 3 phím:\n  • 0 : về cột đầu tiên của dòng (kể cả khoảng trắng)\n  • ^ : về KÝ TỰ ĐẦU TIÊN không phải khoảng trắng (rất hữu ích khi code có indent!)\n  • $ : nhảy tới ký tự CUỐI CÙNG của dòng"
+      },
+      "keys": [
+        { "keys": "0", "desc": { "en": "Absolute start of line", "vi": "Đầu dòng tuyệt đối (cột 0)" } },
+        { "keys": "^", "desc": { "en": "First non-blank character", "vi": "Ký tự đầu tiên khác khoảng trắng" } },
+        { "keys": "$", "desc": { "en": "End of line", "vi": "Cuối dòng" } }
+      ],
+      "help_ref": ":help left-right-motions",
+      "vimtutor_ref": "vimtutor Lesson 2.4",
+      "filetype": "go",
+      "discourage_arrows": true,
+      "skill_tags": ["line-motions"],
+      "exercises": [
+        {
+          "title": { "en": "Compare 0 vs ^ vs $", "vi": "Phân biệt 0, ^ và $" },
+          "objective": { "en": "Jump to end ($), first non-blank (^), column 0 (0), then down and end of line 2 ($).", "vi": "Nhảy lần lượt tới cuối dòng ($), ký tự đầu dòng (^), cột 0 (0), rồi xuống dòng 2 ra cuối dòng ($)." },
+          "hint": { "en": "Sequence: $ -> ^ -> 0 -> j -> $.", "vi": "Chuỗi phím: $ -> ^ -> 0 -> j -> $." },
+          "initial_lines": [
+            "    result := compute(x, y)",
+            "    return result"
+          ],
+          "initial_cursor": { "row": 1, "col": 14 },
+          "validation": {
+            "type": "cursor_sequence",
+            "target_positions": [
+              { "row": 1, "col": 26 },
+              { "row": 1, "col": 4 },
+              { "row": 1, "col": 0 },
+              { "row": 2, "col": 16 }
+            ]
+          },
+          "par_keys": 5
+        },
+        {
+          "title": { "en": "Deeply Indented Code Edges", "vi": "Nhảy mép dòng trong code thụt lề sâu" },
+          "objective": { "en": "Snap between first non-blank (^) and end ($) across 3 nested code lines.", "vi": "Bật qua lại giữa đầu lệnh (^) và cuối dòng ($) qua 3 dòng code lồng nhau." },
+          "hint": { "en": "Use ^ to skip all leading spaces instantly, j$ to land on the end of the next line!", "vi": "Dùng ^ để bỏ qua hết khoảng thụt lề, dùng j$ để xuống cuối dòng tiếp theo!" },
+          "initial_lines": [
+            "        if ready {",
+            "            send(payload)",
+            "        }"
+          ],
+          "initial_cursor": { "row": 1, "col": 14 },
+          "validation": {
+            "type": "cursor_sequence",
+            "target_positions": [
+              { "row": 1, "col": 8 },
+              { "row": 2, "col": 24 },
+              { "row": 2, "col": 12 },
+              { "row": 3, "col": 8 }
+            ]
+          },
+          "par_keys": 6
+        },
+        {
+          "title": { "en": "Fix Line Starts & Ends (^ + $ + x/r)", "vi": "Kết hợp ^ / $ để sửa đầu & cuối dòng" },
+          "objective": { "en": "Remove the stray '#' at the start of line 1 (^x) and stray '!' at the end of line 2 ($x).", "vi": "Xóa dấu '#' thừa ở đầu dòng 1 (^x) và dấu '!' thừa ở cuối dòng 2 ($x)." },
+          "hint": { "en": "Line 1: ^ x. Line 2: j $ x.", "vi": "Dòng 1: ^ x. Dòng 2: j $ x." },
+          "initial_lines": [
+            "    #return value",
+            "    fmt.Println(value)!"
+          ],
+          "initial_cursor": { "row": 1, "col": 12 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "    return value",
+              "    fmt.Println(value)"
+            ]
+          },
+          "par_keys": 5
+        }
+      ]
+    },
+    {
+      "id": "t2-03-find-char",
+      "order": 3,
+      "title": { "en": "2.3 Find Character on Line (f, F, t, T, ;, ,)", "vi": "2.3 Bắn tỉa ký tự trên dòng (f, F, t, T, ;, ,)" },
+      "summary": { "en": "Teleport directly onto or right before any character on the current line.", "vi": "Dịch chuyển tức thì tới đúng hoặc sát trước bất kỳ ký tự nào trên dòng." },
+      "theory": {
+        "en": "One of the highest-leverage skills from :help usr_03:\n  • f{c} / F{c} : jump forward / backward ONTO character {c}\n  • t{c} / T{c} : jump forward / backward right BEFORE / AFTER {c}\n  • ;           : repeat the last f/F/t/T in the SAME direction\n  • ,           : repeat in the OPPOSITE direction\n\nCombine with operators: dt\" deletes up to the closing quote; df, deletes through the comma!",
+        "vi": "Một trong những kỹ năng tăng tốc mạnh nhất từ :help usr_03:\n  • f{c} / F{c} : nhảy xuôi / ngược đáp ĐÚNG lên ký tự {c}\n  • t{c} / T{c} : nhảy xuôi / ngược đáp SÁT TRƯỚC / SÁT SAU {c}\n  • ;           : lặp lại lệnh f/F/t/T vừa dùng theo CÙNG chiều\n  • ,           : lặp lại theo CHIỀU NGƯỢC LẠI\n\nKết hợp với toán tử: dt\" xóa tới sát dấu nháy; df, xóa luôn cả dấu phẩy!"
+      },
+      "keys": [
+        { "keys": "f{c} / F{c}", "desc": { "en": "Jump onto next / prev {c}", "vi": "Nhảy lên {c} tiếp theo / trước đó" } },
+        { "keys": "t{c} / T{c}", "desc": { "en": "Jump till before / after {c}", "vi": "Nhảy sát trước / sau {c}" } },
+        { "keys": "; / ,", "desc": { "en": "Repeat find same / opposite", "vi": "Lặp lại cùng chiều / ngược chiều" } }
+      ],
+      "help_ref": ":help f",
+      "vimtutor_ref": ":help usr_03.txt (Finding a character)",
+      "filetype": "go",
+      "discourage_arrows": true,
+      "skill_tags": ["find-char"],
+      "exercises": [
+        {
+          "title": { "en": "Snipe Symbols with f, ;, F", "vi": "Bắn tỉa dấu câu bằng f, ;, F" },
+          "objective": { "en": "Hit ':', first '\"', second '\"', then jump back to '=' using f, ;, and F.", "vi": "Nhảy tới ':', dấu '\"' đầu, dấu '\"' sau, rồi lùi về '=' bằng f, ; và F." },
+          "hint": { "en": "f: -> f\" -> ; -> F=", "vi": "f: -> f\" -> ; -> F=" },
+          "initial_lines": ["url := \"https://vim.org/docs\" // port: 443"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "cursor_sequence",
+            "target_positions": [
+              { "row": 1, "col": 4 },
+              { "row": 1, "col": 7 },
+              { "row": 1, "col": 28 },
+              { "row": 1, "col": 5 }
+            ]
+          },
+          "par_keys": 7
+        },
+        {
+          "title": { "en": "Till Before Character (t, ;, ,)", "vi": "Dừng sát trước ký tự (t, ;, ,)" },
+          "objective": { "en": "Use t, (till comma) and ; / , to land right BEFORE each comma in the CSV row.", "vi": "Dùng t, (tới sát dấu phẩy) và ; / , để đáp ngay trước các dấu phẩy." },
+          "hint": { "en": "Press t, (lands on 'e' of 'one'), then ; (on 'o' of 'two'), then ; (on 'e' of 'three'), then , (back to 'o' of 'two')!", "vi": "Bấm t, (vào 'e' của 'one'), bấm ; (vào 'o' của 'two'), bấm ; (vào 'e' của 'three'), rồi bấm , để lùi lại!" },
+          "filetype": "text",
+          "initial_lines": ["one, two, three, four"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "cursor_sequence",
+            "target_positions": [
+              { "row": 1, "col": 2 },
+              { "row": 1, "col": 7 },
+              { "row": 1, "col": 14 },
+              { "row": 1, "col": 7 }
+            ]
+          },
+          "par_keys": 5
+        },
+        {
+          "title": { "en": "Snipe & Fix (f + r / dt)", "vi": "Bắn tỉa & Sửa nhanh (f + r / dt)" },
+          "objective": { "en": "Use f to jump to the semicolon ';' and replace it with ',' (f; r,), then delete 'REMOVE_ME' up to ')' using dt).", "vi": "Dùng f; r, để đổi ';' thành ',', sau đó nhảy tới 'R' và xóa 'REMOVE_ME' tới sát ')' bằng dt)." },
+          "hint": { "en": "f; r, -> fR dt) !", "vi": "f; r, -> fR dt) !" },
+          "initial_lines": ["call(alpha; beta, REMOVE_ME)"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": { "type": "text", "require_normal": true, "expected_lines": ["call(alpha, beta, )"] },
+          "par_keys": 9
+        }
+      ]
+    },
+    {
+      "id": "t2-04-lines-and-brackets",
+      "order": 4,
+      "title": { "en": "2.4 File Jumps (gg, G, {n}G, Ctrl-g) & Brackets (%)", "vi": "2.4 Nhảy dòng (gg, G, {n}G, Ctrl-g) & Cặp ngoặc (%)" },
+      "summary": { "en": "Jump to any line number and bounce between matching (), [], {}.", "vi": "Nhảy thẳng tới dòng bất kỳ và bật qua lại giữa các cặp ngoặc (), [], {}." },
+      "theory": {
+        "en": "From vimtutor Lessons 4.1 & 4.3:\n  • Ctrl-g : display current filename, line number, and percentage through file\n  • gg     : jump to the FIRST line of the file\n  • G      : jump to the LAST line of the file\n  • {n}G   : jump directly to line number {n} (e.g. 3G)\n  • %      : jump to the MATCHING bracket (), [], or {} (works even before the bracket on the same line!)",
+        "vi": "Từ vimtutor Bài 4.1 & 4.3:\n  • Ctrl-g : hiển thị tên file, số dòng hiện tại và % vị trí trong file\n  • gg     : nhảy lên dòng ĐẦU TIÊN của file\n  • G      : nhảy xuống dòng CUỐI CÙNG của file\n  • {n}G   : nhảy thẳng tới dòng số {n} (ví dụ 3G)\n  • %      : nhảy sang dấu ngoặc ĐỐI ỨNG (), [], hoặc {} (dùng được ngay cả khi con trỏ đứng trước ngoặc!)"
+      },
+      "keys": [
+        { "keys": "gg / G", "desc": { "en": "Top / Bottom of file", "vi": "Đầu file / Cuối file" } },
+        { "keys": "{n}G", "desc": { "en": "Jump to line n", "vi": "Nhảy tới dòng số n" } },
+        { "keys": "%", "desc": { "en": "Jump to matching bracket", "vi": "Nhảy tới dấu ngoặc đối ứng" } },
+        { "keys": "Ctrl-g", "desc": { "en": "Show file & cursor status", "vi": "Xem thông tin file & vị trí dòng" } }
+      ],
+      "help_ref": ":help %",
+      "vimtutor_ref": "vimtutor Lesson 4.1 & 4.3",
+      "filetype": "javascript",
+      "discourage_arrows": true,
+      "skill_tags": ["file-jumps", "matching-brackets"],
+      "exercises": [
+        {
+          "title": { "en": "Top, Bottom & Matching Brace (%)", "vi": "Đầu file, Cuối file & Ngoặc đối ứng (%)" },
+          "objective": { "en": "Jump to bottom (G), top (gg), line 3's '{', then bounce to its closing '}' with %.", "vi": "Nhảy xuống cuối (G), về đầu (gg), tới '{' dòng 3 rồi nhảy tới '}' bằng %." },
+          "hint": { "en": "G -> gg -> 3G f{ -> %", "vi": "G -> gg -> 3G f{ -> %" },
+          "initial_lines": [
+            "// File header",
+            "",
+            "function greet(name) {",
+            "  if (name) {",
+            "    return 'Hello ' + name;",
+            "  }",
+            "}",
+            "",
+            "// End of file"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "cursor_sequence",
+            "target_positions": [
+              { "row": 9, "col": 0 },
+              { "row": 1, "col": 0 },
+              { "row": 3, "col": 21 },
+              { "row": 7, "col": 0 }
+            ]
+          },
+          "par_keys": 9
+        },
+        {
+          "title": { "en": "Nested Brackets Bounce (%)", "vi": "Nhảy xuyên các cặp ngoặc lồng nhau (%)" },
+          "objective": { "en": "Bounce across (), [], and {} matching pairs using %!", "vi": "Bật qua lại các cặp ngoặc (), [], {} bằng phím %!" },
+          "hint": { "en": "Press % to hit ')' (on line 1), then j% to jump to ']' (line 5), then k% to jump from '}' to '{'!", "vi": "Nhấn % để nhảy tới ')', xuống dòng 2 nhấn % nhảy tới ']' dòng 5, rồi dùng % giữa các cặp ngoặc." },
+          "initial_lines": [
+            "const list = compute(a, (b + c));",
+            "const matrix = [",
+            "  { id: 1, ok: true },",
+            "  { id: 2, ok: false }",
+            "];"
+          ],
+          "initial_cursor": { "row": 1, "col": 20 },
+          "validation": {
+            "type": "cursor_sequence",
+            "target_positions": [
+              { "row": 1, "col": 31 },
+              { "row": 2, "col": 15 },
+              { "row": 5, "col": 0 },
+              { "row": 3, "col": 20 }
+            ]
+          },
+          "par_keys": 8
+        },
+        {
+          "title": { "en": "Delete Whole Block with d%", "vi": "Xóa trọn khối ngoặc bằng d%" },
+          "objective": { "en": "Jump to line 3 ('{') using 3G and delete the entire '{ ... }' block at once using d%!", "vi": "Nhảy tới dòng 3 bằng 3G, tới dấu '{' rồi xóa trọn cả khối '{ ... }' bằng d%!" },
+          "hint": { "en": "Press 3G f{ d% ! (Then clean any trailing space if needed.)", "vi": "Bấm 3G f{ d% !" },
+          "initial_lines": [
+            "// keep header",
+            "const keep = 1;",
+            "const data = {",
+            "  old: 1,",
+            "  legacy: 2",
+            "};",
+            "// keep footer"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "// keep header",
+              "const keep = 1;",
+              "const data = ;",
+              "// keep footer"
+            ]
+          },
+          "par_keys": 6
+        }
+      ]
+    },
+    {
+      "id": "t2-05-paragraphs-scrolling",
+      "order": 5,
+      "title": { "en": "2.5 Paragraphs ({, }) & Scrolling (Ctrl-d, Ctrl-u, zz, H/M/L)", "vi": "2.5 Nhảy khối ({, }) & Cuộn màn hình (Ctrl-d, Ctrl-u, zz, H/M/L)" },
+      "summary": { "en": "Fly across functions and blank-line blocks without counting lines.", "vi": "Lướt nhanh qua từng hàm/đoạn code và căn giữa màn hình không cần đếm dòng." },
+      "theory": {
+        "en": "From :help usr_03.txt (Scrolling around & Block motions):\n  • } / {         : jump forward / backward by PARAGRAPH (blank-line separated blocks!)\n  • Ctrl-d / Ctrl-u : scroll DOWN / UP half a screen\n  • zz / zt / zb  : center / top / bottom the current line on screen\n  • H / M / L     : move cursor to High (top), Middle, or Low (bottom) of the visible window",
+        "vi": "Từ :help usr_03.txt (Cuộn trang & Nhảy khối):\n  • } / {           : nhảy xuống / lên theo ĐOẠN (các khối ngăn cách bởi dòng trống!)\n  • Ctrl-d / Ctrl-u : cuộn XUỐNG / LÊN nửa màn hình\n  • zz / zt / zb    : đưa dòng hiện tại ra GIỮA / ĐỈNH / ĐÁY màn hình\n  • H / M / L       : nhảy con trỏ tới Đỉnh (High), Giữa (Middle), Đáy (Low) khung nhìn"
+      },
+      "keys": [
+        { "keys": "} / {", "desc": { "en": "Next / previous blank-line block", "vi": "Nhảy tới khối/đoạn sau / trước" } },
+        { "keys": "Ctrl-d / Ctrl-u", "desc": { "en": "Scroll down / up half screen", "vi": "Cuộn xuống / lên nửa trang" } },
+        { "keys": "zz", "desc": { "en": "Center cursor line on screen", "vi": "Căn dòng hiện tại ra giữa màn hình" } },
+        { "keys": "H / M / L", "desc": { "en": "Window Top / Middle / Bottom", "vi": "Đỉnh / Giữa / Đáy màn hình" } }
+      ],
+      "help_ref": ":help scroll.txt",
+      "vimtutor_ref": ":help usr_03.txt (Scrolling around)",
+      "filetype": "go",
+      "discourage_arrows": true,
+      "skill_tags": ["paragraphs", "scrolling"],
+      "exercises": [
+        {
+          "title": { "en": "Hop Between Functions (}, {)", "vi": "Nhảy giữa các hàm (}, {)" },
+          "objective": { "en": "Leap across the 3 functions using } and { to hit func two, func three, then back to func one.", "vi": "Nhảy qua 3 hàm bằng } và { để chạm func two, func three rồi quay về func one." },
+          "hint": { "en": "} j -> } j -> 2{ !", "vi": "} j -> } j -> 2{ !" },
+          "initial_lines": [
+            "func one() {",
+            "    return 1",
+            "}",
+            "",
+            "func two() {",
+            "    return 2",
+            "}",
+            "",
+            "func three() {",
+            "    return 3",
+            "}"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "cursor_sequence",
+            "target_positions": [
+              { "row": 5, "col": 0 },
+              { "row": 9, "col": 0 },
+              { "row": 1, "col": 0 }
+            ]
+          },
+          "par_keys": 7
+        },
+        {
+          "title": { "en": "Counted Paragraph Jumps (2}, 2{)", "vi": "Nhảy nhiều khối với số đếm (2}, 2{)" },
+          "objective": { "en": "Jump straight to Block 3 (2} j), then Block 4 (} j), then straight back to Block 2 (2{ j).", "vi": "Nhảy thẳng tới Block 3, rồi Block 4, rồi bật ngược về Block 2 bằng } và {." },
+          "hint": { "en": "2} j lands on Block 3; } j lands on Block 4; 3{ j lands on Block 2!", "vi": "2} j tới Block 3; } j tới Block 4; 3{ j về Block 2!" },
+          "filetype": "text",
+          "initial_lines": [
+            "Block 1: intro",
+            "line 1b",
+            "",
+            "Block 2: setup",
+            "line 2b",
+            "",
+            "Block 3: core",
+            "line 3b",
+            "",
+            "Block 4: finish",
+            "line 4b"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "cursor_sequence",
+            "target_positions": [
+              { "row": 7, "col": 0 },
+              { "row": 10, "col": 0 },
+              { "row": 4, "col": 0 }
+            ]
+          },
+          "par_keys": 9
+        },
+        {
+          "title": { "en": "Delete a Paragraph with d}", "vi": "Xóa trọn 1 khối bằng d}" },
+          "objective": { "en": "Jump to the middle 'UNUSED' block using } j and delete it (plus blank line) with d}!", "vi": "Nhảy xuống khối 'UNUSED' ở giữa bằng } j rồi xóa gọn cả khối bằng d}!" },
+          "hint": { "en": "Press } j to land on 'func unused()', then press d} dd (or d})!", "vi": "Bấm } j xuống 'func unused()', rồi bấm d} dd để xóa trọn khối và dòng trống!" },
+          "initial_lines": [
+            "func keepA() {",
+            "    return 1",
+            "}",
+            "",
+            "func unused() {",
+            "    return 0",
+            "}",
+            "",
+            "func keepB() {",
+            "    return 2",
+            "}"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "func keepA() {",
+              "    return 1",
+              "}",
+              "",
+              "func keepB() {",
+              "    return 2",
+              "}"
+            ]
+          },
+          "par_keys": 6
+        }
+      ]
+    },
+    {
+      "id": "t2-06-search",
+      "order": 6,
+      "title": { "en": "2.6 Searching (/, ?, n, N, *, #) & :noh", "vi": "2.6 Tìm kiếm (/, ?, n, N, *, #) & :noh" },
+      "summary": { "en": "Use search as your fastest long-range navigation tool across files.", "vi": "Dùng tìm kiếm như công cụ di chuyển tầm xa nhanh nhất trên cả file." },
+      "theory": {
+        "en": "From vimtutor Lessons 4.2 & 6.5 and :help usr_03:\n  • /{text}<Enter> : search FORWARD for {text}\n  • ?{text}<Enter> : search BACKWARD for {text}\n  • n / N          : jump to NEXT / PREVIOUS match\n  • * / #          : instantly search forward / backward for the word under the cursor!\n  • /\\cword        : one-off case-insensitive search (or :set ic)\n  • :noh           : clear search highlighting when done",
+        "vi": "Từ vimtutor Bài 4.2 & 6.5 và :help usr_03:\n  • /{chuỗi}<Enter> : tìm kiếm XUÔI\n  • ?{chuỗi}<Enter> : tìm kiếm NGƯỢC\n  • n / N           : nhảy tới kết quả TIẾP THEO / TRƯỚC ĐÓ\n  • * / #           : tìm ngay từ CHÍNH XÁC dưới con trỏ về sau / về trước!\n  • /\\cword         : tìm không phân biệt hoa thường 1 lần (hoặc :set ic)\n  • :noh            : tắt tô sáng tìm kiếm sau khi xong"
+      },
+      "keys": [
+        { "keys": "/pat / ?pat", "desc": { "en": "Search forward / backward", "vi": "Tìm xuôi / tìm ngược" } },
+        { "keys": "n / N", "desc": { "en": "Next / Previous match", "vi": "Kết quả sau / trước" } },
+        { "keys": "* / #", "desc": { "en": "Search word under cursor", "vi": "Tìm từ ngay dưới con trỏ" } },
+        { "keys": ":noh", "desc": { "en": "Clear search highlights", "vi": "Tắt tô sáng tìm kiếm" } }
+      ],
+      "help_ref": ":help pattern-searches",
+      "vimtutor_ref": "vimtutor Lesson 4.2 & 6.5",
+      "filetype": "text",
+      "discourage_arrows": true,
+      "skill_tags": ["search"],
+      "exercises": [
+        {
+          "title": { "en": "Forward Search & Next (/ + n)", "vi": "Tìm xuôi & nhảy tới kết quả thứ 2 (/ + n)" },
+          "objective": { "en": "Search for 'BUG' (/BUG<Enter>), press n to reach the SECOND 'BUG' on line 6, and change it to 'OK'.", "vi": "Tìm 'BUG' (/BUG<Enter>), nhấn n tới 'BUG' thứ hai ở dòng 6, rồi sửa thành 'OK'." },
+          "hint": { "en": "/BUG<Enter> -> n -> cwOK<Esc>.", "vi": "/BUG<Enter> -> n -> cwOK<Esc>." },
+          "initial_lines": [
+            "status: OK   // service auth",
+            "status: BUG  // keep this first one as is",
+            "status: OK   // service cache",
+            "status: OK   // service queue",
+            "status: OK   // service billing",
+            "status: BUG  // fix THIS second one to OK",
+            "status: OK   // service mailer"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "status: OK   // service auth",
+              "status: BUG  // keep this first one as is",
+              "status: OK   // service cache",
+              "status: OK   // service queue",
+              "status: OK   // service billing",
+              "status: OK  // fix THIS second one to OK",
+              "status: OK   // service mailer"
+            ]
+          },
+          "par_keys": 11
+        },
+        {
+          "title": { "en": "Search Word Under Cursor (* and n)", "vi": "Tìm nhanh từ dưới con trỏ (* và n)" },
+          "objective": { "en": "Cursor starts on 'targetToken'. Press * to jump to its second occurrence and delete that line (dd)!", "vi": "Con trỏ đang ở 'targetToken'. Nhấn * để nhảy ngay tới lần xuất hiện tiếp theo rồi xóa dòng đó (dd)!" },
+          "hint": { "en": "Just press * then dd — only 3 keystrokes!", "vi": "Chỉ cần bấm * rồi dd — đúng 3 phím!" },
+          "filetype": "javascript",
+          "initial_lines": [
+            "const targetToken = 'keep';",
+            "const otherA = 1;",
+            "const otherB = 2;",
+            "const otherC = 3;",
+            "debug(targetToken); // DELETE THIS LINE",
+            "return targetToken;"
+          ],
+          "initial_cursor": { "row": 1, "col": 6 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "const targetToken = 'keep';",
+              "const otherA = 1;",
+              "const otherB = 2;",
+              "const otherC = 3;",
+              "return targetToken;"
+            ]
+          },
+          "par_keys": 3
+        },
+        {
+          "title": { "en": "Backward Search (? and #)", "vi": "Tìm ngược lên trên (? và #)" },
+          "objective": { "en": "Starting at the bottom, search BACKWARD for 'ERR' (?ERR<Enter>) and change it to 'OK'.", "vi": "Bắt đầu từ cuối file, tìm NGƯỢC lên từ 'ERR' (?ERR<Enter>) rồi đổi thành 'OK'." },
+          "hint": { "en": "Type ?ERR<Enter>, then cwOK<Esc>!", "vi": "Gõ ?ERR<Enter>, sau đó cwOK<Esc>!" },
+          "initial_lines": [
+            "line 1: OK",
+            "line 2: ERR",
+            "line 3: OK",
+            "line 4: OK",
+            "line 5: OK",
+            "line 6: END"
+          ],
+          "initial_cursor": { "row": 6, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "line 1: OK",
+              "line 2: OK",
+              "line 3: OK",
+              "line 4: OK",
+              "line 5: OK",
+              "line 6: END"
+            ]
+          },
+          "par_keys": 10
+        }
+      ]
+    },
+    {
+      "id": "t2-07-marks-and-jumps",
+      "order": 7,
+      "title": { "en": "2.7 Marks (ma, 'a, `a) & Jump/Change Lists (Ctrl-o, g;)", "vi": "2.7 Đánh dấu Marks (ma, 'a, `a) & Lịch sử nhảy (Ctrl-o, g;)" },
+      "summary": { "en": "Drop bookmarks anywhere in code and teleport back instantly.", "vi": "Đặt dấu trang (bookmark) bất cứ đâu trong file và dịch chuyển về tức thì." },
+      "theory": {
+        "en": "From vimtutor2 Lesson 2.1.6 & :help usr_03.txt (Using marks):\n  • m{a-z} : set a local mark (e.g. ma sets mark 'a' on the current line & column)\n  • m{A-Z} : set a GLOBAL mark across files!\n  • '{a}   : jump to the START of the marked line\n  • `{a}   : jump to the EXACT line AND column of mark {a}\n  • ''     : bounce back to where you jumped from\n  • Ctrl-o / Ctrl-i : navigate BACKWARD / FORWARD through the Jump List (:jumps)\n  • g; / g,         : jump to your previous / next EDIT location (Change List!)",
+        "vi": "Từ vimtutor2 Bài 2.1.6 & :help usr_03.txt (Dùng Marks):\n  • m{a-z} : đặt dấu cục bộ trong file (vd: ma đặt dấu 'a' tại dòng & cột hiện tại)\n  • m{A-Z} : đặt dấu TOÀN CỤC (nhảy xuyên giữa các file!)\n  • '{a}   : nhảy về ĐẦU dòng đã đánh dấu\n  • `{a}   : nhảy về ĐÚNG dòng VÀ cột đã đánh dấu\n  • ''     : bật qua lại vị trí nhảy ngay trước đó\n  • Ctrl-o / Ctrl-i : lùi / tiến trong lịch sử nhảy Jump List (:jumps)\n  • g; / g,         : nhảy về vị trí VỪA SỬA GẦN NHẤT (Change List!)"
+      },
+      "keys": [
+        { "keys": "ma", "desc": { "en": "Set mark 'a' at cursor", "vi": "Đặt dấu 'a' tại vị trí con trỏ" } },
+        { "keys": "'a / `a", "desc": { "en": "Jump to mark 'a' (line / exact)", "vi": "Nhảy về dấu 'a' (dòng / chính xác)" } },
+        { "keys": "Ctrl-o / Ctrl-i", "desc": { "en": "Older / newer jump position", "vi": "Lùi / tiến trong Jump List" } },
+        { "keys": "g;", "desc": { "en": "Jump to last edit spot", "vi": "Nhảy về chỗ vừa sửa gần nhất" } }
+      ],
+      "help_ref": ":help marks",
+      "vimtutor_ref": "vimtutor2 Lesson 2.1.6 & :help usr_03.txt",
+      "filetype": "text",
+      "discourage_arrows": true,
+      "skill_tags": ["marks", "jump-list"],
+      "exercises": [
+        {
+          "title": { "en": "Bookmark, Edit Bottom & Return (ma -> G -> 'a)", "vi": "Đặt dấu, sửa cuối file & quay lại (ma -> G -> 'a)" },
+          "objective": { "en": "Move to line 3 ('BOOKMARK_HERE'), set mark 'a' (ma), jump to bottom (G), change 'TODO' -> 'DONE', then return to mark 'a' ('a).", "vi": "Tới dòng 3 ('BOOKMARK_HERE'), đặt dấu 'a' (ma), xuống cuối file (G), đổi 'TODO' -> 'DONE', rồi bật về dấu 'a' ('a)." },
+          "hint": { "en": "2j ma G cwDONE<Esc> 'a", "vi": "2j ma G cwDONE<Esc> 'a" },
+          "initial_lines": [
+            "line 1: header",
+            "line 2: setup",
+            "BOOKMARK_HERE",
+            "line 4: body",
+            "line 5: body",
+            "line 6: body",
+            "TODO"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "mark",
+            "mark_name": "a",
+            "expected_mark_row": 3,
+            "expected_cursor": { "row": 3, "col": -1 },
+            "require_normal": true,
+            "expected_lines": [
+              "line 1: header",
+              "line 2: setup",
+              "BOOKMARK_HERE",
+              "line 4: body",
+              "line 5: body",
+              "line 6: body",
+              "DONE"
+            ]
+          },
+          "par_keys": 13
+        },
+        {
+          "title": { "en": "Delete Down to a Mark (d'b)", "vi": "Xóa theo phạm vi tới Mark (d'b)" },
+          "objective": { "en": "Marks work as motions! Set mark 'b' on line 5 ('END_CUT'), return to line 2 ('START_CUT'), and delete lines 2–5 with d'b!", "vi": "Mark dùng làm motion được! Đặt dấu 'b' ở dòng 5 ('END_CUT'), lên dòng 2 ('START_CUT') rồi xóa cả vùng 2–5 bằng d'b!" },
+          "hint": { "en": "5G mb 2G d'b !", "vi": "5G mb 2G d'b !" },
+          "initial_lines": [
+            "KEEP_TOP",
+            "START_CUT",
+            "middle cut 1",
+            "middle cut 2",
+            "END_CUT",
+            "KEEP_BOTTOM"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "KEEP_TOP",
+              "KEEP_BOTTOM"
+            ]
+          },
+          "par_keys": 9
+        },
+        {
+          "title": { "en": "Exact Column Bookmark (`a)", "vi": "Quay về chính xác cả cột (`a)" },
+          "objective": { "en": "Move to 'V' in 'VIM_SPOT' (row 2 col 10), set mark 'a' (ma), jump to line 6 (G), then return to exact column with `a (backtick-a)!", "vi": "Tới chữ 'V' của 'VIM_SPOT' (dòng 2 cột 10), đặt ma, nhảy xuống cuối (G), rồi về đúng cột chữ 'V' bằng `a!" },
+          "hint": { "en": "j fV ma G `a ! (Notice backtick `a restores column, unlike 'a which goes to column 0.)", "vi": "j fV ma G `a ! (Khác với 'a chỉ về đầu dòng, dấu `a trả về đúng cả cột!)" },
+          "initial_lines": [
+            "row 1: top",
+            "prefix -> VIM_SPOT <- suffix",
+            "row 3: mid",
+            "row 4: mid",
+            "row 5: mid",
+            "row 6: bottom"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "mark",
+            "mark_name": "a",
+            "expected_mark_row": 2,
+            "expected_cursor": { "row": 2, "col": 10 },
+            "require_normal": true
+          },
+          "par_keys": 8
+        }
+      ]
+    }
+  ]
+}

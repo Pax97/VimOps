@@ -1,0 +1,31 @@
+# Compiled binaries
+/vimmaster
+/vimmaster.exe
+/bin/
+/dist/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Go test & coverage artifacts
+*.test
+*.out
+coverage.html
+
+# Local user data, config & debug logs
+progress.json
+progress.json.tmp
+config.toml
+vimmaster
+*.log
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~

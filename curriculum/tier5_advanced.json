@@ -1,0 +1,376 @@
+{
+  "id": "tier5-advanced",
+  "number": 5,
+  "level": { "en": "Advanced", "vi": "Nâng cao" },
+  "title": { "en": "Tier 5: Automation — Macros, :norm & Regex", "vi": "Chặng 5: Tự động hóa — Macros, :norm & Regex" },
+  "description": {
+    "en": "Covers :help usr_10, usr_26 & usr_27. Each lesson includes 3 progressive automation & regex drills.",
+    "vi": "Theo sát :help usr_10, usr_26 & usr_27. Mỗi bài gồm 3 bài thực hành tự động hóa & Regex tăng dần độ khó."
+  },
+  "help_manual": ":help usr_26.txt",
+  "lessons": [
+    {
+      "id": "t5-01-macros-basic",
+      "order": 1,
+      "title": { "en": "5.1 Recording & Replaying Macros (qa ... q, @a, 4@a)", "vi": "5.1 Ghi & Chạy lại Macro (qa ... q, @a, 4@a)" },
+      "summary": { "en": "Record a multi-step edit once and replay it across many lines effortlessly.", "vi": "Ghi chuỗi thao tác phức tạp một lần rồi chạy lại cho hàng loạt dòng." },
+      "theory": {
+        "en": "From :help complex-repeat & :help usr_10.txt:\n  1. qa   : start recording keystrokes into register 'a'\n  2. ...  : perform the edit cleanly on ONE line (TIP: anchor with 0 or ^, finish with j!)\n  3. q    : stop recording\n  4. @a   : replay macro 'a' once (@@ repeats the last played macro)\n  5. 4@a  : replay macro 'a' 4 times!",
+        "vi": "Từ :help complex-repeat & :help usr_10.txt:\n  1. qa   : bắt đầu ghi phím bấm vào thanh ghi 'a'\n  2. ...  : sửa gọn trên 1 DÒNG (MẸO: luôn mở đầu bằng 0 hoặc ^ và kết thúc bằng j!)\n  3. q    : dừng ghi\n  4. @a   : chạy lại macro 'a' 1 lần (@@ chạy lại macro gần nhất)\n  5. 4@a  : chạy macro 'a' 4 lần liên tiếp!"
+      },
+      "keys": [
+        { "keys": "qa ... q", "desc": { "en": "Record macro into register 'a'", "vi": "Ghi macro vào thanh ghi 'a'" } },
+        { "keys": "@a / @@", "desc": { "en": "Replay macro 'a' / last macro", "vi": "Chạy macro 'a' / macro gần nhất" } },
+        { "keys": "{n}@a", "desc": { "en": "Replay macro 'a' n times", "vi": "Chạy macro 'a' n lần" } }
+      ],
+      "help_ref": ":help complex-repeat",
+      "vimtutor_ref": ":help usr_10.txt (Recording changes)",
+      "filetype": "json",
+      "discourage_arrows": true,
+      "skill_tags": ["macros"],
+      "exercises": [
+        {
+          "title": { "en": "Wrap Plain Words as JSON Strings", "vi": "Bọc danh sách từ thành chuỗi JSON" },
+          "objective": { "en": "Wrap EVERY fruit in double quotes with a trailing comma (apple -> \"apple\",) using a macro!", "vi": "Bọc MỖI dòng trong dấu nháy kép kèm dấu phẩy cuối (apple -> \"apple\",) bằng Macro!" },
+          "hint": { "en": "qa I\"<Esc> A\",<Esc> j q  then 4@a !", "vi": "qa I\"<Esc> A\",<Esc> j q  rồi bấm 4@a !" },
+          "initial_lines": ["apple", "banana", "cherry", "dragonfruit", "elderberry"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": ["\"apple\",", "\"banana\",", "\"cherry\",", "\"dragonfruit\",", "\"elderberry\","]
+          },
+          "par_keys": 15
+        },
+        {
+          "title": { "en": "Transform Key=Value to JS Const", "vi": "Chuyển KEY=VAL thành khai báo const JS" },
+          "objective": { "en": "Transform each 'name value' line into 'const name = value;' using a macro (qa ... q + 3@a)!", "vi": "Chuyển mỗi dòng 'name value' thành 'const name = value;' bằng Macro (qa ... q + 3@a)!" },
+          "hint": { "en": "qa Iconst <Esc> f r= i <Esc> l i <Esc> A;<Esc> j q (or f s = <Esc> A;<Esc> j q), then 3@a!", "vi": "qa Iconst <Esc> w i= <Esc> A;<Esc> j q — rồi bấm 3@a!" },
+          "filetype": "javascript",
+          "initial_lines": [
+            "host \"localhost\"",
+            "port 8080",
+            "debug true",
+            "retries 3"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "const host = \"localhost\";",
+              "const port = 8080;",
+              "const debug = true;",
+              "const retries = 3;"
+            ]
+          },
+          "par_keys": 20
+        },
+        {
+          "title": { "en": "Delete Second Column Across 5 Lines", "vi": "Xóa cột thứ hai trên 5 dòng bằng Macro" },
+          "objective": { "en": "Keep ONLY the first word on each line (remove ': ...') across all 5 lines using a macro!", "vi": "Chỉ giữ lại từ đầu tiên trên mỗi dòng (xóa từ dấu ':' tới cuối dòng) bằng Macro!" },
+          "hint": { "en": "qa 0 f: D j q  then 4@a !", "vi": "qa 0 f: D j q  rồi bấm 4@a !" },
+          "filetype": "text",
+          "initial_lines": [
+            "auth: port 8001",
+            "billing: port 8002",
+            "cache: port 8003",
+            "queue: port 8004",
+            "search: port 8005"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": ["auth", "billing", "cache", "queue", "search"]
+          },
+          "par_keys": 11
+        }
+      ]
+    },
+    {
+      "id": "t5-02-normal-command",
+      "order": 2,
+      "title": { "en": "5.2 The :norm Command (:%norm, :'<,'>norm)", "vi": "5.2 Sức mạnh của :norm (:%norm, :'<,'>norm)" },
+      "summary": { "en": "Run ANY Normal-mode key sequence across a range of lines in one command.", "vi": "Chạy BẤT KỲ chuỗi phím Normal nào đồng loạt trên cả file hoặc vùng Visual." },
+      "theory": {
+        "en": "From :help :normal — often even faster than recording a macro!\n\n  :{range}norm {normal-mode keys}\n\nExamples:\n  • :%norm A;       : append ';' to EVERY line!\n  • :%norm I- [ ]   : turn every line into a Markdown checkbox!\n  • :2,4norm f:D    : delete from ':' to end on lines 2–4!",
+        "vi": "Từ :help :normal — thường nhanh hơn cả ghi Macro!\n\n  :{phạm vi}norm {chuỗi phím Normal}\n\nVí dụ thực chiến:\n  • :%norm A;       : thêm ';' vào cuối MỌI dòng!\n  • :%norm I- [ ]   : biến mọi dòng thành checkbox Markdown!\n  • :2,4norm f:D    : xóa từ ':' tới cuối dòng trên dòng 2–4!"
+      },
+      "keys": [
+        { "keys": ":%norm A;", "desc": { "en": "Run 'A;' on every line", "vi": "Chạy 'A;' trên mọi dòng" } },
+        { "keys": ":'<,'>norm ...", "desc": { "en": "Run Normal keys on visual lines", "vi": "Chạy phím Normal trên vùng Visual" } }
+      ],
+      "help_ref": ":help :normal",
+      "vimtutor_ref": ":help usr_10.txt",
+      "filetype": "markdown",
+      "discourage_arrows": true,
+      "skill_tags": ["normal-command", "automation"],
+      "exercises": [
+        {
+          "title": { "en": "Markdown Checklist (:%norm I- [ ] )", "vi": "Tạo checklist Markdown (:%norm I- [ ] )" },
+          "objective": { "en": "Turn all 5 items into '- [ ] item' in ONE command: :%norm I- [ ] <Enter>!", "vi": "Biến cả 5 dòng thành '- [ ] ...' bằng 1 lệnh: :%norm I- [ ] <Enter>!" },
+          "hint": { "en": ":%norm I- [ ] <Enter> (remember trailing space after ']').", "vi": ":%norm I- [ ] <Enter> (nhớ có dấu cách sau ']')." },
+          "initial_lines": ["Learn motions", "Master text objects", "Practice registers", "Record macros", "Ship VimMaster"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "- [ ] Learn motions",
+              "- [ ] Master text objects",
+              "- [ ] Practice registers",
+              "- [ ] Record macros",
+              "- [ ] Ship VimMaster"
+            ]
+          },
+          "par_keys": 15
+        },
+        {
+          "title": { "en": "Delete Trailing Comments Everywhere (:%norm f#D)", "vi": "Xóa chú thích cuối mọi dòng (:%norm f#D)" },
+          "objective": { "en": "Remove the '# ...' comment on EVERY line in one command: :%norm f#D<Enter>!", "vi": "Xóa phần ghi chú '# ...' trên MỌI dòng chỉ bằng :%norm f#D<Enter>!" },
+          "hint": { "en": "Type :%norm f#D<Enter>!", "vi": "Gõ :%norm f#D<Enter>!" },
+          "filetype": "python",
+          "initial_lines": [
+            "a = 1 # temp",
+            "b = 2 # debug",
+            "c = 3 # todo",
+            "d = 4 # old"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": ["a = 1", "b = 2", "c = 3", "d = 4"]
+          },
+          "par_keys": 12
+        },
+        {
+          "title": { "en": "Range :norm on Selected Lines (:2,4norm ...)", "vi": "Chạy :norm riêng trên phạm vi dòng (:2,4norm)" },
+          "objective": { "en": "Uppercase ONLY the first word on lines 2–4 (keep lines 1 & 5 untouched) using :2,4norm gUiw<Enter>!", "vi": "Chỉ VIẾT HOA từ đầu tiên trên các dòng 2–4 (giữ nguyên dòng 1 & 5) bằng :2,4norm gUiw<Enter>!" },
+          "hint": { "en": ":2,4norm gUiw<Enter> (or select lines 2–4 with V 2j then :norm gUiw<Enter>)!", "vi": ":2,4norm gUiw<Enter> (hoặc bôi đen dòng 2–4 bằng V 2j rồi :norm gUiw<Enter>)!" },
+          "filetype": "text",
+          "initial_lines": [
+            "header: keep lowercase",
+            "warn: low disk",
+            "error: timeout",
+            "fatal: crash",
+            "footer: keep lowercase"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "header: keep lowercase",
+              "WARN: low disk",
+              "ERROR: timeout",
+              "FATAL: crash",
+              "footer: keep lowercase"
+            ]
+          },
+          "par_keys": 15
+        }
+      ]
+    },
+    {
+      "id": "t5-03-macros-visual-edit",
+      "order": 3,
+      "title": { "en": "5.3 Advanced Macros (:'<,'>norm @a & Editing Macros)", "vi": "5.3 Macro nâng cao (:'<,'>norm @a & Sửa trực tiếp Macro)" },
+      "summary": { "en": "Apply a macro safely across non-uniform lines with :%norm @a and edit macros in place.", "vi": "Chạy macro an toàn trên dữ liệu có dòng trống bằng :%norm @a và sửa macro không cần ghi lại." },
+      "theory": {
+        "en": "Why Masters prefer `:%norm @a` / `:'<,'>norm @a` over `10@a`:\n  • `10@a` aborts if ANY line fails a motion (like a blank line or comment).\n  • `:%norm @a` runs `@a` independently per line — non-matching lines are gracefully skipped!\n\nEdit a Macro without re-recording:\n  • `\"ap` pastes register 'a' into the buffer -> edit it -> `0\"ay$` saves it back!",
+        "vi": "Tại sao cao thủ thích `:%norm @a` hơn `10@a`:\n  • `10@a` sẽ dừng hẳn nếu gặp 1 dòng trống hoặc dòng không khớp.\n  • `:%norm @a` chạy `@a` độc lập trên TỪNG DÒNG — dòng không khớp tự động được bỏ qua!\n\nSửa Macro không cần ghi lại:\n  • `\"ap` dán macro 'a' ra buffer -> sửa chữ sai -> `0\"ay$` lưu ngược lại thanh ghi 'a'!"
+      },
+      "keys": [
+        { "keys": ":%norm @a", "desc": { "en": "Run macro 'a' safely on every line", "vi": "Chạy macro 'a' an toàn trên từng dòng" } },
+        { "keys": "\"ap", "desc": { "en": "Paste macro 'a' to inspect/edit", "vi": "Dán macro 'a' ra buffer để sửa" } },
+        { "keys": "0\"ay$", "desc": { "en": "Yank edited macro back into 'a'", "vi": "Lưu lại macro đã sửa vào 'a'" } }
+      ],
+      "help_ref": ":help complex-repeat",
+      "vimtutor_ref": ":help usr_10.txt",
+      "filetype": "yaml",
+      "discourage_arrows": true,
+      "skill_tags": ["macros", "normal-command"],
+      "exercises": [
+        {
+          "title": { "en": "Safe Macro Across Blank Lines (:%norm @a)", "vi": "Chạy Macro vượt qua dòng trống (:%norm @a)" },
+          "objective": { "en": "Uppercase ONLY the key before ':' on every non-empty line using qa 0gUf: q then :%norm @a<Enter>!", "vi": "VIẾT HOA chỉ tên khóa trước dấu ':' trên mọi dòng có dữ liệu bằng qa 0gUf: q rồi :%norm @a<Enter>!" },
+          "hint": { "en": "qa 0gUf: q  ->  :%norm @a<Enter>", "vi": "qa 0gUf: q  ->  :%norm @a<Enter>" },
+          "initial_lines": ["host: localhost", "port: 8080", "", "user: admin", "role: master"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": ["HOST: localhost", "PORT: 8080", "", "USER: admin", "ROLE: master"]
+          },
+          "par_keys": 18
+        },
+        {
+          "title": { "en": "Skip Header Lines with :2,$norm @a", "vi": "Bỏ qua dòng tiêu đề bằng :2,$norm @a" },
+          "objective": { "en": "Quote the value after '=' on lines 2–5 (skipping the '# config' header and blank line) using a macro + :2,$norm @a!", "vi": "Bọc giá trị sau '=' trong nháy kép (vd: A=1 -> A=\"1\") từ dòng 2 trở đi bằng Macro + :2,$norm @a!" },
+          "hint": { "en": "On line 2: qa 0 f= a\"<Esc> A\"<Esc> q  ->  :3,$norm @a<Enter> !", "vi": "Ở dòng 2: qa 0 f= a\"<Esc> A\"<Esc> q  ->  :3,$norm @a<Enter> !" },
+          "filetype": "text",
+          "initial_lines": ["# config", "A=one", "B=two", "", "C=three"],
+          "initial_cursor": { "row": 2, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": ["# config", "A=\"one\"", "B=\"two\"", "", "C=\"three\""]
+          },
+          "par_keys": 24
+        },
+        {
+          "title": { "en": "Macro Inside Brackets Across Scattered Lines", "vi": "Macro dọn ngoặc trên nhiều dòng không đều" },
+          "objective": { "en": "Replace every string inside \"...\" across lines 1–5 with \"REDACTED\" (blank/comment lines untouched) using qa f\"ci\"REDACTED<Esc> q + :%norm @a!", "vi": "Đổi mọi chuỗi trong \"...\" thành \"REDACTED\" (giữ nguyên dòng không có dấu nháy) bằng Macro + :%norm @a!" },
+          "hint": { "en": "Line 1: qa 0 f\" ci\"REDACTED<Esc> q  ->  :%norm @a<Enter> !", "vi": "Dòng 1: qa 0 f\" ci\"REDACTED<Esc> q  ->  :%norm @a<Enter> !" },
+          "filetype": "javascript",
+          "initial_lines": [
+            "token = \"abc123\";",
+            "// keep comment",
+            "secret = \"xyz999\";",
+            "",
+            "apiKey = \"secret_key\";"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "token = \"REDACTED\";",
+              "// keep comment",
+              "secret = \"REDACTED\";",
+              "",
+              "apiKey = \"REDACTED\";"
+            ]
+          },
+          "par_keys": 28
+        }
+      ]
+    },
+    {
+      "id": "t5-04-regex-capture",
+      "order": 4,
+      "title": { "en": "5.4 Regex Capture Groups (\\v, (..), \\1, \\2, \\U)", "vi": "5.4 Nhóm bắt Regex (\\v, (..), \\1, \\2, \\U)" },
+      "summary": { "en": "Restructure text and swap columns cleanly with Vim's Very Magic (\\v) regex.", "vi": "Đảo cột, định dạng lại văn bản siêu gọn bằng Regex Very Magic (\\v)." },
+      "theory": {
+        "en": "From :help usr_27.txt & :help magic:\nPrefixing with \\v ('very magic') gives modern clean regex syntax without escaping ( ) + !\n  • :%s/\\v(\\w+), (\\w+)/\\2 \\1/g : swap 'Last, First' -> 'First Last'\n  • \\1, \\2 ... : captured groups\n  • \\U / \\L / \\u / \\l : transform case in replacement (\\U\\1 uppercases group 1!)\n  • &           : entire matched text",
+        "vi": "Từ :help usr_27.txt & :help magic:\nThêm \\v ('very magic') ở đầu mẫu để dùng cú pháp regex gọn không cần nhiều dấu \\!\n  • :%s/\\v(\\w+), (\\w+)/\\2 \\1/g : đảo 'Họ, Tên' -> 'Tên Họ'\n  • \\1, \\2 ... : các nhóm bắt được\n  • \\U / \\L / \\u / \\l : chuyển HOA/thường ngay trong chuỗi thay thế (vd: \\U\\1 viết hoa nhóm 1!)\n  • &           : toàn bộ chuỗi khớp"
+      },
+      "keys": [
+        { "keys": "\\v", "desc": { "en": "Very magic regex (clean syntax)", "vi": "Regex hiện đại không cần nhiều \\" } },
+        { "keys": "\\1 / \\2", "desc": { "en": "Reference capture groups", "vi": "Gọi lại nhóm bắt số 1, số 2" } },
+        { "keys": "\\U / \\L", "desc": { "en": "Uppercase / lowercase replacement", "vi": "Viết HOA / thường trong phần thay thế" } }
+      ],
+      "help_ref": ":help usr_27.txt",
+      "vimtutor_ref": ":help usr_27.txt & :help sub-replace-special",
+      "filetype": "text",
+      "discourage_arrows": true,
+      "skill_tags": ["regex", "substitute"],
+      "exercises": [
+        {
+          "title": { "en": "Swap Columns (Last, First -> First Last)", "vi": "Đảo cột (Last, First -> First Last)" },
+          "objective": { "en": "Swap every 'Last, First' line into 'First Last' using :%s/\\v(\\w+), (\\w+)/\\2 \\1/g<Enter>!", "vi": "Đảo tất cả 'Last, First' thành 'First Last' bằng :%s/\\v(\\w+), (\\w+)/\\2 \\1/g<Enter>!" },
+          "hint": { "en": ":%s/\\v(\\w+), (\\w+)/\\2 \\1/g<Enter>", "vi": ":%s/\\v(\\w+), (\\w+)/\\2 \\1/g<Enter>" },
+          "initial_lines": ["Moolenaar, Bram", "Thompson, Ken", "Ritchie, Dennis", "Torvalds, Linus"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": ["Bram Moolenaar", "Ken Thompson", "Dennis Ritchie", "Linus Torvalds"]
+          },
+          "par_keys": 28
+        },
+        {
+          "title": { "en": "Convert ENV to JSON with Capture Groups", "vi": "Chuyển KEY=VAL thành JSON bằng Capture Groups" },
+          "objective": { "en": "Convert 'KEY=VAL' -> '\"KEY\": \"VAL\"' on all 3 lines using :%s/\\v(\\w+)=(\\w+)/\"\\1\": \"\\2\"/g<Enter>!", "vi": "Chuyển 'KEY=VAL' -> '\"KEY\": \"VAL\"' trên cả 3 dòng bằng :%s/\\v(\\w+)=(\\w+)/\"\\1\": \"\\2\"/g<Enter>!" },
+          "hint": { "en": ":%s/\\v(\\w+)=(\\w+)/\"\\1\": \"\\2\"/g<Enter>", "vi": ":%s/\\v(\\w+)=(\\w+)/\"\\1\": \"\\2\"/g<Enter>" },
+          "filetype": "json",
+          "initial_lines": ["host=localhost", "port=5432", "mode=prod"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": ["\"host\": \"localhost\"", "\"port\": \"5432\"", "\"mode\": \"prod\""]
+          },
+          "par_keys": 32
+        },
+        {
+          "title": { "en": "Uppercase Captured Group (\\U\\1)", "vi": "Chuyển HOA nhóm bắt bằng \\U\\1" },
+          "objective": { "en": "Convert 'snake_case' keys before '=' into UPPERCASE (db_host=1 -> DB_HOST=1) using :%s/\\v^(\\w+)=/\\U\\1=/<Enter>!", "vi": "Viết HOA tên biến trước dấu '=' (db_host=1 -> DB_HOST=1) bằng :%s/\\v^(\\w+)=/\\U\\1=/<Enter>!" },
+          "hint": { "en": ":%s/\\v^(\\w+)=/\\U\\1=/<Enter>", "vi": ":%s/\\v^(\\w+)=/\\U\\1=/<Enter>" },
+          "initial_lines": ["db_host=localhost", "db_port=5432", "db_name=vim"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": ["DB_HOST=localhost", "DB_PORT=5432", "DB_NAME=vim"]
+          },
+          "par_keys": 23
+        }
+      ]
+    },
+    {
+      "id": "t5-05-regex-expression",
+      "order": 5,
+      "title": { "en": "5.5 Expression Substitute (:%s/\\d\\+/\\=submatch(0)*2/g)", "vi": "5.5 Thay thế bằng Biểu thức (:%s/\\d\\+/\\=submatch(0)*2/g)" },
+      "summary": { "en": "Run live calculations on every regex match across an entire file.", "vi": "Tính toán động trực tiếp trên mọi kết quả khớp Regex trên toàn file." },
+      "theory": {
+        "en": "From :help sub-replace-expression — true Vim wizardry:\nStart the replacement part of :s with `\\=` to evaluate ANY Vimscript expression!\n  • `submatch(0)` : full matched string\n  • `line('.')`   : current line number\n  • `:%s/\\d\\+/\\=submatch(0)*2/g` doubles EVERY number in the file!\n  • `:%s/^/\\=line('.').'. '/` prepends '1. ', '2. ', '3. '!",
+        "vi": "Từ :help sub-replace-expression — phép thuật thực thụ của Vim:\nBắt đầu phần thay thế bằng `\\=` để chạy BẤT KỲ biểu thức Vimscript nào!\n  • `submatch(0)` : toàn bộ chuỗi khớp\n  • `line('.')`   : số thứ tự dòng hiện tại\n  • `:%s/\\d\\+/\\=submatch(0)*2/g` nhân đôi MỌI con số!\n  • `:%s/^/\\=line('.').'. '/` tự đánh số '1. ', '2. ', '3. '!"
+      },
+      "keys": [
+        { "keys": "\\=expr", "desc": { "en": "Evaluate expression in :s", "vi": "Tính biểu thức ngay trong :s" } },
+        { "keys": "submatch(0)", "desc": { "en": "Current regex match text", "vi": "Giá trị chuỗi đang khớp" } },
+        { "keys": "line('.')", "desc": { "en": "Current line number", "vi": "Số thứ tự dòng hiện tại" } }
+      ],
+      "help_ref": ":help sub-replace-expression",
+      "vimtutor_ref": ":help usr_27.txt",
+      "filetype": "yaml",
+      "discourage_arrows": true,
+      "skill_tags": ["regex", "expression-substitute", "master"],
+      "exercises": [
+        {
+          "title": { "en": "Double Every Number (submatch(0)*2)", "vi": "Nhân đôi mọi con số (submatch(0)*2)" },
+          "objective": { "en": "Double EVERY price number (10 -> 20, 25 -> 50, 100 -> 200) using :%s/\\d\\+/\\=submatch(0)*2/g<Enter>!", "vi": "Nhân đôi TẤT CẢ giá tiền (10 -> 20, 25 -> 50, 100 -> 200) bằng :%s/\\d\\+/\\=submatch(0)*2/g<Enter>!" },
+          "hint": { "en": ":%s/\\d\\+/\\=submatch(0)*2/g<Enter>", "vi": ":%s/\\d\\+/\\=submatch(0)*2/g<Enter>" },
+          "initial_lines": ["coffee: 10", "ramen: 25", "keyboard: 100"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": ["coffee: 20", "ramen: 50", "keyboard: 200"]
+          },
+          "par_keys": 28
+        },
+        {
+          "title": { "en": "Auto-Number Every Line with line('.')", "vi": "Đánh số đầu dòng tự động bằng line('.')" },
+          "objective": { "en": "Prepend '1. ', '2. ', '3. ', '4. ' to each line using :%s/^/\\=line('.').'. '/<Enter>!", "vi": "Thêm '1. ', '2. ', '3. ', '4. ' vào đầu mỗi dòng bằng :%s/^/\\=line('.').'. '/<Enter>!" },
+          "hint": { "en": ":%s/^/\\=line('.').'. '/<Enter>", "vi": ":%s/^/\\=line('.').'. '/<Enter>" },
+          "filetype": "text",
+          "initial_lines": ["alpha", "beta", "gamma", "delta"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": ["1. alpha", "2. beta", "3. gamma", "4. delta"]
+          },
+          "par_keys": 25
+        },
+        {
+          "title": { "en": "Add +1000 Offset to All Ports", "vi": "Cộng thêm +1000 cho mọi cổng (port)" },
+          "objective": { "en": "Shift all port numbers up by +1000 (8001 -> 9001, etc.) using :%s/\\d\\+/\\=submatch(0)+1000/g<Enter>!", "vi": "Tăng toàn bộ số cổng thêm +1000 (8001 -> 9001...) bằng :%s/\\d\\+/\\=submatch(0)+1000/g<Enter>!" },
+          "hint": { "en": ":%s/\\d\\+/\\=submatch(0)+1000/g<Enter>", "vi": ":%s/\\d\\+/\\=submatch(0)+1000/g<Enter>" },
+          "initial_lines": ["auth: 8001", "api: 8002", "admin: 8003"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": ["auth: 9001", "api: 9002", "admin: 9003"]
+          },
+          "par_keys": 31
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,682 @@
+{
+  "id": "tier3-grammar",
+  "number": 3,
+  "level": { "en": "Intermediate", "vi": "Trung cấp" },
+  "title": { "en": "Tier 3: Vim Grammar, Visual & Text Objects", "vi": "Chặng 3: Ngữ pháp Vim, Visual & Text Objects" },
+  "description": {
+    "en": "Covers 100% of vimtutor Lessons 2, 3, 4.4, 5, 6.4, vimtutor2 2.1.1 & :help usr_04. Each lesson includes 3 progressive drills.",
+    "vi": "Phủ 100% vimtutor Bài 2, 3, 4.4, 5, 6.4, vimtutor2 2.1.1 & :help usr_04. Mỗi bài gồm 3 bài thực hành tăng dần độ khó."
+  },
+  "help_manual": ":help usr_04.txt",
+  "lessons": [
+    {
+      "id": "t3-01-delete-operator",
+      "order": 1,
+      "title": { "en": "3.1 Delete Operator + Motion (dw, d$, dd, 2dd)", "vi": "3.1 Toán tử xóa + Di chuyển (dw, d$, dd, 2dd)" },
+      "summary": { "en": "Combine operator 'd' with any motion and count.", "vi": "Kết hợp toán tử xóa 'd' với mọi lệnh di chuyển và số đếm." },
+      "theory": {
+        "en": "Welcome to Vim Grammar (from vimtutor Lessons 2.1–2.6 & :help operator):\n\n  [count] + [operator] + [motion]\n\nExamples with operator 'd' (delete):\n  • dw  : delete from cursor to start of next word\n  • de  : delete to end of current word (keeps trailing space)\n  • d$  : delete to end of line (shorthand: D)\n  • dd  : delete ENTIRE line (doubling any operator acts linewise)\n  • 2dd : delete 2 lines",
+        "vi": "Chào mừng đến với Ngữ pháp Vim (vimtutor Bài 2.1–2.6 & :help operator):\n\n  [số lần] + [toán tử] + [di chuyển]\n\nVí dụ với toán tử 'd' (delete — xóa):\n  • dw  : xóa từ con trỏ tới đầu từ kế tiếp\n  • de  : xóa tới cuối từ hiện tại (giữ dấu cách sau)\n  • d$  : xóa tới cuối dòng (phím tắt: D)\n  • dd  : xóa CẢ DÒNG (gõ lặp toán tử tác động lên cả dòng)\n  • 2dd : xóa 2 dòng liên tiếp"
+      },
+      "keys": [
+        { "keys": "dw / de", "desc": { "en": "Delete word / to end of word", "vi": "Xóa từ / tới cuối từ" } },
+        { "keys": "d$ / D", "desc": { "en": "Delete to end of line", "vi": "Xóa đến cuối dòng" } },
+        { "keys": "dd / 2dd", "desc": { "en": "Delete 1 line / 2 lines", "vi": "Xóa 1 dòng / 2 dòng" } }
+      ],
+      "help_ref": ":help operator",
+      "vimtutor_ref": "vimtutor Lesson 2.1, 2.2, 2.5 & 2.6",
+      "filetype": "text",
+      "discourage_arrows": true,
+      "skill_tags": ["operators", "delete"],
+      "exercises": [
+        {
+          "title": { "en": "Delete Words & Trailing Notes (dw, D)", "vi": "Xóa từ thừa & cuối dòng (dw, D)" },
+          "objective": { "en": "Remove extra word 'paper' (dw) and delete the trailing '# ...' note on line 2 (D).", "vi": "Xóa từ 'paper' thừa ở dòng 1 (dw) và xóa ghi chú '# ...' cuối dòng 2 (D)." },
+          "hint": { "en": "Line 1: 3w dw. Line 2: j f# D.", "vi": "Dòng 1: 3w dw. Dòng 2: j f# D." },
+          "initial_lines": [
+            "There are some paper words here.",
+            "Clean code stays simple # delete this trailing note"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "There are some words here.",
+              "Clean code stays simple"
+            ]
+          },
+          "par_keys": 8
+        },
+        {
+          "title": { "en": "Counted Word & Line Deletes (2dw, 3dd)", "vi": "Xóa kèm số đếm (2dw, 3dd)" },
+          "objective": { "en": "Delete BOTH 'bad' words on line 1 (2dw) and delete all 3 'JUNK' lines at once (3dd).", "vi": "Xóa cả 2 từ 'bad' ở dòng 1 (2dw) và xóa 3 dòng 'JUNK' cùng lúc (3dd)." },
+          "hint": { "en": "Line 1: w 2dw (or d2w). Line 2: j 3dd.", "vi": "Dòng 1: w 2dw. Dòng 2: j 3dd." },
+          "initial_lines": [
+            "Keep bad bad clean text.",
+            "JUNK 1",
+            "JUNK 2",
+            "JUNK 3",
+            "Final line."
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "Keep clean text.",
+              "Final line."
+            ]
+          },
+          "par_keys": 8
+        },
+        {
+          "title": { "en": "Delete with Custom Motions (dt;, d0)", "vi": "Kết hợp d với motion nâng cao (dt;, d0)" },
+          "objective": { "en": "Line 1: delete 'REMOVE_PREFIX_' using dtR? No — delete up to 'keep' (dtk) or 2dw; Line 2: delete everything after 'ok' up to ';' (dt;).", "vi": "Dòng 1: xóa tiền tố 'OLD_' để còn 'keep = 1;'. Dòng 2: xóa ' + extra' trước dấu ';' bằng dt;." },
+          "hint": { "en": "Line 1: dtk (deletes till 'k'!). Line 2: j f+ h dt; !", "vi": "Dòng 1: dtk (xóa tới sát 'k'!). Dòng 2: j f+ h dt; !" },
+          "filetype": "javascript",
+          "initial_lines": [
+            "OLD_keep = 1;",
+            "return ok + extra;"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "keep = 1;",
+              "return ok;"
+            ]
+          },
+          "par_keys": 11
+        }
+      ]
+    },
+    {
+      "id": "t3-02-change-operator",
+      "order": 2,
+      "title": { "en": "3.2 Change Operator (cw, ce, c$, C, cc)", "vi": "3.2 Toán tử sửa nhanh (cw, ce, c$, C, cc)" },
+      "summary": { "en": "Delete a range and enter Insert mode in a single atomic repeatable action.", "vi": "Xóa một vùng và vào ngay Insert mode trong một thao tác duy nhất." },
+      "theory": {
+        "en": "From vimtutor Lessons 3.3 & 3.4:\n  • cw / ce : change word (deletes and enters Insert mode immediately)\n  • c$ / C  : change from cursor to end of line\n  • cc / S  : change entire line (preserving indentation!)\n  • c{motion}: works with ANY motion — e.g. ct, changes up to the next comma!",
+        "vi": "Từ vimtutor Bài 3.3 & 3.4:\n  • cw / ce : sửa từ (xóa từ và vào ngay Insert mode)\n  • c$ / C  : sửa từ con trỏ đến cuối dòng\n  • cc / S  : sửa cả dòng (giữ nguyên thụt lề!)\n  • c{motion}: kết hợp với MỌI motion — vd: ct, sửa từ đây tới sát dấu phẩy!"
+      },
+      "keys": [
+        { "keys": "cw / ce", "desc": { "en": "Change word", "vi": "Sửa từ" } },
+        { "keys": "c$ / C", "desc": { "en": "Change to end of line", "vi": "Sửa đến cuối dòng" } },
+        { "keys": "cc / S", "desc": { "en": "Change whole line", "vi": "Sửa cả dòng" } }
+      ],
+      "help_ref": ":help c",
+      "vimtutor_ref": "vimtutor Lesson 3.3 & 3.4",
+      "filetype": "go",
+      "discourage_arrows": true,
+      "skill_tags": ["change"],
+      "exercises": [
+        {
+          "title": { "en": "Change Word & End of Line (cw, C)", "vi": "Sửa từ & sửa tới cuối dòng (cw, C)" },
+          "objective": { "en": "Change 'slow' -> 'fast' (cw) and replace everything after '=' on line 2 with '42' (C).", "vi": "Đổi 'slow' -> 'fast' (cw) và sửa phần sau '=' ở dòng 2 thành '42' (C)." },
+          "hint": { "en": "Line 1: fs cwfast<Esc>. Line 2: j f9 C42<Esc>.", "vi": "Dòng 1: fs cwfast<Esc>. Dòng 2: j f9 C42<Esc>." },
+          "initial_lines": [
+            "mode := \"slow\"",
+            "answer := 99999 + wrong"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "mode := \"fast\"",
+              "answer := 42"
+            ]
+          },
+          "par_keys": 18
+        },
+        {
+          "title": { "en": "Change Whole Indented Line (cc / S)", "vi": "Sửa cả dòng giữ thụt lề (cc / S)" },
+          "objective": { "en": "Replace the entire body on line 2 with 'return true' using cc (notice indentation is preserved!).", "vi": "Thay cả dòng 2 thành 'return true' bằng cc (thụt lề 4 khoảng trắng sẽ tự giữ nguyên!)." },
+          "hint": { "en": "Press j cc return true<Esc> (no leading spaces needed!).", "vi": "Bấm j cc rồi gõ return true<Esc> (không cần tự gõ khoảng trắng đầu dòng!)." },
+          "initial_lines": [
+            "func isReady() bool {",
+            "    fmt.Println(\"broken legacy check\")",
+            "}"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "func isReady() bool {",
+              "    return true",
+              "}"
+            ]
+          },
+          "par_keys": 15
+        },
+        {
+          "title": { "en": "Change Until Delimiter (ct, and ct))", "vi": "Sửa tới dấu phân cách (ct, và ct))" },
+          "objective": { "en": "Change 'oldHost' -> 'api' using ct, and 'oldPort' -> '443' using ct).", "vi": "Đổi 'oldHost' -> 'api' bằng ct, và 'oldPort' -> '443' bằng ct)." },
+          "hint": { "en": "Move to 'o' of oldHost: fo ct,api<Esc> -> w ct)443<Esc>.", "vi": "Tới 'o' của oldHost: fo ct,api<Esc> -> tới oldPort: w ct)443<Esc>." },
+          "initial_lines": ["dial(oldHost, oldPort)"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": { "type": "text", "require_normal": true, "expected_lines": ["dial(api, 443)"] },
+          "par_keys": 19
+        }
+      ]
+    },
+    {
+      "id": "t3-03-yank-put",
+      "order": 3,
+      "title": { "en": "3.3 Yank (y, yy) & Put (p, P, ddp)", "vi": "3.3 Sao chép (y, yy) & Dán (p, P, ddp)" },
+      "summary": { "en": "Copy, cut, duplicate, and reorder lines effortlessly.", "vi": "Cắt, sao chép, nhân bản và đảo thứ tự dòng siêu nhanh." },
+      "theory": {
+        "en": "From vimtutor Lessons 3.1 & 6.4:\n  • yy        : yank (copy) the entire current line\n  • y{motion} : yank any range (e.g. yw, y$)\n  • p         : put AFTER cursor (or BELOW current line for whole lines)\n  • P         : put BEFORE cursor (or ABOVE current line)\n\nKey insight: 'dd' CUTS into the unnamed register, so ddp swaps two adjacent lines and yyp duplicates a line!",
+        "vi": "Từ vimtutor Bài 3.1 & 6.4:\n  • yy        : yank (sao chép) cả dòng hiện tại\n  • y{motion} : sao chép theo vùng di chuyển (vd: yw, y$)\n  • p         : dán SAU con trỏ (hoặc BÊN DƯỚI nếu là cả dòng)\n  • P         : dán TRƯỚC con trỏ (hoặc BÊN TRÊN nếu là cả dòng)\n\nĐiểm hay: 'dd' là CẮT vào thanh ghi mặc định, nên ddp đổi chỗ 2 dòng liền kề và yyp nhân đôi dòng!"
+      },
+      "keys": [
+        { "keys": "yy", "desc": { "en": "Yank entire line", "vi": "Sao chép cả dòng" } },
+        { "keys": "p / P", "desc": { "en": "Put after / before", "vi": "Dán sau / trước" } },
+        { "keys": "ddp / yyp", "desc": { "en": "Swap lines / Duplicate line", "vi": "Đổi chỗ 2 dòng / Nhân đôi dòng" } }
+      ],
+      "help_ref": ":help put",
+      "vimtutor_ref": "vimtutor Lesson 3.1 & 6.4",
+      "filetype": "text",
+      "discourage_arrows": true,
+      "skill_tags": ["yank", "put", "reorder"],
+      "exercises": [
+        {
+          "title": { "en": "Swap & Duplicate Lines (ddp, yyp)", "vi": "Đổi chỗ & Nhân bản dòng (ddp, yyp)" },
+          "objective": { "en": "Reorder lines into 1, 2, 3, 4 using ddp, then duplicate line 4 with yyp.", "vi": "Sắp xếp 4 dòng về 1, 2, 3, 4 bằng ddp, sau đó nhân đôi dòng 4 bằng yyp." },
+          "hint": { "en": "Line 1: ddp. Move to '4. Fourth': j ddp. Then yyp!", "vi": "Dòng 1: ddp. Xuống '4. Fourth': j ddp. Sau đó bấm yyp!" },
+          "initial_lines": [
+            "2. Second",
+            "1. First",
+            "4. Fourth",
+            "3. Third"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "1. First",
+              "2. Second",
+              "3. Third",
+              "4. Fourth",
+              "4. Fourth"
+            ]
+          },
+          "par_keys": 10
+        },
+        {
+          "title": { "en": "Put Above with P (Capital P)", "vi": "Dán lên phía trên bằng P hoa" },
+          "objective": { "en": "Cut 'HEADER' from the bottom (G dd) and put it ABOVE line 1 using gg P!", "vi": "Cắt dòng 'HEADER' ở đáy file (G dd) rồi dán LÊN TRÊN dòng 1 bằng gg P!" },
+          "hint": { "en": "G dd gg P — just 6 keystrokes!", "vi": "G dd gg P — chỉ 6 phím!" },
+          "initial_lines": [
+            "body 1",
+            "body 2",
+            "HEADER"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "HEADER",
+              "body 1",
+              "body 2"
+            ]
+          },
+          "par_keys": 6
+        },
+        {
+          "title": { "en": "Yank Word & Paste Multiple Times (yw + 2p)", "vi": "Copy 1 từ & Dán nhiều lần (yw + 2p)" },
+          "objective": { "en": "Yank 'echo ' with yw and put it twice so the line reads: 'echo echo echo !'", "vi": "Copy từ 'echo ' bằng yw rồi dán thêm 2 lần để thành: 'echo echo echo !'" },
+          "hint": { "en": "From col 0: press yw then 2P (or 2p after moving)! Notice 2P pastes BEFORE cursor cleanly.", "vi": "Từ đầu dòng: bấm yw rồi 2P (dán 2 lần ngay trước con trỏ)!" },
+          "initial_lines": ["echo !"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": { "type": "text", "require_normal": true, "expected_lines": ["echo echo echo !"] },
+          "par_keys": 4
+        }
+      ]
+    },
+    {
+      "id": "t3-04-visual-indent",
+      "order": 4,
+      "title": { "en": "3.4 Visual Mode (v, V), Indent (>, <) & File Merge (:r, :w)", "vi": "3.4 Visual Mode (v, V), Thụt lề (>, <) & Đọc/Ghi file (:r, :w)" },
+      "summary": { "en": "Select ranges visually to delete, yank, indent, or merge files with :r.", "vi": "Chọn vùng trực quan bằng v/V để xóa, copy, thụt lề hoặc ghép file bằng :r." },
+      "theory": {
+        "en": "From vimtutor Lessons 5.2–5.4 & 6.4:\n  • v : Character-wise Visual mode\n  • V : Line-wise Visual mode (select full lines!)\n  • Operators on Visual: d (delete), y (yank), > (indent right), < (indent left), = (auto-indent)\n  • :'<,'>w part.txt : save ONLY visually selected lines\n  • :r filename      : READ another file and insert its contents right below cursor!",
+        "vi": "Từ vimtutor Bài 5.2–5.4 & 6.4:\n  • v : Visual theo ký tự (bôi đen từng chữ)\n  • V : Visual theo CẢ DÒNG (cực gọn khi chọn khối code!)\n  • Toán tử trên vùng chọn: d (xóa), y (copy), > (thụt phải), < (lùi trái), = (tự căn lề)\n  • :'<,'>w part.txt : chỉ lưu riêng đoạn đang bôi đen\n  • :r tên_file      : ĐỌC file khác và chèn nội dung ngay dưới con trỏ!"
+      },
+      "keys": [
+        { "keys": "v / V", "desc": { "en": "Visual char / Visual line", "vi": "Chọn ký tự / Chọn cả dòng" } },
+        { "keys": "> / <", "desc": { "en": "Indent right / left", "vi": "Thụt lề phải / trái" } },
+        { "keys": ":r file", "desc": { "en": "Read & insert file below cursor", "vi": "Đọc & chèn file dưới con trỏ" } },
+        { "keys": ":'<,'>w f", "desc": { "en": "Write visual selection to file", "vi": "Lưu riêng vùng đã chọn ra file" } }
+      ],
+      "help_ref": ":help visual-mode",
+      "vimtutor_ref": "vimtutor Lesson 5.2–5.4 & 6.4",
+      "filetype": "text",
+      "discourage_arrows": true,
+      "skill_tags": ["visual-mode", "read-file", "indent"],
+      "exercises": [
+        {
+          "title": { "en": "Visual Line Delete & File Merge (V + :r)", "vi": "Xóa bằng Visual Line & Ghép file (V + :r)" },
+          "objective": { "en": "Delete both 'DROP' lines with V j d, then merge 'snippet.txt' below 'HEADER' using :r snippet.txt<Enter>.", "vi": "Xóa 2 dòng 'DROP' bằng V j d, sau đó chèn file 'snippet.txt' dưới 'HEADER' bằng :r snippet.txt<Enter>." },
+          "hint": { "en": "j V j d -> :r snippet.txt<Enter>.", "vi": "j V j d -> :r snippet.txt<Enter>." },
+          "initial_lines": [
+            "HEADER",
+            "DROP 1",
+            "DROP 2"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "extra_buffers": [
+            { "name": "snippet.txt", "initial_lines": ["MERGED_LINE_A", "MERGED_LINE_B"] }
+          ],
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": ["HEADER", "MERGED_LINE_A", "MERGED_LINE_B"]
+          },
+          "par_keys": 20
+        },
+        {
+          "title": { "en": "Visual Line Indent (V + >)", "vi": "Thụt lề khối code bằng Visual (V + >)" },
+          "objective": { "en": "Select lines 2 and 3 with Visual Line (V j) and indent them one level right using >.", "vi": "Bôi đen dòng 2 và 3 bằng Visual Line (V j) rồi thụt lề sang phải bằng >." },
+          "hint": { "en": "Move to line 2 (j), press V j, then press > !", "vi": "Xuống dòng 2 (j), nhấn V j rồi nhấn > !" },
+          "filetype": "javascript",
+          "initial_lines": [
+            "if (ok) {",
+            "runTask();",
+            "return true;",
+            "}"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "if (ok) {",
+              "  runTask();",
+              "  return true;",
+              "}"
+            ]
+          },
+          "par_keys": 4
+        },
+        {
+          "title": { "en": "Visual Yank & Duplicate Block (V + y + p)", "vi": "Copy & Dán cả khối bằng Visual (V + y + p)" },
+          "objective": { "en": "Select both lines using V j, yank them (y), jump to the bottom (G), and paste them below (p).", "vi": "Chọn cả 2 dòng bằng V j, copy (y), xuống cuối (G) rồi dán (p)." },
+          "hint": { "en": "V j y G p — only 5 keystrokes!", "vi": "V j y G p — đúng 5 phím!" },
+          "initial_lines": [
+            "ping()",
+            "pong()"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "ping()",
+              "pong()",
+              "ping()",
+              "pong()"
+            ]
+          },
+          "par_keys": 5
+        }
+      ]
+    },
+    {
+      "id": "t3-05-text-objects-core",
+      "order": 5,
+      "title": { "en": "3.5 Text Objects I — Words, Quotes & Parens (iw, i\", i()", "vi": "3.5 Text Objects I — Từ, Chuỗi & Ngoặc tròn (iw, i\", i()" },
+      "summary": { "en": "Operate inside/around words, quotes, and parens from anywhere.", "vi": "Thao tác bên trong/bao quanh từ, chuỗi, ngoặc từ mọi vị trí." },
+      "theory": {
+        "en": "From vimtutor2 Lesson 2.1.1 & :help text-objects:\n\n  [operator] + [i (inner) | a (around)] + [object]\n\nCore Text Objects:\n  • iw / aw : inner word / a word (including adjacent space)\n  • i\" / a\" : inside / around double quotes (works even BEFORE the quote!)\n  • i' / a' : inside / around single quotes\n  • i( / a( : inside / around parentheses (alias: ib / ab)",
+        "vi": "Từ vimtutor2 Bài 2.1.1 & :help text-objects:\n\n  [toán tử] + [i (bên trong) | a (bao gồm cả dấu)] + [đối tượng]\n\nText Objects cốt lõi:\n  • iw / aw : bên trong từ / cả từ kèm dấu cách\n  • i\" / a\" : trong / cả cặp nháy kép (chạy được ngay cả khi con trỏ đứng TRƯỚC dấu nháy!)\n  • i' / a' : trong / cả cặp nháy đơn\n  • i( / a( : trong / cả cặp ngoặc tròn (viết tắt: ib / ab)"
+      },
+      "keys": [
+        { "keys": "ci\"", "desc": { "en": "Change inside double quotes", "vi": "Sửa nội dung trong nháy kép" } },
+        { "keys": "di(", "desc": { "en": "Delete inside parentheses", "vi": "Xóa nội dung trong ()" } },
+        { "keys": "ciw", "desc": { "en": "Change whole word from inside it", "vi": "Sửa cả từ từ bất kỳ chữ nào" } },
+        { "keys": "da(", "desc": { "en": "Delete parens AND contents", "vi": "Xóa cả cặp () và nội dung" } }
+      ],
+      "help_ref": ":help text-objects",
+      "vimtutor_ref": "vimtutor2 Lesson 2.1.1",
+      "filetype": "javascript",
+      "discourage_arrows": true,
+      "skill_tags": ["text-objects"],
+      "exercises": [
+        {
+          "title": { "en": "Inside Quotes, Parens & Word (ci\", di(, ciw)", "vi": "Trong chuỗi, ngoặc tròn & từ (ci\", di(, ciw)" },
+          "objective": { "en": "Line 1: change inside quotes to 'vimmaster'. Line 2: clear inside (). Line 3: change 'broken_var' -> 'clean_var' with ciw.", "vi": "Dòng 1: đổi chuỗi trong \"\" thành 'vimmaster'. Dòng 2: xóa sạch trong (). Dòng 3: đổi 'broken_var' -> 'clean_var' bằng ciw." },
+          "hint": { "en": "ci\"vimmaster<Esc> -> j di( -> j ciwclean_var<Esc>.", "vi": "ci\"vimmaster<Esc> -> j di( -> j ciwclean_var<Esc>." },
+          "initial_lines": [
+            "const app = \"old_legacy_name\";",
+            "cleanup(arg1, arg2, arg3);",
+            "return broken_var;"
+          ],
+          "initial_cursor": { "row": 1, "col": 2 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "const app = \"vimmaster\";",
+              "cleanup();",
+              "return clean_var;"
+            ]
+          },
+          "par_keys": 28
+        },
+        {
+          "title": { "en": "Around Objects (da(, daw, da\")", "vi": "Xóa cả dấu bọc — Around (da(, daw, da\")" },
+          "objective": { "en": "Line 1: strip '(deprecated)' completely using da(. Line 2: delete word 'extra' + its space using daw.", "vi": "Dòng 1: xóa hẳn cả cụm '(deprecated)' bằng da(. Dòng 2: xóa từ 'extra' kèm dấu cách bằng daw." },
+          "hint": { "en": "Line 1: f( da(. Line 2: j f e (or 2w) daw !", "vi": "Dòng 1: f( da(. Dòng 2: j tới chữ 'extra' rồi bấm daw !" },
+          "filetype": "text",
+          "initial_lines": [
+            "launch(deprecated) service",
+            "Remove the extra word cleanly."
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "launch service",
+              "Remove the word cleanly."
+            ]
+          },
+          "par_keys": 11
+        },
+        {
+          "title": { "en": "Single Quotes & Function Calls (ci', ci()", "vi": "Nháy đơn & tham số hàm (ci', ci()" },
+          "objective": { "en": "Line 1: change inside single quotes to 'prod' (ci'). Line 2: replace everything inside (...) with 'env' (ci().", "vi": "Dòng 1: đổi chuỗi trong '' thành 'prod' (ci'). Dòng 2: đổi nội dung trong (...) thành 'env' (ci()." },
+          "hint": { "en": "ci'prod<Esc> -> j ci(env<Esc> !", "vi": "ci'prod<Esc> -> j ci(env<Esc> !" },
+          "initial_lines": [
+            "const env = 'staging-local';",
+            "boot(old1, old2, old3);"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "const env = 'prod';",
+              "boot(env);"
+            ]
+          },
+          "par_keys": 16
+        }
+      ]
+    },
+    {
+      "id": "t3-06-text-objects-code",
+      "order": 6,
+      "title": { "en": "3.6 Text Objects II — Braces, Brackets, Tags & Paragraphs (i{, i[, it, ip)", "vi": "3.6 Text Objects II — Ngoặc nhọn, Ngoặc vuông, Thẻ HTML & Đoạn (i{, i[, it, ip)" },
+      "summary": { "en": "Edit JSON objects, arrays, HTML/JSX tags, and whole paragraphs effortlessly.", "vi": "Chỉnh sửa đối tượng JSON, mảng, thẻ HTML/JSX và cả đoạn văn trong nháy mắt." },
+      "theory": {
+        "en": "Complete your Text Object toolkit (:help text-objects & :help tag-blocks):\n  • i{ / a{ (or iB / aB) : inside / around curly braces {}\n  • i[ / a[              : inside / around square brackets []\n  • it / at              : inside / around HTML/XML/JSX tags (e.g. <h1>Title</h1> -> citNew<Esc>)\n  • ip / ap              : inside / around a paragraph (blank-line separated block!)",
+        "vi": "Hoàn thiện bộ Text Objects (:help text-objects & :help tag-blocks):\n  • i{ / a{ (hoặc iB / aB) : trong / cả cặp ngoặc nhọn {}\n  • i[ / a[                : trong / cả cặp ngoặc vuông []\n  • it / at                : trong / cả cặp thẻ HTML/XML/JSX (vd: <h1>Cũ</h1> -> citMới<Esc>)\n  • ip / ap                : trong / cả đoạn văn (khối tách bởi dòng trống!)"
+      },
+      "keys": [
+        { "keys": "cit / dat", "desc": { "en": "Change inside tag / delete whole tag", "vi": "Sửa trong thẻ / xóa cả thẻ HTML" } },
+        { "keys": "di[ / ci{", "desc": { "en": "Delete inside [] / change inside {}", "vi": "Xóa trong [] / sửa trong {}" } },
+        { "keys": "dip / dap", "desc": { "en": "Delete inner / around paragraph", "vi": "Xóa cả đoạn văn" } }
+      ],
+      "help_ref": ":help tag-blocks",
+      "vimtutor_ref": "vimtutor2 Lesson 2.1.1",
+      "filetype": "html",
+      "discourage_arrows": true,
+      "skill_tags": ["text-objects", "tags"],
+      "exercises": [
+        {
+          "title": { "en": "Tags, Arrays & Braces (cit, di[, ci{)", "vi": "Thẻ HTML, Mảng & Ngoặc nhọn (cit, di[, ci{)" },
+          "objective": { "en": "Line 1: change inside <h1> to 'VimMaster' (cit). Line 2: clear [...] (di[). Line 3: change inside {...} to 'ok: true' (ci{).", "vi": "Dòng 1: đổi chữ trong <h1> thành 'VimMaster' (cit). Dòng 2: làm rỗng [...] (di[). Dòng 3: sửa trong {...} thành 'ok: true' (ci{)." },
+          "hint": { "en": "citVimMaster<Esc> -> j f1 di[ -> j f{ ci{ok: true<Esc>.", "vi": "citVimMaster<Esc> -> j vào [] bấm di[ -> j vào {} bấm ci{ok: true<Esc>." },
+          "initial_lines": [
+            "<h1>Old Heading</h1>",
+            "items = [1, 2, 3, 4]",
+            "cfg = {debug: false}"
+          ],
+          "initial_cursor": { "row": 1, "col": 5 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "<h1>VimMaster</h1>",
+              "items = []",
+              "cfg = {ok: true}"
+            ]
+          },
+          "par_keys": 30
+        },
+        {
+          "title": { "en": "Delete Whole HTML Tag (dat) & Multi-line Braces (di{)", "vi": "Xóa trọn thẻ HTML (dat) & khối ngoặc nhiều dòng (di{)" },
+          "objective": { "en": "Line 1: remove '<span>bad</span>' completely with dat. Then empty the multi-line '{ ... }' object using di{.", "vi": "Dòng 1: xóa hẳn '<span>bad</span>' bằng dat. Sau đó xóa sạch nội dung bên trong khối '{ ... }' nhiều dòng bằng di{." },
+          "hint": { "en": "Line 1: f< dat. Move inside '{ ... }' (2j) and press di{ !", "vi": "Dòng 1: f< dat. Di chuyển vào trong khối '{ ... }' (2j) rồi nhấn di{ !" },
+          "initial_lines": [
+            "Status: <span>bad</span>Ready",
+            "const obj = {",
+            "  staleA: 1,",
+            "  staleB: 2",
+            "};"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "Status: Ready",
+              "const obj = {};"
+            ]
+          },
+          "par_keys": 11
+        },
+        {
+          "title": { "en": "Delete Paragraph from Inside (dap)", "vi": "Xóa trọn đoạn văn từ bên trong (dap)" },
+          "objective": { "en": "Cursor starts in the middle of the obsolete paragraph. Press dap to delete the entire block AND its trailing blank line!", "vi": "Con trỏ đang ở giữa khối code cũ. Nhấn dap để xóa sạch cả khối lẫn dòng trống thừa!" },
+          "hint": { "en": "Just press dap — 3 keystrokes!", "vi": "Chỉ cần nhấn dap — đúng 3 phím!" },
+          "filetype": "text",
+          "initial_lines": [
+            "Paragraph 1: keep me",
+            "",
+            "OBSOLETE line 1",
+            "OBSOLETE line 2 (cursor starts here)",
+            "OBSOLETE line 3",
+            "",
+            "Paragraph 3: keep me too"
+          ],
+          "initial_cursor": { "row": 4, "col": 5 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "Paragraph 1: keep me",
+              "",
+              "Paragraph 3: keep me too"
+            ]
+          },
+          "par_keys": 3
+        }
+      ]
+    },
+    {
+      "id": "t3-07-dot-repeat",
+      "order": 7,
+      "title": { "en": "3.7 Dot Repeat (.), Join (J), Case (gUiw) & Numbers (Ctrl-a)", "vi": "3.7 Dấu chấm (.), Gộp dòng (J), Đổi hoa/thường (gUiw) & Tăng số (Ctrl-a)" },
+      "summary": { "en": "Replay any edit with '.' and master everyday micro-operators J, gU/gu, and Ctrl-a/Ctrl-x.", "vi": "Lặp lại mọi chỉnh sửa chỉ với 1 phím '.' và làm chủ J, gU/gu, Ctrl-a/Ctrl-x." },
+      "theory": {
+        "en": "From :help usr_04.txt & :help single-repeat:\n  • .        : repeat the LAST CHANGE (the single most loved key in Vim!)\n  • J        : JOIN current line with the line below (inserts a space cleanly)\n  • gUiw / guiw : UPPERCASE / lowercase inner word (~ toggles single char case)\n  • Ctrl-a / Ctrl-x : INCREMENT / DECREMENT number on line (counts like 5 Ctrl-a work too!)",
+        "vi": "Từ :help usr_04.txt & :help single-repeat:\n  • .        : lặp lại THAY ĐỔI GẦN NHẤT (phím được yêu thích nhất trong Vim!)\n  • J        : GỘP dòng hiện tại với dòng dưới (tự chèn 1 dấu cách gọn gàng)\n  • gUiw / guiw : VIẾT HOA / viết thường cả từ (~ đảo hoa/thường 1 chữ)\n  • Ctrl-a / Ctrl-x : TĂNG / GIẢM con số trên dòng (hỗ trợ cả số đếm như 5 Ctrl-a!)"
+      },
+      "keys": [
+        { "keys": ".", "desc": { "en": "Repeat last change", "vi": "Lặp lại thay đổi gần nhất" } },
+        { "keys": "J", "desc": { "en": "Join with line below", "vi": "Gộp với dòng bên dưới" } },
+        { "keys": "gUiw / guiw", "desc": { "en": "UPPERCASE / lowercase word", "vi": "VIẾT HOA / viết thường cả từ" } },
+        { "keys": "Ctrl-a / Ctrl-x", "desc": { "en": "Increment / decrement number", "vi": "Tăng / giảm số trên dòng" } }
+      ],
+      "help_ref": ":help single-repeat",
+      "vimtutor_ref": ":help usr_04.txt",
+      "filetype": "javascript",
+      "discourage_arrows": true,
+      "skill_tags": ["dot-repeat", "numbers", "join"],
+      "exercises": [
+        {
+          "title": { "en": "Dot Repeat Semicolons + Ctrl-a", "vi": "Lặp dấu chấm '.' + Tăng số Ctrl-a" },
+          "objective": { "en": "Append ';' to lines 1–4 with A;<Esc> and j., then increment 'port = 80' -> 'port = 81' using Ctrl-a!", "vi": "Thêm ';' vào cuối 4 dòng đầu bằng A;<Esc> và j., rồi tăng 'port = 80' -> 'port = 81' bằng Ctrl-a!" },
+          "hint": { "en": "A;<Esc> -> j. j. j. -> j Ctrl-a !", "vi": "A;<Esc> -> j. j. j. -> j Ctrl-a !" },
+          "initial_lines": [
+            "let a = 1",
+            "let b = 2",
+            "let c = 3",
+            "let d = 4",
+            "let port = 80;"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "let a = 1;",
+              "let b = 2;",
+              "let c = 3;",
+              "let d = 4;",
+              "let port = 81;"
+            ]
+          },
+          "par_keys": 12
+        },
+        {
+          "title": { "en": "Join Lines (J) & Uppercase Words (gUiw + .)", "vi": "Gộp dòng (J) & Viết hoa hằng số (gUiw + .)" },
+          "objective": { "en": "Join lines 1–2 into 'hello world' with J, then UPPERCASE 'api_key' and 'secret_id' using gUiw and '.'!", "vi": "Gộp dòng 1–2 thành 'hello world' bằng J, rồi VIẾT HOA 'api_key' và 'secret_id' bằng gUiw và '.'!" },
+          "hint": { "en": "Line 1: J. Line 2: j gUiw. Line 3: j . !", "vi": "Dòng 1: J. Xuống 'api_key': j gUiw. Xuống 'secret_id': j . !" },
+          "filetype": "text",
+          "initial_lines": [
+            "hello",
+            "world",
+            "api_key = 1",
+            "secret_id = 2"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "hello world",
+              "API_KEY = 1",
+              "SECRET_ID = 2"
+            ]
+          },
+          "par_keys": 8
+        },
+        {
+          "title": { "en": "Counted Increment/Decrement (10 Ctrl-a, 5 Ctrl-x)", "vi": "Tăng giảm số theo bước (10 Ctrl-a, 5 Ctrl-x)" },
+          "objective": { "en": "Raise 'timeout = 20' -> 'timeout = 30' with 10 Ctrl-a, and lower 'retries = 8' -> 'retries = 3' with 5 Ctrl-x!", "vi": "Tăng 'timeout = 20' -> '30' bằng 10 Ctrl-a, và giảm 'retries = 8' -> '3' bằng 5 Ctrl-x!" },
+          "hint": { "en": "Line 1: 10 Ctrl-a (works from col 0!). Line 2: j 5 Ctrl-x!", "vi": "Dòng 1: gõ 10 rồi Ctrl-a (chạy từ cột 0 luôn!). Dòng 2: j gõ 5 rồi Ctrl-x!" },
+          "initial_lines": [
+            "timeout = 20",
+            "retries = 8"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "timeout = 30",
+              "retries = 3"
+            ]
+          },
+          "par_keys": 6
+        }
+      ]
+    },
+    {
+      "id": "t3-08-substitute-basic",
+      "order": 8,
+      "title": { "en": "3.8 Substitute (:s, :%s/old/new/g, :1,3s/...)", "vi": "3.8 Tìm & Thay thế (:s, :%s/old/new/g, :1,3s/...)" },
+      "summary": { "en": "Refactor names across a line, range, or entire file in one Ex command.", "vi": "Đổi tên biến/chuỗi trên 1 dòng, 1 vùng hay toàn file chỉ bằng 1 lệnh Ex." },
+      "theory": {
+        "en": "From vimtutor Lesson 4.4 & :help :substitute:\n  • :s/old/new/     : replace FIRST 'old' on current line\n  • :s/old/new/g    : replace ALL 'old' on current line\n  • :%s/old/new/g   : replace ALL 'old' across ENTIRE file (% = all lines)\n  • :%s/old/new/gc  : replace with confirmation (y/n/a/q)\n  • :1,3s/old/new/g : replace only on lines 1 through 3",
+        "vi": "Từ vimtutor Bài 4.4 & :help :substitute:\n  • :s/old/new/     : thay 'old' ĐẦU TIÊN trên dòng hiện tại\n  • :s/old/new/g    : thay TẤT CẢ 'old' trên dòng hiện tại\n  • :%s/old/new/g   : thay TẤT CẢ 'old' trên TOÀN FILE (% = mọi dòng)\n  • :%s/old/new/gc  : thay toàn file có hỏi xác nhận từng chỗ (y/n/a/q)\n  • :1,3s/old/new/g : chỉ thay trong khoảng dòng 1 đến 3"
+      },
+      "keys": [
+        { "keys": ":s/a/b/g", "desc": { "en": "Replace all on current line", "vi": "Thay tất cả trên dòng hiện tại" } },
+        { "keys": ":%s/a/b/g", "desc": { "en": "Replace all in entire file", "vi": "Thay tất cả trên toàn file" } },
+        { "keys": ":1,3s/a/b/g", "desc": { "en": "Replace only in line range 1..3", "vi": "Chỉ thay trong phạm vi dòng 1..3" } }
+      ],
+      "help_ref": ":help :substitute",
+      "vimtutor_ref": "vimtutor Lesson 4.4",
+      "filetype": "javascript",
+      "discourage_arrows": true,
+      "skill_tags": ["substitute", "ex-commands"],
+      "exercises": [
+        {
+          "title": { "en": "Whole-File Replace (:%s/var/const/g)", "vi": "Thay thế toàn file (:%s/var/const/g)" },
+          "objective": { "en": "Replace every 'var' with 'const' across the file using :%s/var/const/g<Enter>.", "vi": "Đổi toàn bộ 'var' thành 'const' trên cả file bằng :%s/var/const/g<Enter>." },
+          "hint": { "en": ":%s/var/const/g<Enter>", "vi": ":%s/var/const/g<Enter>" },
+          "initial_lines": [
+            "var host = \"localhost\";",
+            "var port = 3000;",
+            "var url = host + \":\" + port;",
+            "var retries = 3;"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "const host = \"localhost\";",
+              "const port = 3000;",
+              "const url = host + \":\" + port;",
+              "const retries = 3;"
+            ]
+          },
+          "par_keys": 16
+        },
+        {
+          "title": { "en": "Range-Limited Replace (:1,2s/...)", "vi": "Thay trong phạm vi dòng (:1,2s/...)" },
+          "objective": { "en": "Replace 'http' -> 'https' ONLY on lines 1–2 (keep line 3 as 'http'!) using :1,2s/http/https/g<Enter>.", "vi": "Chỉ đổi 'http' -> 'https' ở dòng 1 và 2 (giữ nguyên dòng 3!) bằng :1,2s/http/https/g<Enter>." },
+          "hint": { "en": ":1,2s/http/https/g<Enter>", "vi": ":1,2s/http/https/g<Enter>" },
+          "initial_lines": [
+            "prod = \"http://api.example.com\"",
+            "docs = \"http://docs.example.com\"",
+            "local = \"http://localhost:3000\""
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "prod = \"https://api.example.com\"",
+              "docs = \"https://docs.example.com\"",
+              "local = \"http://localhost:3000\""
+            ]
+          },
+          "par_keys": 19
+        },
+        {
+          "title": { "en": "Alternate Delimiter for Paths (:%s#old#new#g)", "vi": "Dùng dấu phân cách # cho đường dẫn URL/path" },
+          "objective": { "en": "Replace '/v1/api' with '/v2/api' cleanly without escaping slashes using :%s#/v1/api#/v2/api#g<Enter>!", "vi": "Đổi '/v1/api' thành '/v2/api' không cần escape dấu '/' bằng cách dùng '#' làm dấu phân cách: :%s#/v1/api#/v2/api#g<Enter>!" },
+          "hint": { "en": "Any character like # or | can replace / in :s! Type :%s#/v1/api#/v2/api#g<Enter>.", "vi": "Bạn có thể dùng # hoặc | thay cho / trong :s! Gõ :%s#/v1/api#/v2/api#g<Enter>." },
+          "initial_lines": [
+            "GET /v1/api/users",
+            "POST /v1/api/orders",
+            "DELETE /v1/api/sessions"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "GET /v2/api/users",
+              "POST /v2/api/orders",
+              "DELETE /v2/api/sessions"
+            ]
+          },
+          "par_keys": 22
+        }
+      ]
+    }
+  ]
+}

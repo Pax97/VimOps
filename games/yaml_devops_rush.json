@@ -1,0 +1,3273 @@
+{
+  "id": "yaml-devops-rush",
+  "order": 2,
+  "category": "k8s",
+  "difficulty": "intermediate",
+  "title": {
+    "en": "60s Kubernetes YAML Rush (36 Manifests — Basic -> Master)",
+    "vi": "60s Phản xạ Kubernetes YAML (36 Manifest — Cơ bản -> Master)"
+  },
+  "description": {
+    "en": "36 realistic production Kubernetes manifests (19–36 lines) across 4 tiers: Deployment, Service, Ingress, HPA, CronJob, PVC, RBAC, PDB, StatefulSet, NetworkPolicy, DaemonSet, Job, Secret, Quota, LimitRange, StorageClass, HTTPRoute & Multi-File YAML!",
+    "vi": "36 manifest Kubernetes thực chiến dài 19–36 dòng chia 4 cấp độ: Deployment, Service, Ingress, HPA, CronJob, PVC, RBAC, PDB, StatefulSet, NetworkPolicy, DaemonSet, Job, Secret, Quota, LimitRange, StorageClass, HTTPRoute & Multi-File YAML!"
+  },
+  "duration_sec": 60,
+  "filetype": "yaml",
+  "help_ref": ":help usr_10.txt",
+  "discourage_arrows": true,
+  "recommended_keys": [
+    { "keys": "/pat + n", "desc": { "en": "Jump straight to K8s key in long YAML", "vi": "Nhảy thẳng tới trường K8s trong YAML dài" } },
+    { "keys": "f: w C / ci\"", "desc": { "en": "Edit YAML value or quoted string", "vi": "Sửa nhanh giá trị YAML hoặc chuỗi \"" } },
+    { "keys": "V + > / <", "desc": { "en": "Fix nested K8s block indentation", "vi": "Căn lại thụt lề khối YAML lồng nhau" } },
+    { "keys": "Ctrl-v d / g C-a", "desc": { "en": "Uncomment block / sequential shard IDs", "vi": "Bỏ comment khối / đánh số tuần tự" } },
+    { "keys": ":%s / :g / ma", "desc": { "en": "Bulk migrate, strip DEBUG, Marks & Regs", "vi": "Đổi hàng loạt, xóa DEBUG, Marks & Regs" } }
+  ],
+  "tasks": [
+    {
+      "id": "k8s-01-deployment-replicas",
+      "title": {
+        "en": "Deployment: Scale Replicas",
+        "vi": "Deployment: Tăng số bản sao (Replicas)"
+      },
+      "difficulty": "beginner",
+      "tags": ["k8s", "deployment", "number-inc"],
+      "recommended_keys": [
+        { "keys": "/replicas", "desc": { "en": "Search & jump to replicas", "vi": "Tìm & nhảy tới dòng replicas" } },
+        { "keys": "10G", "desc": { "en": "Jump straight to line 10", "vi": "Nhảy thẳng tới dòng 10" } },
+        { "keys": "3 Ctrl-a", "desc": { "en": "Increment number by 3", "vi": "Tăng số thêm 3 (không cần Insert)" } }
+      ],
+      "theory": {
+        "en": "In Normal mode, {count}Ctrl-a automatically finds the next number on the current line and increments it by {count} — no need to move onto the digit or enter Insert mode. Combine with /replicas or 10G to scale K8s deployments in seconds.",
+        "vi": "Ở Normal mode, {số}Ctrl-a tự động tìm con số gần nhất bên phải trên dòng hiện tại và cộng thêm {số} mà không cần di chuyển tới số hay vào Insert mode. Kết hợp /replicas hoặc 10G để scale Deployment cực nhanh."
+      },
+      "help_ref": ":help CTRL-A",
+      "prompt": {
+        "en": "Scale api-gateway replicas from 2 to 5",
+        "vi": "Tăng replicas của api-gateway từ 2 lên 5"
+      },
+      "tip_keys": "/replicas<CR> 3 Ctrl-a",
+      "hint": {
+        "en": "Jump with /replicas<Enter> (or 10G) and press 3 Ctrl-a!",
+        "vi": "Nhảy tới bằng /replicas<Enter> (hoặc 10G) rồi nhấn 3 Ctrl-a!"
+      },
+      "highlight_row": 10,
+      "initial_lines": [
+        "apiVersion: apps/v1",
+        "kind: Deployment",
+        "metadata:",
+        "  name: api-gateway",
+        "  namespace: core-prod",
+        "  labels:",
+        "    app: api-gateway",
+        "    tier: edge",
+        "spec:",
+        "  replicas: 2",
+        "  revisionHistoryLimit: 5",
+        "  strategy:",
+        "    type: RollingUpdate",
+        "    rollingUpdate:",
+        "      maxSurge: 1",
+        "      maxUnavailable: 0",
+        "  selector:",
+        "    matchLabels:",
+        "      app: api-gateway",
+        "  template:",
+        "    metadata:",
+        "      labels:",
+        "        app: api-gateway",
+        "    spec:",
+        "      containers:",
+        "        - name: gateway",
+        "          image: ghcr.io/acme/api-gateway:v1.8.0",
+        "          ports:",
+        "            - containerPort: 8080"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "text",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: apps/v1",
+          "kind: Deployment",
+          "metadata:",
+          "  name: api-gateway",
+          "  namespace: core-prod",
+          "  labels:",
+          "    app: api-gateway",
+          "    tier: edge",
+          "spec:",
+          "  replicas: 5",
+          "  revisionHistoryLimit: 5",
+          "  strategy:",
+          "    type: RollingUpdate",
+          "    rollingUpdate:",
+          "      maxSurge: 1",
+          "      maxUnavailable: 0",
+          "  selector:",
+          "    matchLabels:",
+          "      app: api-gateway",
+          "  template:",
+          "    metadata:",
+          "      labels:",
+          "        app: api-gateway",
+          "    spec:",
+          "      containers:",
+          "        - name: gateway",
+          "          image: ghcr.io/acme/api-gateway:v1.8.0",
+          "          ports:",
+          "            - containerPort: 8080"
+        ]
+      },
+      "par_keys": 12
+    },
+    {
+      "id": "k8s-02-deployment-image-tag",
+      "title": {
+        "en": "Deployment: Upgrade Container Image",
+        "vi": "Deployment: Nâng cấp Image Tag"
+      },
+      "difficulty": "beginner",
+      "tags": ["k8s", "deployment", "search", "change"],
+      "recommended_keys": [
+        { "keys": "/v2.4", "desc": { "en": "Jump directly to old tag", "vi": "Nhảy thẳng tới tag phiên bản cũ" } },
+        { "keys": "C", "desc": { "en": "Change to end of line", "vi": "Xóa từ con trỏ đến cuối dòng & gõ" } },
+        { "keys": "Esc", "desc": { "en": "Return to Normal mode", "vi": "Quay về Normal mode để chấm" } }
+      ],
+      "theory": {
+        "en": "Because image tags like v2.4.1 contain dots, cw would stop at the first dot. Pressing C (short for c$) deletes from the cursor straight to the end of the line and enters Insert mode — ideal for replacing full semantic versions or YAML values.",
+        "vi": "Vì tag image như v2.4.1 chứa nhiều dấu chấm, cw sẽ dừng ở dấu chấm đầu tiên. Phím C (viết tắt của c$) xóa từ con trỏ tới hết dòng rồi vào Insert mode — cực chuẩn để thay trọn bộ version hoặc giá trị YAML."
+      },
+      "help_ref": ":help C",
+      "prompt": {
+        "en": "Upgrade checkout-api image tag from v2.4.1 to v2.5.0",
+        "vi": "Nâng cấp tag image checkout-api từ v2.4.1 lên v2.5.0"
+      },
+      "tip_keys": "/v2.4<CR> C v2.5.0",
+      "hint": {
+        "en": "Search /v2.4<Enter>, then press Cv2.5.0<Esc>!",
+        "vi": "Tìm /v2.4<Enter>, rồi nhấn Cv2.5.0<Esc>!"
+      },
+      "highlight_row": 20,
+      "initial_lines": [
+        "apiVersion: apps/v1",
+        "kind: Deployment",
+        "metadata:",
+        "  name: checkout-api",
+        "  namespace: commerce",
+        "  labels:",
+        "    app: checkout-api",
+        "spec:",
+        "  replicas: 3",
+        "  selector:",
+        "    matchLabels:",
+        "      app: checkout-api",
+        "  template:",
+        "    metadata:",
+        "      labels:",
+        "        app: checkout-api",
+        "    spec:",
+        "      containers:",
+        "        - name: checkout",
+        "          image: ghcr.io/acme/checkout-api:v2.4.1",
+        "          imagePullPolicy: IfNotPresent",
+        "          ports:",
+        "            - name: http",
+        "              containerPort: 8080",
+        "          resources:",
+        "            requests:",
+        "              cpu: 250m",
+        "              memory: 512Mi"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "text",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: apps/v1",
+          "kind: Deployment",
+          "metadata:",
+          "  name: checkout-api",
+          "  namespace: commerce",
+          "  labels:",
+          "    app: checkout-api",
+          "spec:",
+          "  replicas: 3",
+          "  selector:",
+          "    matchLabels:",
+          "      app: checkout-api",
+          "  template:",
+          "    metadata:",
+          "      labels:",
+          "        app: checkout-api",
+          "    spec:",
+          "      containers:",
+          "        - name: checkout",
+          "          image: ghcr.io/acme/checkout-api:v2.5.0",
+          "          imagePullPolicy: IfNotPresent",
+          "          ports:",
+          "            - name: http",
+          "              containerPort: 8080",
+          "          resources:",
+          "            requests:",
+          "              cpu: 250m",
+          "              memory: 512Mi"
+        ]
+      },
+      "par_keys": 16
+    },
+    {
+      "id": "k8s-03-service-type",
+      "title": {
+        "en": "Service: Expose LoadBalancer",
+        "vi": "Service: Chuyển sang LoadBalancer"
+      },
+      "difficulty": "beginner",
+      "tags": ["k8s", "service", "search", "change"],
+      "recommended_keys": [
+        { "keys": "/ClusterIP", "desc": { "en": "Jump straight to Service type", "vi": "Nhảy thẳng tới chữ ClusterIP" } },
+        { "keys": "cw", "desc": { "en": "Change current word", "vi": "Thay thế nguyên từ hiện tại" } },
+        { "keys": "f: w", "desc": { "en": "Jump past ':' to YAML value", "vi": "Nhảy qua dấu ':' tới giá trị" } }
+      ],
+      "theory": {
+        "en": "Searching with /ClusterIP<CR> lands directly on the exact word anywhere in a long Kubernetes manifest. Follow immediately with cw (change word) to replace the single identifier cleanly without touching surrounding whitespace.",
+        "vi": "Tìm kiếm bằng /ClusterIP<CR> đưa con trỏ tới đúng vị trí từ cần sửa trong manifest dài. Theo sau bằng cw (change word) để thay thế gọn gàng một từ đơn mà không ảnh hưởng khoảng trắng xung quanh."
+      },
+      "help_ref": ":help cw",
+      "prompt": {
+        "en": "Expose payment-gateway by changing type from ClusterIP to LoadBalancer",
+        "vi": "Mở payment-gateway ra ngoài bằng cách đổi type từ ClusterIP sang LoadBalancer"
+      },
+      "tip_keys": "/ClusterIP<CR> cw",
+      "hint": {
+        "en": "Search /ClusterIP<Enter> (line 12) and run cwLoadBalancer<Esc>!",
+        "vi": "Tìm /ClusterIP<Enter> (dòng 12) rồi chạy cwLoadBalancer<Esc>!"
+      },
+      "highlight_row": 12,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: Service",
+        "metadata:",
+        "  name: payment-gateway",
+        "  namespace: payments",
+        "  annotations:",
+        "    service.beta.kubernetes.io/aws-load-balancer-type: nlb",
+        "  labels:",
+        "    app: payment-gateway",
+        "    tier: edge",
+        "spec:",
+        "  type: ClusterIP",
+        "  sessionAffinity: ClientIP",
+        "  selector:",
+        "    app: payment-gateway",
+        "  ports:",
+        "    - name: https",
+        "      protocol: TCP",
+        "      port: 443",
+        "      targetPort: 8443",
+        "    - name: metrics",
+        "      protocol: TCP",
+        "      port: 9090",
+        "      targetPort: 9090"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "text",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: Service",
+          "metadata:",
+          "  name: payment-gateway",
+          "  namespace: payments",
+          "  annotations:",
+          "    service.beta.kubernetes.io/aws-load-balancer-type: nlb",
+          "  labels:",
+          "    app: payment-gateway",
+          "    tier: edge",
+          "spec:",
+          "  type: LoadBalancer",
+          "  sessionAffinity: ClientIP",
+          "  selector:",
+          "    app: payment-gateway",
+          "  ports:",
+          "    - name: https",
+          "      protocol: TCP",
+          "      port: 443",
+          "      targetPort: 8443",
+          "    - name: metrics",
+          "      protocol: TCP",
+          "      port: 9090",
+          "      targetPort: 9090"
+        ]
+      },
+      "par_keys": 26
+    },
+    {
+      "id": "k8s-04-configmap-log-level",
+      "title": {
+        "en": "ConfigMap: Change LOG_LEVEL",
+        "vi": "ConfigMap: Đổi mức Log (LOG_LEVEL)"
+      },
+      "difficulty": "beginner",
+      "tags": ["k8s", "configmap", "text-object"],
+      "recommended_keys": [
+        { "keys": "/LOG_LEVEL", "desc": { "en": "Jump to LOG_LEVEL line", "vi": "Nhảy tới dòng LOG_LEVEL" } },
+        { "keys": "ci\"", "desc": { "en": "Change text inside quotes", "vi": "Sửa nhanh nội dung trong dấu \"" } },
+        { "keys": "f\"", "desc": { "en": "Jump to opening quote", "vi": "Nhảy tới dấu nháy kép trên dòng" } }
+      ],
+      "theory": {
+        "en": "Text Object ci\" (change inside quotes) is smart: even if your cursor is still on the ConfigMap key before the quotes, Vim automatically jumps forward to the next \"...\" string on the line, clears its contents, and keeps both quotes intact!",
+        "vi": "Text Object ci\" (sửa bên trong dấu ngoặc kép) rất thông minh: ngay cả khi con trỏ đang đứng ở tên key phía trước, Vim vẫn tự nhảy tới cặp \"...\" tiếp theo trên dòng, xóa ruột và giữ nguyên hai dấu ngoặc kép!"
+      },
+      "help_ref": ":help i\"",
+      "prompt": {
+        "en": "Switch LOG_LEVEL from \"debug\" to \"info\"",
+        "vi": "Đổi LOG_LEVEL từ \"debug\" thành \"info\""
+      },
+      "tip_keys": "/LOG_LEVEL<CR> ci\"",
+      "hint": {
+        "en": "Search /LOG_LEVEL<Enter> (line 12) and run ci\"info<Esc>!",
+        "vi": "Tìm /LOG_LEVEL<Enter> (dòng 12) rồi chạy ci\"info<Esc>!"
+      },
+      "highlight_row": 12,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: ConfigMap",
+        "metadata:",
+        "  name: orders-service-config",
+        "  namespace: commerce",
+        "  labels:",
+        "    app: orders-service",
+        "    managed-by: helm",
+        "data:",
+        "  APP_ENV: \"production\"",
+        "  HTTP_PORT: \"8080\"",
+        "  LOG_LEVEL: \"debug\"",
+        "  LOG_FORMAT: \"json\"",
+        "  DB_POOL_MAX: \"25\"",
+        "  DB_POOL_IDLE: \"5\"",
+        "  REDIS_ADDR: \"redis-master.cache.svc:6379\"",
+        "  CACHE_TTL_SEC: \"300\"",
+        "  FEATURE_FAST_CHECKOUT: \"true\"",
+        "  OTEL_EXPORTER_OTLP_ENDPOINT: \"http://otel-collector.obs.svc:4317\"",
+        "  OTEL_SERVICE_NAME: \"orders-service\"",
+        "  GRACEFUL_SHUTDOWN_SEC: \"30\""
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "text",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: ConfigMap",
+          "metadata:",
+          "  name: orders-service-config",
+          "  namespace: commerce",
+          "  labels:",
+          "    app: orders-service",
+          "    managed-by: helm",
+          "data:",
+          "  APP_ENV: \"production\"",
+          "  HTTP_PORT: \"8080\"",
+          "  LOG_LEVEL: \"info\"",
+          "  LOG_FORMAT: \"json\"",
+          "  DB_POOL_MAX: \"25\"",
+          "  DB_POOL_IDLE: \"5\"",
+          "  REDIS_ADDR: \"redis-master.cache.svc:6379\"",
+          "  CACHE_TTL_SEC: \"300\"",
+          "  FEATURE_FAST_CHECKOUT: \"true\"",
+          "  OTEL_EXPORTER_OTLP_ENDPOINT: \"http://otel-collector.obs.svc:4317\"",
+          "  OTEL_SERVICE_NAME: \"orders-service\"",
+          "  GRACEFUL_SHUTDOWN_SEC: \"30\""
+        ]
+      },
+      "par_keys": 18
+    },
+    {
+      "id": "k8s-05-hpa-max-replicas",
+      "title": {
+        "en": "HPA: Raise Max Replicas",
+        "vi": "HPA: Nâng trần maxReplicas"
+      },
+      "difficulty": "beginner",
+      "tags": ["k8s", "hpa", "number-inc"],
+      "recommended_keys": [
+        { "keys": "/maxReplicas", "desc": { "en": "Jump to maxReplicas", "vi": "Nhảy tới dòng maxReplicas" } },
+        { "keys": "14G", "desc": { "en": "Jump directly to line 14", "vi": "Nhảy thẳng tới dòng 14" } },
+        { "keys": "10 Ctrl-a", "desc": { "en": "Add 10 to number in Normal mode", "vi": "Cộng thêm 10 ngay ở Normal mode" } }
+      ],
+      "theory": {
+        "en": "Any numeric count before Ctrl-a adds that exact amount (10 Ctrl-a turns 10 into 20), and Ctrl-x subtracts. In YAML configs full of ports, replicas, and utilization thresholds, Ctrl-a / Ctrl-x eliminates Insert-mode roundtrips.",
+        "vi": "Gõ một con số trước Ctrl-a sẽ cộng đúng lượng đó (10 Ctrl-a biến 10 thành 20), còn Ctrl-x dùng để trừ. Với file YAML đầy port, replicas và ngưỡng HPA, dùng Ctrl-a / Ctrl-x nhanh gấp nhiều lần việc vào Insert mode."
+      },
+      "help_ref": ":help CTRL-A",
+      "prompt": {
+        "en": "Raise search-api-hpa maxReplicas from 10 to 20",
+        "vi": "Tăng maxReplicas của search-api-hpa từ 10 lên 20"
+      },
+      "tip_keys": "/maxReplicas<CR> 10 Ctrl-a",
+      "hint": {
+        "en": "Jump with /maxReplicas<Enter> (or 14G) and press 10 Ctrl-a!",
+        "vi": "Nhảy tới bằng /maxReplicas<Enter> (hoặc 14G) rồi nhấn 10 Ctrl-a!"
+      },
+      "highlight_row": 14,
+      "initial_lines": [
+        "apiVersion: autoscaling/v2",
+        "kind: HorizontalPodAutoscaler",
+        "metadata:",
+        "  name: search-api-hpa",
+        "  namespace: discovery",
+        "  labels:",
+        "    app: search-api",
+        "spec:",
+        "  scaleTargetRef:",
+        "    apiVersion: apps/v1",
+        "    kind: Deployment",
+        "    name: search-api",
+        "  minReplicas: 3",
+        "  maxReplicas: 10",
+        "  metrics:",
+        "    - type: Resource",
+        "      resource:",
+        "        name: cpu",
+        "        target:",
+        "          type: Utilization",
+        "          averageUtilization: 70",
+        "    - type: Resource",
+        "      resource:",
+        "        name: memory",
+        "        target:",
+        "          type: Utilization",
+        "          averageUtilization: 80"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "text",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: autoscaling/v2",
+          "kind: HorizontalPodAutoscaler",
+          "metadata:",
+          "  name: search-api-hpa",
+          "  namespace: discovery",
+          "  labels:",
+          "    app: search-api",
+          "spec:",
+          "  scaleTargetRef:",
+          "    apiVersion: apps/v1",
+          "    kind: Deployment",
+          "    name: search-api",
+          "  minReplicas: 3",
+          "  maxReplicas: 20",
+          "  metrics:",
+          "    - type: Resource",
+          "      resource:",
+          "        name: cpu",
+          "        target:",
+          "          type: Utilization",
+          "          averageUtilization: 70",
+          "    - type: Resource",
+          "      resource:",
+          "        name: memory",
+          "        target:",
+          "          type: Utilization",
+          "          averageUtilization: 80"
+        ]
+      },
+      "par_keys": 15
+    },
+    {
+      "id": "k8s-06-cronjob-suspend",
+      "title": {
+        "en": "CronJob: Pause Nightly Backup",
+        "vi": "CronJob: Tạm dừng lịch Backup"
+      },
+      "difficulty": "beginner",
+      "tags": ["k8s", "cronjob", "search", "change"],
+      "recommended_keys": [
+        { "keys": "/suspend", "desc": { "en": "Search & jump to suspend", "vi": "Tìm & nhảy tới dòng suspend" } },
+        { "keys": "f: w", "desc": { "en": "Move onto 'false'", "vi": "Nhảy tới giá trị 'false'" } },
+        { "keys": "cw", "desc": { "en": "Replace 'false' with 'true'", "vi": "Thay 'false' bằng 'true'" } }
+      ],
+      "theory": {
+        "en": "The YAML power-combo 'f: w' snaps from any key straight onto its value after the colon. Pair it with cw for single-word booleans (false/true) or C when the value contains hyphens, slashes, or colons.",
+        "vi": "Combo 'f: w' là phản xạ vàng cho file YAML: nhảy tức thì từ tên key qua dấu ':' tới đúng giá trị. Ghép với cw cho từ đơn (false/true) hoặc C khi giá trị có dấu gạch ngang, dấu '/' hay ':'."
+      },
+      "help_ref": ":help f",
+      "prompt": {
+        "en": "Pause nightly-db-backup by setting suspend: true",
+        "vi": "Tạm dừng nightly-db-backup bằng cách đặt suspend: true"
+      },
+      "tip_keys": "/suspend<CR> f: w cw",
+      "hint": {
+        "en": "Search /suspend<Enter> (line 12), press f: w cwtrue<Esc>!",
+        "vi": "Tìm /suspend<Enter> (dòng 12), bấm f: w cwtrue<Esc>!"
+      },
+      "highlight_row": 12,
+      "initial_lines": [
+        "apiVersion: batch/v1",
+        "kind: CronJob",
+        "metadata:",
+        "  name: nightly-db-backup",
+        "  namespace: database",
+        "  labels:",
+        "    app: pg-backup",
+        "spec:",
+        "  schedule: \"0 2 * * *\"",
+        "  timeZone: \"Asia/Ho_Chi_Minh\"",
+        "  concurrencyPolicy: Forbid",
+        "  suspend: false",
+        "  successfulJobsHistoryLimit: 3",
+        "  failedJobsHistoryLimit: 2",
+        "  jobTemplate:",
+        "    spec:",
+        "      template:",
+        "        spec:",
+        "          restartPolicy: OnFailure",
+        "          containers:",
+        "            - name: pg-dump",
+        "              image: postgres:16-alpine",
+        "              args:",
+        "                - \"/bin/sh\"",
+        "                - \"-c\"",
+        "                - \"pg_dump $DATABASE_URL | gzip > /backups/nightly.sql.gz\""
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "text",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: batch/v1",
+          "kind: CronJob",
+          "metadata:",
+          "  name: nightly-db-backup",
+          "  namespace: database",
+          "  labels:",
+          "    app: pg-backup",
+          "spec:",
+          "  schedule: \"0 2 * * *\"",
+          "  timeZone: \"Asia/Ho_Chi_Minh\"",
+          "  concurrencyPolicy: Forbid",
+          "  suspend: true",
+          "  successfulJobsHistoryLimit: 3",
+          "  failedJobsHistoryLimit: 2",
+          "  jobTemplate:",
+          "    spec:",
+          "      template:",
+          "        spec:",
+          "          restartPolicy: OnFailure",
+          "          containers:",
+          "            - name: pg-dump",
+          "              image: postgres:16-alpine",
+          "              args:",
+          "                - \"/bin/sh\"",
+          "                - \"-c\"",
+          "                - \"pg_dump $DATABASE_URL | gzip > /backups/nightly.sql.gz\""
+        ]
+      },
+      "par_keys": 18
+    },
+    {
+      "id": "k8s-07-pvc-expand-storage",
+      "title": {
+        "en": "PVC: Upgrade StorageClass & Size",
+        "vi": "PVC: Nâng StorageClass & Dung lượng"
+      },
+      "difficulty": "intermediate",
+      "tags": ["k8s", "pvc", "change"],
+      "recommended_keys": [
+        { "keys": "/gp2", "desc": { "en": "Jump to storageClassName", "vi": "Nhảy tới storageClassName" } },
+        { "keys": "/50Gi", "desc": { "en": "Jump to storage request", "vi": "Nhảy tới dung lượng storage" } },
+        { "keys": "cw", "desc": { "en": "Change value word fast", "vi": "Sửa nhanh từng từ giá trị" } }
+      ],
+      "theory": {
+        "en": "When updating multiple fields in a 20+ line manifest, avoid tapping j repeatedly — use /pattern<CR> to teleport directly to each target word (/gp2, then /50Gi) and edit with cw.",
+        "vi": "Khi cần sửa nhiều trường trong manifest dài trên 20 dòng, đừng bấm j liên tục — hãy dùng /từ_khóa<CR> để dịch chuyển thẳng tới từng điểm (/gp2 rồi /50Gi) và sửa bằng cw."
+      },
+      "help_ref": ":help /",
+      "prompt": {
+        "en": "Upgrade storageClassName from gp2 to gp3 and expand storage from 50Gi to 200Gi",
+        "vi": "Đổi storageClassName từ gp2 sang gp3 và mở rộng storage từ 50Gi lên 200Gi"
+      },
+      "tip_keys": "/gp2<CR> cw ... /50Gi<CR> cw",
+      "hint": {
+        "en": "Jump to line 11 (/gp2) -> cwgp3<Esc>, then line 16 (/50Gi) -> cw200Gi<Esc>!",
+        "vi": "Tới dòng 11 (/gp2) -> cwgp3<Esc>, rồi dòng 16 (/50Gi) -> cw200Gi<Esc>!"
+      },
+      "highlight_row": 11,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: PersistentVolumeClaim",
+        "metadata:",
+        "  name: postgres-primary-data",
+        "  namespace: database",
+        "  labels:",
+        "    app: postgres",
+        "    role: primary",
+        "spec:",
+        "  volumeMode: Filesystem",
+        "  storageClassName: gp2",
+        "  accessModes:",
+        "    - ReadWriteOnce",
+        "  resources:",
+        "    requests:",
+        "      storage: 50Gi",
+        "  selector:",
+        "    matchLabels:",
+        "      storage-tier: ssd",
+        "      region: ap-southeast-1"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "text",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: PersistentVolumeClaim",
+          "metadata:",
+          "  name: postgres-primary-data",
+          "  namespace: database",
+          "  labels:",
+          "    app: postgres",
+          "    role: primary",
+          "spec:",
+          "  volumeMode: Filesystem",
+          "  storageClassName: gp3",
+          "  accessModes:",
+          "    - ReadWriteOnce",
+          "  resources:",
+          "    requests:",
+          "      storage: 200Gi",
+          "  selector:",
+          "    matchLabels:",
+          "      storage-tier: ssd",
+          "      region: ap-southeast-1"
+        ]
+      },
+      "par_keys": 24
+    },
+    {
+      "id": "k8s-08-ingress-delete-deprecated",
+      "title": {
+        "en": "Ingress: Clean Deprecated Annotation",
+        "vi": "Ingress: Dọn Annotation cũ & đổi Class"
+      },
+      "difficulty": "intermediate",
+      "tags": ["k8s", "ingress", "delete-line", "change"],
+      "recommended_keys": [
+        { "keys": "8G", "desc": { "en": "Jump to line 8 annotation", "vi": "Nhảy thẳng dòng 8 (annotation cũ)" } },
+        { "keys": "dd", "desc": { "en": "Delete whole current line", "vi": "Xóa sạch cả dòng hiện tại" } },
+        { "keys": "/traefik", "desc": { "en": "Jump to ingressClassName", "vi": "Nhảy tới chữ traefik" } },
+        { "keys": "cw", "desc": { "en": "Replace 'traefik' -> 'nginx'", "vi": "Đổi 'traefik' thành 'nginx'" } }
+      ],
+      "theory": {
+        "en": "With line numbers enabled (number / relativenumber), {n}G jumps to any exact line in one motion and dd removes the entire line cleanly without leaving blank lines. Then /traefik jumps straight to the replacement target.",
+        "vi": "Khi bật đánh số dòng (number / relativenumber), {số}G nhảy tức thì tới đúng dòng cần xóa và dd xóa trọn dòng mà không để lại dòng trống thừa. Sau đó dùng /traefik nhảy ngay tới vị trí cần sửa."
+      },
+      "help_ref": ":help dd",
+      "prompt": {
+        "en": "Delete the deprecated 'kubernetes.io/ingress.class' annotation line and set ingressClassName to nginx",
+        "vi": "Xóa dòng annotation cũ 'kubernetes.io/ingress.class' và đổi ingressClassName thành nginx"
+      },
+      "tip_keys": "8G dd /traefik<CR> cw",
+      "hint": {
+        "en": "Delete line 8 (8G dd), then change 'traefik' to 'nginx' with /traefik<Enter> cwnginx<Esc>!",
+        "vi": "Xóa dòng 8 (8G dd), rồi đổi 'traefik' thành 'nginx' bằng /traefik<Enter> cwnginx<Esc>!"
+      },
+      "highlight_row": 8,
+      "initial_lines": [
+        "apiVersion: networking.k8s.io/v1",
+        "kind: Ingress",
+        "metadata:",
+        "  name: storefront-ingress",
+        "  namespace: commerce",
+        "  annotations:",
+        "    cert-manager.io/cluster-issuer: letsencrypt-prod",
+        "    kubernetes.io/ingress.class: \"nginx\"",
+        "    nginx.ingress.kubernetes.io/proxy-body-size: \"16m\"",
+        "spec:",
+        "  ingressClassName: traefik",
+        "  tls:",
+        "    - hosts:",
+        "        - shop.acme.io",
+        "      secretName: storefront-tls",
+        "  rules:",
+        "    - host: shop.acme.io",
+        "      http:",
+        "        paths:",
+        "          - path: /",
+        "            pathType: Prefix",
+        "            backend:",
+        "              service:",
+        "                name: storefront-web",
+        "                port:",
+        "                  number: 80"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "text",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: networking.k8s.io/v1",
+          "kind: Ingress",
+          "metadata:",
+          "  name: storefront-ingress",
+          "  namespace: commerce",
+          "  annotations:",
+          "    cert-manager.io/cluster-issuer: letsencrypt-prod",
+          "    nginx.ingress.kubernetes.io/proxy-body-size: \"16m\"",
+          "spec:",
+          "  ingressClassName: nginx",
+          "  tls:",
+          "    - hosts:",
+          "        - shop.acme.io",
+          "      secretName: storefront-tls",
+          "  rules:",
+          "    - host: shop.acme.io",
+          "      http:",
+          "        paths:",
+          "          - path: /",
+          "            pathType: Prefix",
+          "            backend:",
+          "              service:",
+          "                name: storefront-web",
+          "                port:",
+          "                  number: 80"
+        ]
+      },
+      "par_keys": 22
+    },
+    {
+      "id": "k8s-09-deployment-fix-indent",
+      "title": {
+        "en": "Deployment: Fix Resource Limits Indent",
+        "vi": "Deployment: Sửa thụt lề khối limits"
+      },
+      "difficulty": "intermediate",
+      "tags": ["k8s", "deployment", "visual-line", "indent"],
+      "recommended_keys": [
+        { "keys": "22G", "desc": { "en": "Jump to misaligned limits:", "vi": "Nhảy tới dòng 22 (limits:)" } },
+        { "keys": "V 2j", "desc": { "en": "Visual-Line select 3 lines", "vi": "Bôi đen theo dòng 3 dòng liền" } },
+        { "keys": ">", "desc": { "en": "Indent block right (2 spaces)", "vi": "Đẩy khối sang phải 1 nấc (2 dấu cách)" } }
+      ],
+      "theory": {
+        "en": "YAML structure depends strictly on 2-space indentation. Visual-Line mode (V) selects complete lines, and > shifts the entire block right by shiftwidth (2 spaces) cleanly — press '.' right after if you need another shift.",
+        "vi": "Cấu trúc YAML phụ thuộc tuyệt đối vào thụt lề 2 dấu cách. Chế độ Visual-Line (V) chọn trọn dòng và phím > đẩy cả khối sang phải đúng 1 nấc shiftwidth (2 dấu cách) — bấm '.' nếu cần đẩy thêm nấc nữa."
+      },
+      "help_ref": ":help shift-left-right",
+      "prompt": {
+        "en": "Fix broken YAML indentation on lines 22–24 (limits block) by shifting right 2 spaces",
+        "vi": "Sửa lỗi thụt lề YAML khối limits ở dòng 22–24 bằng cách đẩy sang phải 2 dấu cách"
+      },
+      "tip_keys": "22G V 2j >",
+      "hint": {
+        "en": "Jump to line 22 (22G), select lines 22–24 with V 2j, and press >!",
+        "vi": "Nhảy tới dòng 22 (22G), bôi đen 3 dòng bằng V 2j rồi nhấn >!"
+      },
+      "highlight_row": 22,
+      "initial_lines": [
+        "apiVersion: apps/v1",
+        "kind: Deployment",
+        "metadata:",
+        "  name: worker-queue",
+        "  namespace: jobs",
+        "spec:",
+        "  replicas: 4",
+        "  selector:",
+        "    matchLabels:",
+        "      app: worker-queue",
+        "  template:",
+        "    metadata:",
+        "      labels:",
+        "        app: worker-queue",
+        "    spec:",
+        "      containers:",
+        "        - name: worker",
+        "          image: ghcr.io/acme/worker:v4.1.0",
+        "          resources:",
+        "            requests:",
+        "              cpu: 200m",
+        "          limits:",
+        "            cpu: 1000m",
+        "            memory: 1Gi",
+        "          env:",
+        "            - name: QUEUE_NAME",
+        "              value: \"invoices\""
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "text",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: apps/v1",
+          "kind: Deployment",
+          "metadata:",
+          "  name: worker-queue",
+          "  namespace: jobs",
+          "spec:",
+          "  replicas: 4",
+          "  selector:",
+          "    matchLabels:",
+          "      app: worker-queue",
+          "  template:",
+          "    metadata:",
+          "      labels:",
+          "        app: worker-queue",
+          "    spec:",
+          "      containers:",
+          "        - name: worker",
+          "          image: ghcr.io/acme/worker:v4.1.0",
+          "          resources:",
+          "            requests:",
+          "              cpu: 200m",
+          "            limits:",
+          "              cpu: 1000m",
+          "              memory: 1Gi",
+          "          env:",
+          "            - name: QUEUE_NAME",
+          "              value: \"invoices\""
+        ]
+      },
+      "par_keys": 9
+    },
+    {
+      "id": "k8s-10-rbac-restrict-verbs",
+      "title": {
+        "en": "RBAC Role: Restrict Secrets Verbs",
+        "vi": "RBAC Role: Siết quyền truy cập Secrets"
+      },
+      "difficulty": "intermediate",
+      "tags": ["k8s", "rbac", "text-object"],
+      "recommended_keys": [
+        { "keys": "/secrets", "desc": { "en": "Jump to secrets RBAC rule", "vi": "Nhảy tới rule của secrets" } },
+        { "keys": "j f[", "desc": { "en": "Move down & snap to '['", "vi": "Xuống dòng verbs & nhảy tới '['" } },
+        { "keys": "ci[", "desc": { "en": "Change inside [ ... ] array", "vi": "Sửa sạch toàn bộ trong ngoặc [ ]" } }
+      ],
+      "theory": {
+        "en": "Inline YAML arrays like verbs: [\"get\", \"list\", ...] are edited effortlessly with bracket Text Objects: ci[ replaces everything inside [...] while preserving the brackets, and di[ empties the array to [].",
+        "vi": "Mảng YAML dạng inline như verbs: [\"get\", \"list\", ...] được sửa siêu nhanh bằng Text Object ngoặc vuông: ci[ thay toàn bộ ruột bên trong [...] mà giữ nguyên ngoặc, còn di[ xóa sạch thành mảng rỗng []."
+      },
+      "help_ref": ":help i[",
+      "prompt": {
+        "en": "Restrict secrets verbs on line 19 to [\"get\"] only",
+        "vi": "Siết quyền verbs của secrets ở dòng 19 chỉ còn [\"get\"]"
+      },
+      "tip_keys": "/secrets<CR> j f[ ci[",
+      "hint": {
+        "en": "Search /secrets<Enter>, move down (j), jump to '[' (f[), press ci[\"get\"<Esc>!",
+        "vi": "Tìm /secrets<Enter>, xuống 1 dòng (j), bấm f[ rồi ci[\"get\"<Esc>!"
+      },
+      "highlight_row": 19,
+      "initial_lines": [
+        "apiVersion: rbac.authorization.k8s.io/v1",
+        "kind: Role",
+        "metadata:",
+        "  name: ci-deployer-role",
+        "  namespace: core-prod",
+        "  labels:",
+        "    app.kubernetes.io/part-of: platform-rbac",
+        "rules:",
+        "  - apiGroups: [\"apps\"]",
+        "    resources: [\"deployments\", \"replicasets\"]",
+        "    verbs: [\"get\", \"list\", \"watch\", \"update\", \"patch\"]",
+        "  - apiGroups: [\"\"]",
+        "    resources: [\"configmaps\"]",
+        "    verbs: [\"get\", \"list\", \"create\", \"update\"]",
+        "  - apiGroups: [\"\"]",
+        "    resources: [\"pods\", \"pods/log\"]",
+        "    verbs: [\"get\", \"list\", \"watch\"]",
+        "  - apiGroups: [\"\"]",
+        "    resources: [\"secrets\"]",
+        "    verbs: [\"get\", \"list\", \"watch\", \"delete\"]"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "text",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: rbac.authorization.k8s.io/v1",
+          "kind: Role",
+          "metadata:",
+          "  name: ci-deployer-role",
+          "  namespace: core-prod",
+          "  labels:",
+          "    app.kubernetes.io/part-of: platform-rbac",
+          "rules:",
+          "  - apiGroups: [\"apps\"]",
+          "    resources: [\"deployments\", \"replicasets\"]",
+          "    verbs: [\"get\", \"list\", \"watch\", \"update\", \"patch\"]",
+          "  - apiGroups: [\"\"]",
+          "    resources: [\"configmaps\"]",
+          "    verbs: [\"get\", \"list\", \"create\", \"update\"]",
+          "  - apiGroups: [\"\"]",
+          "    resources: [\"pods\", \"pods/log\"]",
+          "    verbs: [\"get\", \"list\", \"watch\"]",
+          "  - apiGroups: [\"\"]",
+          "    resources: [\"secrets\"]",
+          "    verbs: [\"get\"]"
+        ]
+      },
+      "par_keys": 18
+    },
+    {
+      "id": "k8s-11-probe-dedent-fix",
+      "title": {
+        "en": "Deployment: Dedent Readiness Probe",
+        "vi": "Deployment: Căn lại thụt lề readinessProbe"
+      },
+      "difficulty": "intermediate",
+      "tags": ["k8s", "deployment", "visual-line", "indent"],
+      "recommended_keys": [
+        { "keys": "23G", "desc": { "en": "Jump to readinessProbe:", "vi": "Nhảy tới dòng 23 (readinessProbe)" } },
+        { "keys": "V G", "desc": { "en": "Visual-Line select to EOF", "vi": "Bôi đen theo dòng tới cuối file" } },
+        { "keys": "<", "desc": { "en": "Dedent block left (2 spaces)", "vi": "Đẩy lùi khối sang trái 2 dấu cách" } }
+      ],
+      "theory": {
+        "en": "Combine Visual-Line (V) with any motion like G (to end of file) or } (to end of paragraph), then press < to dedent an entire nested K8s block by 2 spaces without counting how many lines it has.",
+        "vi": "Kết hợp Visual-Line (V) với bất kỳ lệnh di chuyển nào như G (tới cuối file) hoặc } (hết đoạn), rồi nhấn < để đẩy lùi cả khối K8s sang trái 2 dấu cách mà không cần đếm số dòng."
+      },
+      "help_ref": ":help v_<",
+      "prompt": {
+        "en": "Dedent over-indented readinessProbe (lines 23–28) left by 2 spaces to align with livenessProbe",
+        "vi": "Đẩy lùi khối readinessProbe bị thụt thừa (dòng 23–28) sang trái 2 dấu cách cho thẳng hàng livenessProbe"
+      },
+      "tip_keys": "23G V G <",
+      "hint": {
+        "en": "Jump to line 23 (23G), select to bottom with V G, and press <!",
+        "vi": "Nhảy tới dòng 23 (23G), bôi xuống cuối file bằng V G rồi nhấn <!"
+      },
+      "highlight_row": 23,
+      "initial_lines": [
+        "apiVersion: apps/v1",
+        "kind: Deployment",
+        "metadata:",
+        "  name: auth-service",
+        "  namespace: identity",
+        "spec:",
+        "  replicas: 3",
+        "  selector:",
+        "    matchLabels:",
+        "      app: auth-service",
+        "  template:",
+        "    metadata:",
+        "      labels:",
+        "        app: auth-service",
+        "    spec:",
+        "      containers:",
+        "        - name: auth",
+        "          image: ghcr.io/acme/auth:v3.0.2",
+        "          livenessProbe:",
+        "            httpGet:",
+        "              path: /healthz",
+        "              port: 8080",
+        "            readinessProbe:",
+        "              httpGet:",
+        "                path: /readyz",
+        "                port: 8080",
+        "              initialDelaySeconds: 5",
+        "              periodSeconds: 10"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "text",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: apps/v1",
+          "kind: Deployment",
+          "metadata:",
+          "  name: auth-service",
+          "  namespace: identity",
+          "spec:",
+          "  replicas: 3",
+          "  selector:",
+          "    matchLabels:",
+          "      app: auth-service",
+          "  template:",
+          "    metadata:",
+          "      labels:",
+          "        app: auth-service",
+          "    spec:",
+          "      containers:",
+          "        - name: auth",
+          "          image: ghcr.io/acme/auth:v3.0.2",
+          "          livenessProbe:",
+          "            httpGet:",
+          "              path: /healthz",
+          "              port: 8080",
+          "          readinessProbe:",
+          "            httpGet:",
+          "              path: /readyz",
+          "              port: 8080",
+          "            initialDelaySeconds: 5",
+          "            periodSeconds: 10"
+        ]
+      },
+      "par_keys": 7
+    },
+    {
+      "id": "k8s-12-pdb-duplicate-label",
+      "title": {
+        "en": "PDB: Add Production Selector Label",
+        "vi": "PDB: Thêm Label env: production"
+      },
+      "difficulty": "intermediate",
+      "tags": ["k8s", "pdb", "yank-paste"],
+      "recommended_keys": [
+        { "keys": "G", "desc": { "en": "Jump to last line of file", "vi": "Nhảy thẳng xuống dòng cuối file" } },
+        { "keys": "yyp", "desc": { "en": "Duplicate current line below", "vi": "Nhân bản dòng hiện tại xuống dưới" } },
+        { "keys": "^ C", "desc": { "en": "Jump to indent & change to EOL", "vi": "Về đầu chữ (giữ thụt lề) & sửa hết dòng" } }
+      ],
+      "theory": {
+        "en": "Duplicating a YAML label with yyp preserves its exact leading indentation automatically! Then press ^ (first non-blank character, unlike 0) + C to rewrite the key and value while keeping indentation 100% intact.",
+        "vi": "Nhân bản một dòng label YAML bằng yyp sẽ tự giữ nguyên chính xác độ thụt lề! Sau đó bấm ^ (ký tự đầu tiên khác khoảng trắng, khác với 0) + C để viết lại key/value mà không bao giờ lệch lề."
+      },
+      "help_ref": ":help yy",
+      "prompt": {
+        "en": "Add a new selector label 'env: production' directly below 'tier: backend'",
+        "vi": "Thêm dòng label selector 'env: production' ngay bên dưới dòng 'tier: backend'"
+      },
+      "tip_keys": "G yyp ^ C",
+      "hint": {
+        "en": "Jump to bottom (G), press yyp, then ^ C env: production<Esc>!",
+        "vi": "Xuống cuối file (G), bấm yyp, rồi ^ C env: production<Esc>!"
+      },
+      "highlight_row": 19,
+      "initial_lines": [
+        "apiVersion: policy/v1",
+        "kind: PodDisruptionBudget",
+        "metadata:",
+        "  name: checkout-api-pdb",
+        "  namespace: commerce",
+        "  labels:",
+        "    app: checkout-api",
+        "    criticality: high",
+        "  annotations:",
+        "    owner: sre-team",
+        "spec:",
+        "  minAvailable: 2",
+        "  unhealthyPodEvictionPolicy: IfHealthyBudget",
+        "  selector:",
+        "    matchLabels:",
+        "      app: checkout-api",
+        "      component: http",
+        "      region: ap-southeast-1",
+        "      tier: backend"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "text",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: policy/v1",
+          "kind: PodDisruptionBudget",
+          "metadata:",
+          "  name: checkout-api-pdb",
+          "  namespace: commerce",
+          "  labels:",
+          "    app: checkout-api",
+          "    criticality: high",
+          "  annotations:",
+          "    owner: sre-team",
+          "spec:",
+          "  minAvailable: 2",
+          "  unhealthyPodEvictionPolicy: IfHealthyBudget",
+          "  selector:",
+          "    matchLabels:",
+          "      app: checkout-api",
+          "      component: http",
+          "      region: ap-southeast-1",
+          "      tier: backend",
+          "      env: production"
+        ]
+      },
+      "par_keys": 23
+    },
+    {
+      "id": "k8s-13-statefulset-storage",
+      "title": {
+        "en": "StatefulSet: Parallel & Encrypted Storage",
+        "vi": "StatefulSet: Parallel & Nâng cấp ổ đĩa"
+      },
+      "difficulty": "advanced",
+      "tags": ["k8s", "statefulset", "search", "change"],
+      "recommended_keys": [
+        { "keys": "/Ordered", "desc": { "en": "Jump to podManagementPolicy", "vi": "Nhảy tới podManagementPolicy" } },
+        { "keys": "/gp2", "desc": { "en": "Jump to storageClassName", "vi": "Nhảy tới storageClassName" } },
+        { "keys": "C", "desc": { "en": "Replace hyphenated value to EOL", "vi": "Đổi giá trị có dấu '-' đến cuối dòng" } },
+        { "keys": "/20Gi + cw", "desc": { "en": "Jump & expand PVC storage", "vi": "Nhảy tới 20Gi và đổi thành 100Gi" } }
+      ],
+      "theory": {
+        "en": "Real StatefulSet manifests span 30+ lines with nested volumeClaimTemplates. Chaining /search<CR> jumps with cw (for single words) and C (for values containing hyphens like gp3-encrypted) lets you patch 3 distant fields effortlessly.",
+        "vi": "Manifest StatefulSet thực tế thường dài trên 30 dòng với volumeClaimTemplates nằm sâu bên dưới. Kết hợp chuỗi nhảy /từ_khóa<CR> cùng cw (từ đơn) và C (giá trị có dấu '-' như gp3-encrypted) giúp sửa 3 vị trí xa nhau cực mượt."
+      },
+      "help_ref": ":help pattern-searches",
+      "prompt": {
+        "en": "Set podManagementPolicy: Parallel, storageClassName: gp3-encrypted, and storage: 100Gi",
+        "vi": "Đổi podManagementPolicy: Parallel, storageClassName: gp3-encrypted và storage: 100Gi"
+      },
+      "tip_keys": "/Ordered<CR> cw ... /gp2<CR> C ... /20Gi<CR> cw",
+      "hint": {
+        "en": "Use /Ordered -> cwParallel, /gp2 -> Cgp3-encrypted, /20Gi -> cw100Gi!",
+        "vi": "Dùng /Ordered -> cwParallel, /gp2 -> Cgp3-encrypted, /20Gi -> cw100Gi!"
+      },
+      "highlight_row": 9,
+      "initial_lines": [
+        "apiVersion: apps/v1",
+        "kind: StatefulSet",
+        "metadata:",
+        "  name: redis-cluster",
+        "  namespace: cache",
+        "spec:",
+        "  serviceName: redis-headless",
+        "  replicas: 3",
+        "  podManagementPolicy: OrderedReady",
+        "  selector:",
+        "    matchLabels:",
+        "      app: redis-cluster",
+        "  template:",
+        "    metadata:",
+        "      labels:",
+        "        app: redis-cluster",
+        "    spec:",
+        "      containers:",
+        "        - name: redis",
+        "          image: redis:7.4-alpine",
+        "          ports:",
+        "            - containerPort: 6379",
+        "          volumeMounts:",
+        "            - name: redis-data",
+        "              mountPath: /data",
+        "  volumeClaimTemplates:",
+        "    - metadata:",
+        "        name: redis-data",
+        "      spec:",
+        "        accessModes: [\"ReadWriteOnce\"]",
+        "        storageClassName: gp2",
+        "        resources:",
+        "          requests:",
+        "            storage: 20Gi"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "text",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: apps/v1",
+          "kind: StatefulSet",
+          "metadata:",
+          "  name: redis-cluster",
+          "  namespace: cache",
+          "spec:",
+          "  serviceName: redis-headless",
+          "  replicas: 3",
+          "  podManagementPolicy: Parallel",
+          "  selector:",
+          "    matchLabels:",
+          "      app: redis-cluster",
+          "  template:",
+          "    metadata:",
+          "      labels:",
+          "        app: redis-cluster",
+          "    spec:",
+          "      containers:",
+          "        - name: redis",
+          "          image: redis:7.4-alpine",
+          "          ports:",
+          "            - containerPort: 6379",
+          "          volumeMounts:",
+          "            - name: redis-data",
+          "              mountPath: /data",
+          "  volumeClaimTemplates:",
+          "    - metadata:",
+          "        name: redis-data",
+          "      spec:",
+          "        accessModes: [\"ReadWriteOnce\"]",
+          "        storageClassName: gp3-encrypted",
+          "        resources:",
+          "          requests:",
+          "            storage: 100Gi"
+        ]
+      },
+      "par_keys": 52
+    },
+    {
+      "id": "k8s-14-networkpolicy-cidr",
+      "title": {
+        "en": "NetworkPolicy: Lock VPC CIDR",
+        "vi": "NetworkPolicy: Khóa dải IP VPC CIDR"
+      },
+      "difficulty": "advanced",
+      "tags": ["k8s", "networkpolicy", "text-object", "change"],
+      "recommended_keys": [
+        { "keys": "/cidr", "desc": { "en": "Jump to ipBlock CIDR", "vi": "Nhảy tới dòng cidr:" } },
+        { "keys": "f: w C", "desc": { "en": "Replace full CIDR to EOL", "vi": "Đổi trọn chuỗi CIDR đến cuối dòng" } },
+        { "keys": "j f[", "desc": { "en": "Move down onto except '['", "vi": "Xuống dòng except và nhảy tới '['" } },
+        { "keys": "di[", "desc": { "en": "Delete everything inside [ ]", "vi": "Xóa sạch nội dung bên trong [ ]" } }
+      ],
+      "theory": {
+        "en": "CIDR blocks like 0.0.0.0/0 have dots and slashes, so f: w C replaces the whole CIDR cleanly in one stroke. Next line, di[ (delete inside brackets) clears the entire except list while keeping valid YAML empty array [].",
+        "vi": "Chuỗi CIDR như 0.0.0.0/0 chứa dấu '.' và '/', nên f: w C thay trọn CIDR trong 1 nhịp. Xuống dòng kế, di[ (delete inside brackets) xóa sạch danh sách except nhưng vẫn giữ lại mảng rỗng [] hợp lệ."
+      },
+      "help_ref": ":help text-objects",
+      "prompt": {
+        "en": "Lock cidr to 10.24.0.0/16 and empty the except array to []",
+        "vi": "Khóa cidr thành 10.24.0.0/16 và xóa sạch mảng except thành []"
+      },
+      "tip_keys": "/cidr<CR> f: w C ... j f[ di[",
+      "hint": {
+        "en": "Search /cidr<Enter>, press f: w C10.24.0.0/16<Esc>, then j f[ di[!",
+        "vi": "Tìm /cidr<Enter>, bấm f: w C10.24.0.0/16<Esc>, rồi j f[ di[!"
+      },
+      "highlight_row": 16,
+      "initial_lines": [
+        "apiVersion: networking.k8s.io/v1",
+        "kind: NetworkPolicy",
+        "metadata:",
+        "  name: allow-payments-ingress",
+        "  namespace: payments",
+        "spec:",
+        "  podSelector:",
+        "    matchLabels:",
+        "      app: ledger-api",
+        "  policyTypes:",
+        "    - Ingress",
+        "  ingress:",
+        "    - from:",
+        "        - ipBlock:",
+        "            # tighten VPC CIDR before prod rollout",
+        "            cidr: 0.0.0.0/0",
+        "            except: [\"10.24.99.0/24\", \"10.24.100.0/24\"]",
+        "        - namespaceSelector:",
+        "            matchLabels:",
+        "              kubernetes.io/metadata.name: api-gateway",
+        "      ports:",
+        "        - protocol: TCP",
+        "          port: 8443",
+        "        - protocol: TCP",
+        "          port: 9090"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "text",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: networking.k8s.io/v1",
+          "kind: NetworkPolicy",
+          "metadata:",
+          "  name: allow-payments-ingress",
+          "  namespace: payments",
+          "spec:",
+          "  podSelector:",
+          "    matchLabels:",
+          "      app: ledger-api",
+          "  policyTypes:",
+          "    - Ingress",
+          "  ingress:",
+          "    - from:",
+          "        - ipBlock:",
+          "            # tighten VPC CIDR before prod rollout",
+          "            cidr: 10.24.0.0/16",
+          "            except: []",
+          "        - namespaceSelector:",
+          "            matchLabels:",
+          "              kubernetes.io/metadata.name: api-gateway",
+          "      ports:",
+          "        - protocol: TCP",
+          "          port: 8443",
+          "        - protocol: TCP",
+          "          port: 9090"
+        ]
+      },
+      "par_keys": 30
+    },
+    {
+      "id": "k8s-15-motion-audit-deployment",
+      "title": {
+        "en": "Deployment: Speed Audit 4 Key Fields",
+        "vi": "Deployment: Rà soát nhanh 4 trường trọng yếu"
+      },
+      "difficulty": "advanced",
+      "tags": ["k8s", "deployment", "motion", "search"],
+      "recommended_keys": [
+        { "keys": "/pat<CR>", "desc": { "en": "Jump straight to target key", "vi": "Tìm & nhảy thẳng tới từ khóa mục tiêu" } },
+        { "keys": "n / N", "desc": { "en": "Next / previous search match", "vi": "Tới / lùi kết quả tìm kiếm" } },
+        { "keys": "{n}G", "desc": { "en": "Jump directly to line number", "vi": "Nhảy trực tiếp theo số dòng" } }
+      ],
+      "theory": {
+        "en": "Auditing large Kubernetes YAML files is all about speed of navigation: /key<CR> lands directly on the first character of any matching field regardless of nesting depth, avoiding slow vertical scrolling with j/k.",
+        "vi": "Khi rà soát file Kubernetes YAML dài, tốc độ nằm ở di chuyển theo ngữ nghĩa: /từ_khóa<CR> đưa con trỏ tới đúng ký tự đầu của trường mục tiêu bất kể lồng bao nhiêu cấp, thay vì giữ phím j/k."
+      },
+      "help_ref": ":help usr_03.txt",
+      "prompt": {
+        "en": "Jump onto all 4 highlighted fields in order: replicas -> image -> containerPort -> memory",
+        "vi": "Di chuyển lần lượt qua 4 trường tô sáng: replicas -> image -> containerPort -> memory"
+      },
+      "tip_keys": "/replicas /image /containerPort /memory",
+      "hint": {
+        "en": "Search in order: /replicas<CR> -> /image<CR> -> /containerPort<CR> -> /memory<CR>!",
+        "vi": "Tìm lần lượt: /replicas<CR> -> /image<CR> -> /containerPort<CR> -> /memory<CR>!"
+      },
+      "initial_lines": [
+        "apiVersion: apps/v1",
+        "kind: Deployment",
+        "metadata:",
+        "  name: analytics-engine",
+        "  namespace: data-prod",
+        "  labels:",
+        "    app: analytics-engine",
+        "    tier: processing",
+        "spec:",
+        "  replicas: 4",
+        "  revisionHistoryLimit: 5",
+        "  selector:",
+        "    matchLabels:",
+        "      app: analytics-engine",
+        "  template:",
+        "    metadata:",
+        "      labels:",
+        "        app: analytics-engine",
+        "    spec:",
+        "      containers:",
+        "        - name: engine",
+        "          image: ghcr.io/acme/analytics:v3.2.0",
+        "          ports:",
+        "            - containerPort: 9090",
+        "          resources:",
+        "            limits:",
+        "              cpu: 2000m",
+        "              memory: 4Gi"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "cursor_sequence",
+        "target_positions": [
+          { "row": 10, "col": 2 },
+          { "row": 22, "col": 10 },
+          { "row": 24, "col": 14 },
+          { "row": 28, "col": 14 }
+        ]
+      },
+      "par_keys": 36
+    },
+    {
+      "id": "k8s-16-daemonset-mark-anchor",
+      "title": {
+        "en": "DaemonSet: Mark Anchor & Patch Volume",
+        "vi": "DaemonSet: Đặt Mark 'a' & sửa hostPath"
+      },
+      "difficulty": "advanced",
+      "tags": ["k8s", "daemonset", "marks"],
+      "recommended_keys": [
+        { "keys": "4G ma", "desc": { "en": "Jump line 4 & set mark 'a'", "vi": "Tới dòng 4 & đặt dấu neo 'a'" } },
+        { "keys": "G", "desc": { "en": "Jump straight to bottom line", "vi": "Nhảy thẳng xuống dòng cuối file" } },
+        { "keys": "/old + cw", "desc": { "en": "Find 'old' & replace word", "vi": "Tìm 'old' và thay bằng 'containers'" } },
+        { "keys": "'a", "desc": { "en": "Snap back to mark 'a' line", "vi": "Quay tức thì về dòng đã gắn dấu 'a'" } }
+      ],
+      "theory": {
+        "en": "Local marks (ma..mz) bookmark exact lines in a buffer. Drop ma at metadata.name before jumping to volumes at the bottom (G), then press 'a (single quote) to teleport straight back to your anchor line!",
+        "vi": "Mark cục bộ (ma..mz) đánh dấu vị trí neo trong file. Hãy đặt ma ở metadata.name trước khi xuống cuối file sửa volumes (G), rồi bấm 'a (nháy đơn) để bay thẳng về đúng dòng đã đánh dấu!"
+      },
+      "help_ref": ":help mark-motions",
+      "prompt": {
+        "en": "Set mark 'a' on line 4 (name), update /var/log/old to /var/log/containers at bottom, then jump back to mark 'a'",
+        "vi": "Đặt mark 'a' ở dòng 4 (name), sửa /var/log/old thành /var/log/containers ở cuối file rồi quay về mark 'a'"
+      },
+      "tip_keys": "4G ma G /old<CR> cwcontainers<Esc> 'a",
+      "hint": {
+        "en": "4G ma G -> change 'old' to 'containers' -> press 'a to snap back to line 4!",
+        "vi": "4G ma G -> sửa 'old' thành 'containers' -> bấm 'a để quay thẳng về dòng 4!"
+      },
+      "highlight_row": 4,
+      "initial_lines": [
+        "apiVersion: apps/v1",
+        "kind: DaemonSet",
+        "metadata:",
+        "  name: fluent-bit-agent",
+        "  namespace: logging",
+        "  labels:",
+        "    app: fluent-bit",
+        "spec:",
+        "  selector:",
+        "    matchLabels:",
+        "      app: fluent-bit",
+        "  template:",
+        "    metadata:",
+        "      labels:",
+        "        app: fluent-bit",
+        "    spec:",
+        "      tolerations:",
+        "        - operator: Exists",
+        "      containers:",
+        "        - name: fluent-bit",
+        "          image: fluent/fluent-bit:3.1",
+        "          volumeMounts:",
+        "            - name: varlog",
+        "              mountPath: /var/log/containers",
+        "              readOnly: true",
+        "      volumes:",
+        "        - name: varlog",
+        "          hostPath:",
+        "            path: /var/log/old"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "mark",
+        "mark_name": "a",
+        "expected_mark_row": 4,
+        "expected_cursor": { "row": 4, "col": -1 },
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: apps/v1",
+          "kind: DaemonSet",
+          "metadata:",
+          "  name: fluent-bit-agent",
+          "  namespace: logging",
+          "  labels:",
+          "    app: fluent-bit",
+          "spec:",
+          "  selector:",
+          "    matchLabels:",
+          "      app: fluent-bit",
+          "  template:",
+          "    metadata:",
+          "      labels:",
+          "        app: fluent-bit",
+          "    spec:",
+          "      tolerations:",
+          "        - operator: Exists",
+          "      containers:",
+          "        - name: fluent-bit",
+          "          image: fluent/fluent-bit:3.1",
+          "          volumeMounts:",
+          "            - name: varlog",
+          "              mountPath: /var/log/containers",
+          "              readOnly: true",
+          "      volumes:",
+          "        - name: varlog",
+          "          hostPath:",
+          "            path: /var/log/containers"
+        ]
+      },
+      "par_keys": 28
+    },
+    {
+      "id": "k8s-17-uncomment-security-context",
+      "title": {
+        "en": "Deployment: Uncomment securityContext",
+        "vi": "Deployment: Mở comment khối securityContext"
+      },
+      "difficulty": "advanced",
+      "tags": ["k8s", "deployment", "security", "visual-block"],
+      "recommended_keys": [
+        { "keys": "21G ^", "desc": { "en": "Jump to first '#' on line 21", "vi": "Tới dấu '#' đầu dòng 21" } },
+        { "keys": "Ctrl-v 4j", "desc": { "en": "Visual-Block select 5 lines", "vi": "Chọn khối dọc 5 dòng liên tiếp" } },
+        { "keys": "l", "desc": { "en": "Expand selection over '# '", "vi": "Mở rộng chọn cả dấu cách sau '#'" } },
+        { "keys": "d", "desc": { "en": "Delete '# ' across all 5 lines", "vi": "Xóa sạch '# ' cùng lúc trên 5 dòng" } }
+      ],
+      "theory": {
+        "en": "Visual-Block mode (Ctrl-v) selects a rectangular column across multiple lines. Select the '# ' column with Ctrl-v 4j l and hit d to uncomment an entire Kubernetes securityContext block in one atomic edit!",
+        "vi": "Chế độ Visual-Block (Ctrl-v) chọn một khối cột chữ nhật xuyên nhiều dòng. Chọn cột '# ' bằng Ctrl-v 4j l rồi bấm d để bỏ comment cả khối securityContext của K8s trong một thao tác duy nhất!"
+      },
+      "help_ref": ":help v_CTRL-V",
+      "prompt": {
+        "en": "Uncomment the entire 5-line securityContext block on lines 21–25",
+        "vi": "Bỏ comment '# ' cho cả khối 5 dòng securityContext ở dòng 21–25"
+      },
+      "tip_keys": "21G ^ Ctrl-v 4j l d",
+      "hint": {
+        "en": "Jump to line 21 (21G ^), then press Ctrl-v 4j l d to strip '# ' across all 5 lines!",
+        "vi": "Nhảy dòng 21 (21G ^), rồi nhấn Ctrl-v 4j l d để xóa '# ' trên cả 5 dòng!"
+      },
+      "highlight_row": 21,
+      "initial_lines": [
+        "apiVersion: apps/v1",
+        "kind: Deployment",
+        "metadata:",
+        "  name: billing-api",
+        "  namespace: finance",
+        "spec:",
+        "  replicas: 3",
+        "  selector:",
+        "    matchLabels:",
+        "      app: billing-api",
+        "  template:",
+        "    metadata:",
+        "      labels:",
+        "        app: billing-api",
+        "    spec:",
+        "      serviceAccountName: billing-sa",
+        "      containers:",
+        "        - name: billing",
+        "          image: ghcr.io/acme/billing:v2.9.0",
+        "          imagePullPolicy: IfNotPresent",
+        "          # securityContext:",
+        "          #   runAsNonRoot: true",
+        "          #   runAsUser: 10001",
+        "          #   readOnlyRootFilesystem: true",
+        "          #   allowPrivilegeEscalation: false",
+        "          ports:",
+        "            - containerPort: 8080"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "text",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: apps/v1",
+          "kind: Deployment",
+          "metadata:",
+          "  name: billing-api",
+          "  namespace: finance",
+          "spec:",
+          "  replicas: 3",
+          "  selector:",
+          "    matchLabels:",
+          "      app: billing-api",
+          "  template:",
+          "    metadata:",
+          "      labels:",
+          "        app: billing-api",
+          "    spec:",
+          "      serviceAccountName: billing-sa",
+          "      containers:",
+          "        - name: billing",
+          "          image: ghcr.io/acme/billing:v2.9.0",
+          "          imagePullPolicy: IfNotPresent",
+          "          securityContext:",
+          "            runAsNonRoot: true",
+          "            runAsUser: 10001",
+          "            readOnlyRootFilesystem: true",
+          "            allowPrivilegeEscalation: false",
+          "          ports:",
+          "            - containerPort: 8080"
+        ]
+      },
+      "par_keys": 12
+    },
+    {
+      "id": "k8s-18-job-tuning",
+      "title": {
+        "en": "Job: Tune Concurrency & Retries",
+        "vi": "Job: Tinh chỉnh song song & số lần thử lại"
+      },
+      "difficulty": "advanced",
+      "tags": ["k8s", "job", "number-inc"],
+      "recommended_keys": [
+        { "keys": "9G", "desc": { "en": "Jump to completions line", "vi": "Nhảy tới dòng 9 (completions)" } },
+        { "keys": "3 Ctrl-a", "desc": { "en": "Increment number by 3", "vi": "Tăng số thêm 3 (1 -> 4)" } },
+        { "keys": "Ctrl-a", "desc": { "en": "Increment number by 1", "vi": "Tăng số thêm 1 (1 -> 2)" } },
+        { "keys": "3 Ctrl-x", "desc": { "en": "Decrement number by 3", "vi": "Giảm số đi 3 (6 -> 3)" } }
+      ],
+      "theory": {
+        "en": "Ctrl-a increments and Ctrl-x decrements the next number on the current line — both accept a numeric count prefix. Tuning consecutive Job parameters (completions, parallelism, backoffLimit) takes zero Insert-mode keystrokes!",
+        "vi": "Ctrl-a tăng và Ctrl-x giảm con số gần nhất trên dòng — cả hai đều nhận tiền tố số lần lặp. Tinh chỉnh 3 thông số Job liền nhau (completions, parallelism, backoffLimit) không cần bấm i hay Esc lần nào!"
+      },
+      "help_ref": ":help CTRL-X",
+      "prompt": {
+        "en": "Tune batch Job: completions 1 -> 4, parallelism 1 -> 2, backoffLimit 6 -> 3",
+        "vi": "Tinh chỉnh Job: completions 1 -> 4, parallelism 1 -> 2, backoffLimit 6 -> 3"
+      },
+      "tip_keys": "9G 3 Ctrl-a j Ctrl-a j 3 Ctrl-x",
+      "hint": {
+        "en": "On lines 9–11: 9G 3 Ctrl-a -> j Ctrl-a -> j 3 Ctrl-x — zero Insert mode!",
+        "vi": "Dòng 9–11: 9G 3 Ctrl-a -> j Ctrl-a -> j 3 Ctrl-x — không cần vào Insert mode!"
+      },
+      "highlight_row": 9,
+      "initial_lines": [
+        "apiVersion: batch/v1",
+        "kind: Job",
+        "metadata:",
+        "  name: invoice-backfill-2026",
+        "  namespace: finance",
+        "  labels:",
+        "    app: invoice-backfill",
+        "spec:",
+        "  completions: 1",
+        "  parallelism: 1",
+        "  backoffLimit: 6",
+        "  ttlSecondsAfterFinished: 3600",
+        "  activeDeadlineSeconds: 1800",
+        "  template:",
+        "    metadata:",
+        "      labels:",
+        "        app: invoice-backfill",
+        "    spec:",
+        "      restartPolicy: Never",
+        "      containers:",
+        "        - name: runner",
+        "          image: ghcr.io/acme/billing-cli:v2.9.0",
+        "          command: [\"billing-cli\", \"backfill\"]",
+        "          resources:",
+        "            requests:",
+        "              cpu: 500m",
+        "              memory: 512Mi"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "text",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: batch/v1",
+          "kind: Job",
+          "metadata:",
+          "  name: invoice-backfill-2026",
+          "  namespace: finance",
+          "  labels:",
+          "    app: invoice-backfill",
+          "spec:",
+          "  completions: 4",
+          "  parallelism: 2",
+          "  backoffLimit: 3",
+          "  ttlSecondsAfterFinished: 3600",
+          "  activeDeadlineSeconds: 1800",
+          "  template:",
+          "    metadata:",
+          "      labels:",
+          "        app: invoice-backfill",
+          "    spec:",
+          "      restartPolicy: Never",
+          "      containers:",
+          "        - name: runner",
+          "          image: ghcr.io/acme/billing-cli:v2.9.0",
+          "          command: [\"billing-cli\", \"backfill\"]",
+          "          resources:",
+          "            requests:",
+          "              cpu: 500m",
+          "              memory: 512Mi"
+        ]
+      },
+      "par_keys": 12
+    },
+    {
+      "id": "k8s-19-multidoc-namespace-migration",
+      "title": {
+        "en": "Multi-Doc: Staging -> Production",
+        "vi": "Multi-Doc: Chuyển Staging -> Production"
+      },
+      "difficulty": "master",
+      "tags": ["k8s", "multi-doc", "deployment", "service", "ingress", "substitute"],
+      "recommended_keys": [
+        { "keys": ":%s/a/b/g", "desc": { "en": "Replace across whole multi-doc", "vi": "Thay thế hàng loạt toàn bộ file" } },
+        { "keys": "g flag", "desc": { "en": "All occurrences on each line", "vi": "Thay tất cả vị trí trên mỗi dòng" } },
+        { "keys": "u", "desc": { "en": "Undo command if typo", "vi": "Hoàn tác nhanh nếu gõ nhầm" } }
+      ],
+      "theory": {
+        "en": "Ex substitute :%s/old/new/g applies across the entire file (% = lines 1..$) and every match per line (g flag). On multi-document Kubernetes YAML (Deployment + Service + Ingress), one command migrates namespaces, labels, and hostnames together.",
+        "vi": "Lệnh Ex :%s/cũ/mới/g thay thế trên toàn bộ file (% = từ dòng 1 đến cuối) và mọi vị trí trên mỗi dòng (cờ g). Với file Multi-Doc K8s (Deployment + Service + Ingress), chỉ 1 lệnh đổi đồng bộ cả namespace, label và domain."
+      },
+      "help_ref": ":help :substitute",
+      "prompt": {
+        "en": "Migrate Deployment, Service, and Ingress across the entire file from 'staging' to 'production'",
+        "vi": "Chuyển đổi toàn bộ Deployment, Service và Ingress trong file từ 'staging' sang 'production'"
+      },
+      "tip_keys": ":%s/staging/production/g",
+      "hint": {
+        "en": "Run :%s/staging/production/g<Enter> to update all 3 Kubernetes resources at once!",
+        "vi": "Chạy :%s/staging/production/g<Enter> để cập nhật cả 3 tài nguyên K8s trong 1 lệnh!"
+      },
+      "highlight_row": 5,
+      "initial_lines": [
+        "apiVersion: apps/v1",
+        "kind: Deployment",
+        "metadata:",
+        "  name: catalog-api",
+        "  namespace: staging",
+        "  labels:",
+        "    app: catalog-api",
+        "    env: staging",
+        "spec:",
+        "  replicas: 2",
+        "  selector:",
+        "    matchLabels:",
+        "      app: catalog-api",
+        "  template:",
+        "    metadata:",
+        "      labels:",
+        "        app: catalog-api",
+        "        env: staging",
+        "    spec:",
+        "      containers:",
+        "        - name: catalog",
+        "          image: ghcr.io/acme/catalog:v5.0.0",
+        "---",
+        "apiVersion: v1",
+        "kind: Service",
+        "metadata:",
+        "  name: catalog-api",
+        "  namespace: staging",
+        "spec:",
+        "  selector:",
+        "    app: catalog-api",
+        "  ports:",
+        "    - port: 80",
+        "      targetPort: 8080",
+        "---",
+        "apiVersion: networking.k8s.io/v1",
+        "kind: Ingress",
+        "metadata:",
+        "  name: catalog-ingress",
+        "  namespace: staging",
+        "spec:",
+        "  rules:",
+        "    - host: catalog.staging.acme.io"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "text",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: apps/v1",
+          "kind: Deployment",
+          "metadata:",
+          "  name: catalog-api",
+          "  namespace: production",
+          "  labels:",
+          "    app: catalog-api",
+          "    env: production",
+          "spec:",
+          "  replicas: 2",
+          "  selector:",
+          "    matchLabels:",
+          "      app: catalog-api",
+          "  template:",
+          "    metadata:",
+          "      labels:",
+          "        app: catalog-api",
+          "        env: production",
+          "    spec:",
+          "      containers:",
+          "        - name: catalog",
+          "          image: ghcr.io/acme/catalog:v5.0.0",
+          "---",
+          "apiVersion: v1",
+          "kind: Service",
+          "metadata:",
+          "  name: catalog-api",
+          "  namespace: production",
+          "spec:",
+          "  selector:",
+          "    app: catalog-api",
+          "  ports:",
+          "    - port: 80",
+          "      targetPort: 8080",
+          "---",
+          "apiVersion: networking.k8s.io/v1",
+          "kind: Ingress",
+          "metadata:",
+          "  name: catalog-ingress",
+          "  namespace: production",
+          "spec:",
+          "  rules:",
+          "    - host: catalog.production.acme.io"
+        ]
+      },
+      "par_keys": 26
+    },
+    {
+      "id": "k8s-20-configmap-strip-debug",
+      "title": {
+        "en": "ConfigMap: Purge All DEBUG Keys",
+        "vi": "ConfigMap: Xóa sạch các biến DEBUG"
+      },
+      "difficulty": "master",
+      "tags": ["k8s", "configmap", "global"],
+      "recommended_keys": [
+        { "keys": ":g/DEBUG_/d", "desc": { "en": "Delete all lines matching DEBUG_", "vi": "Xóa mọi dòng có chứa DEBUG_" } },
+        { "keys": ":v/pat/d", "desc": { "en": "Inverse: keep matching lines", "vi": "Ngược lại: chỉ giữ dòng khớp mẫu" } },
+        { "keys": "u", "desc": { "en": "Undo if pattern was wrong", "vi": "Hoàn tác ngay nếu gõ sai mẫu" } }
+      ],
+      "theory": {
+        "en": "The :global command (:g/pattern/cmd) runs any Ex command on every line matching a regex. Using :g/DEBUG_/d deletes all scattered debug keys from a ConfigMap in one atomic step — far safer and faster than hunting them with dd.",
+        "vi": "Lệnh :global (:g/mẫu/lệnh) thực thi một lệnh Ex trên mọi dòng khớp biểu thức chính quy. Dùng :g/DEBUG_/d xóa sạch các biến debug nằm rải rác trong ConfigMap chỉ bằng 1 lệnh — nhanh và ít sót hơn nhiều so với đi tìm rồi dd."
+      },
+      "help_ref": ":help :global",
+      "prompt": {
+        "en": "Delete all 4 scattered 'DEBUG_' lines before deploying to production",
+        "vi": "Xóa sạch cả 4 dòng 'DEBUG_' nằm rải rác trước khi triển khai lên production"
+      },
+      "tip_keys": ":g/DEBUG_/d",
+      "hint": {
+        "en": "Type :g/DEBUG_/d<Enter> to delete every matching DEBUG_ key in one shot!",
+        "vi": "Gõ :g/DEBUG_/d<Enter> để xóa toàn bộ dòng DEBUG_ trong 1 lệnh duy nhất!"
+      },
+      "highlight_row": 11,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: ConfigMap",
+        "metadata:",
+        "  name: gateway-runtime-env",
+        "  namespace: core-prod",
+        "  labels:",
+        "    app: api-gateway",
+        "data:",
+        "  APP_ENV: \"production\"",
+        "  LOG_LEVEL: \"warn\"",
+        "  DEBUG_DUMP_HEADERS: \"true\"",
+        "  RATE_LIMIT_RPS: \"2500\"",
+        "  TIMEOUT_MS: \"5000\"",
+        "  DEBUG_SQL_TRACE: \"verbose\"",
+        "  UPSTREAM_AUTH: \"http://auth-service.identity.svc:8080\"",
+        "  UPSTREAM_ORDERS: \"http://orders-service.commerce.svc:8080\"",
+        "  DEBUG_MOCK_PAYMENTS: \"enabled\"",
+        "  METRICS_PORT: \"9090\"",
+        "  TRACING_SAMPLE_RATIO: \"0.1\"",
+        "  DEBUG_PPROF_LISTEN: \":6060\"",
+        "  CORS_ALLOWED_ORIGINS: \"https://app.acme.io\""
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "text",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: ConfigMap",
+          "metadata:",
+          "  name: gateway-runtime-env",
+          "  namespace: core-prod",
+          "  labels:",
+          "    app: api-gateway",
+          "data:",
+          "  APP_ENV: \"production\"",
+          "  LOG_LEVEL: \"warn\"",
+          "  RATE_LIMIT_RPS: \"2500\"",
+          "  TIMEOUT_MS: \"5000\"",
+          "  UPSTREAM_AUTH: \"http://auth-service.identity.svc:8080\"",
+          "  UPSTREAM_ORDERS: \"http://orders-service.commerce.svc:8080\"",
+          "  METRICS_PORT: \"9090\"",
+          "  TRACING_SAMPLE_RATIO: \"0.1\"",
+          "  CORS_ALLOWED_ORIGINS: \"https://app.acme.io\""
+        ]
+      },
+      "par_keys": 13
+    },
+    {
+      "id": "k8s-21-regex-registry-rewrite",
+      "title": {
+        "en": "Deployment: Migrate Image Registry",
+        "vi": "Deployment: Đổi địa chỉ Image Registry"
+      },
+      "difficulty": "master",
+      "tags": ["k8s", "deployment", "regex", "substitute"],
+      "recommended_keys": [
+        { "keys": ":%s#a#b#g", "desc": { "en": "Use '#' delimiter to skip '\\/'", "vi": "Dùng '#' thay '/' khỏi cần escape" } },
+        { "keys": "g flag", "desc": { "en": "Update init + all containers", "vi": "Cập nhật cả init & mọi container" } },
+        { "keys": "u", "desc": { "en": "Undo substitution if needed", "vi": "Hoàn tác nhanh nếu gõ nhầm" } }
+      ],
+      "theory": {
+        "en": "In :%s, you don't have to use '/' as the separator — any punctuation like '#' or '|' works! When rewriting container image paths or URLs containing slashes, :%s#docker.io/legacy#registry.internal/prod#g avoids 'leaning toothpick' \\/ escaping.",
+        "vi": "Trong lệnh :%s, bạn không bị ép dùng dấu '/' làm phân tách — dùng '#' hay '|' đều hợp lệ! Khi đổi đường dẫn container registry hoặc URL chứa nhiều dấu '/', dùng :%s#cũ#mới#g giúp khỏi phải escape '\\/' rối mắt."
+      },
+      "help_ref": ":help E146",
+      "prompt": {
+        "en": "Rewrite all 3 'docker.io/legacy/' container images to 'registry.internal/prod/'",
+        "vi": "Đổi cả 3 image từ 'docker.io/legacy/' sang 'registry.internal/prod/'"
+      },
+      "tip_keys": ":%s#docker.io/legacy#registry.internal/prod#g",
+      "hint": {
+        "en": "Use '#' delimiter to avoid escaping '/': :%s#docker.io/legacy#registry.internal/prod#g<Enter>!",
+        "vi": "Dùng dấu '#' làm ký tự phân tách khỏi cần escape '/': :%s#docker.io/legacy#registry.internal/prod#g<Enter>!"
+      },
+      "highlight_row": 18,
+      "initial_lines": [
+        "apiVersion: apps/v1",
+        "kind: Deployment",
+        "metadata:",
+        "  name: data-pipeline",
+        "  namespace: data-prod",
+        "spec:",
+        "  replicas: 2",
+        "  selector:",
+        "    matchLabels:",
+        "      app: data-pipeline",
+        "  template:",
+        "    metadata:",
+        "      labels:",
+        "        app: data-pipeline",
+        "    spec:",
+        "      initContainers:",
+        "        - name: schema-migrator",
+        "          image: docker.io/legacy/migrator:v1.4.0",
+        "      containers:",
+        "        - name: ingestor",
+        "          image: docker.io/legacy/ingestor:v3.8.2",
+        "          ports:",
+        "            - containerPort: 8080",
+        "        - name: metrics-exporter",
+        "          image: docker.io/legacy/exporter:v0.9.5",
+        "          ports:",
+        "            - containerPort: 9100"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "text",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: apps/v1",
+          "kind: Deployment",
+          "metadata:",
+          "  name: data-pipeline",
+          "  namespace: data-prod",
+          "spec:",
+          "  replicas: 2",
+          "  selector:",
+          "    matchLabels:",
+          "      app: data-pipeline",
+          "  template:",
+          "    metadata:",
+          "      labels:",
+          "        app: data-pipeline",
+          "    spec:",
+          "      initContainers:",
+          "        - name: schema-migrator",
+          "          image: registry.internal/prod/migrator:v1.4.0",
+          "      containers:",
+          "        - name: ingestor",
+          "          image: registry.internal/prod/ingestor:v3.8.2",
+          "          ports:",
+          "            - containerPort: 8080",
+          "        - name: metrics-exporter",
+          "          image: registry.internal/prod/exporter:v0.9.5",
+          "          ports:",
+          "            - containerPort: 9100"
+        ]
+      },
+      "par_keys": 48
+    },
+    {
+      "id": "k8s-22-visual-block-shard-hosts",
+      "title": {
+        "en": "Ingress TLS: Number Kafka Shards 1..4",
+        "vi": "Ingress TLS: Đánh số Kafka Shard 1..4"
+      },
+      "difficulty": "master",
+      "tags": ["k8s", "ingress", "visual-block", "number-inc"],
+      "recommended_keys": [
+        { "keys": "/shard-0", "desc": { "en": "Jump to first shard line", "vi": "Nhảy tới dòng shard-0 đầu tiên" } },
+        { "keys": "f0", "desc": { "en": "Land cursor directly on '0'", "vi": "Đặt con trỏ đúng vào chữ số '0'" } },
+        { "keys": "Ctrl-v 3j", "desc": { "en": "Visual-Block select four '0's", "vi": "Chọn khối dọc cả 4 chữ số '0'" } },
+        { "keys": "g Ctrl-a", "desc": { "en": "Number sequentially 1, 2, 3, 4", "vi": "Đánh số tăng dần 1, 2, 3, 4" } }
+      ],
+      "theory": {
+        "en": "Inside a Visual-Block selection over a column of numbers, Ctrl-a adds 1 to all of them, whereas g Ctrl-a increments sequentially (+1, +2, +3, +4)! It's the cleanest Vim trick for numbering Kafka shards, Ingress hosts, or ports.",
+        "vi": "Khi đang chọn cột số bằng Visual-Block, bấm Ctrl-a sẽ cộng 1 giống nhau cho mọi dòng, còn g Ctrl-a sẽ cộng tăng dần (+1, +2, +3, +4)! Đây là mẹo Vim đỉnh cao để đánh số shard Kafka, host Ingress hay danh sách port."
+      },
+      "help_ref": ":help v_g_CTRL-A",
+      "prompt": {
+        "en": "Number the 4 'shard-0' TLS hosts sequentially to shard-1, shard-2, shard-3, and shard-4",
+        "vi": "Đánh số tuần tự 4 host TLS 'shard-0' thành shard-1, shard-2, shard-3 và shard-4"
+      },
+      "tip_keys": "/shard-0<CR> f0 Ctrl-v 3j g Ctrl-a",
+      "hint": {
+        "en": "Search /shard-0<Enter>, press f0 to land on '0', then Ctrl-v 3j g Ctrl-a!",
+        "vi": "Tìm /shard-0<Enter>, nhấn f0 để tới số '0', rồi bấm Ctrl-v 3j g Ctrl-a!"
+      },
+      "highlight_row": 14,
+      "initial_lines": [
+        "apiVersion: networking.k8s.io/v1",
+        "kind: Ingress",
+        "metadata:",
+        "  name: kafka-shards-ingress",
+        "  namespace: streaming",
+        "  annotations:",
+        "    cert-manager.io/cluster-issuer: letsencrypt-prod",
+        "    nginx.ingress.kubernetes.io/ssl-passthrough: \"true\"",
+        "spec:",
+        "  ingressClassName: nginx",
+        "  tls:",
+        "    - secretName: kafka-shards-tls",
+        "      hosts:",
+        "        - shard-0.kafka.prod.internal",
+        "        - shard-0.kafka.prod.internal",
+        "        - shard-0.kafka.prod.internal",
+        "        - shard-0.kafka.prod.internal",
+        "  defaultBackend:",
+        "    service:",
+        "      name: kafka-bootstrap",
+        "      port:",
+        "        number: 9094"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "text",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: networking.k8s.io/v1",
+          "kind: Ingress",
+          "metadata:",
+          "  name: kafka-shards-ingress",
+          "  namespace: streaming",
+          "  annotations:",
+          "    cert-manager.io/cluster-issuer: letsencrypt-prod",
+          "    nginx.ingress.kubernetes.io/ssl-passthrough: \"true\"",
+          "spec:",
+          "  ingressClassName: nginx",
+          "  tls:",
+          "    - secretName: kafka-shards-tls",
+          "      hosts:",
+          "        - shard-1.kafka.prod.internal",
+          "        - shard-2.kafka.prod.internal",
+          "        - shard-3.kafka.prod.internal",
+          "        - shard-4.kafka.prod.internal",
+          "  defaultBackend:",
+          "    service:",
+          "      name: kafka-bootstrap",
+          "      port:",
+          "        number: 9094"
+        ]
+      },
+      "par_keys": 18
+    },
+    {
+      "id": "k8s-23-multidoc-register-labels",
+      "title": {
+        "en": "Multi-Doc: Collect Labels via Register \"a",
+        "vi": "Multi-Doc: Gom Label bằng thanh ghi \"a"
+      },
+      "difficulty": "master",
+      "tags": ["k8s", "multi-doc", "deployment", "service", "registers"],
+      "recommended_keys": [
+        { "keys": "7G \"ayy", "desc": { "en": "Yank line 7 into register \"a", "vi": "Yank dòng 7 vào thanh ghi \"a" } },
+        { "keys": "2j \"Ayy", "desc": { "en": "APPEND line 9 into \"A (caps!)", "vi": "NỐI THÊM dòng 9 vào \"A (chữ hoa!)" } },
+        { "keys": "29G", "desc": { "en": "Jump to Service labels:", "vi": "Nhảy tới dòng 29 (labels Service)" } },
+        { "keys": "\"ap", "desc": { "en": "Paste combined \"a below line", "vi": "Dán cả 2 dòng từ thanh ghi \"a" } }
+      ],
+      "theory": {
+        "en": "Lowercase named registers (\"a..\"z) OVERWRITE the register, while UPPERCASE (\"A..\"Z) APPEND to the exact same register! This lets you collect non-adjacent YAML labels from a Deployment and paste them together into a Service in one \"ap.",
+        "vi": "Thanh ghi chữ thường (\"a..\"z) sẽ GHI ĐÈ nội dung cũ, còn chữ HOA (\"A..\"Z) sẽ NỐI THÊM vào đúng thanh ghi đó! Nhờ vậy bạn có thể gom các dòng label nằm cách nhau từ Deployment rồi dán gộp sang Service bằng một lệnh \"ap."
+      },
+      "help_ref": ":help quotea",
+      "prompt": {
+        "en": "Copy 'app: billing' (line 7) and append 'owner: finops' (line 9) into register \"a, then paste under Service labels (line 29)",
+        "vi": "Lưu 'app: billing' (dòng 7) và nối thêm 'owner: finops' (dòng 9) vào thanh ghi \"a, rồi dán dưới labels của Service (dòng 29)"
+      },
+      "tip_keys": "7G \"ayy 2j \"Ayy 29G \"ap",
+      "hint": {
+        "en": "7G \"ayy -> 2j \"Ayy -> 29G \"ap (copies both non-adjacent labels cleanly to the Service!)",
+        "vi": "7G \"ayy -> 2j \"Ayy -> 29G \"ap (gom 2 label không liền nhau dán thẳng sang Service!)"
+      },
+      "highlight_row": 7,
+      "initial_lines": [
+        "apiVersion: apps/v1",
+        "kind: Deployment",
+        "metadata:",
+        "  name: billing-worker",
+        "  namespace: finance",
+        "  labels:",
+        "    app: billing",
+        "    component: ledger",
+        "    owner: finops",
+        "spec:",
+        "  replicas: 2",
+        "  selector:",
+        "    matchLabels:",
+        "      app: billing",
+        "  template:",
+        "    metadata:",
+        "      labels:",
+        "        app: billing",
+        "    spec:",
+        "      containers:",
+        "        - name: billing",
+        "          image: ghcr.io/acme/billing:v2.9.0",
+        "---",
+        "apiVersion: v1",
+        "kind: Service",
+        "metadata:",
+        "  name: billing-svc",
+        "  namespace: finance",
+        "  labels:",
+        "spec:",
+        "  selector:",
+        "    app: billing",
+        "  ports:",
+        "    - port: 8080",
+        "      targetPort: 8080"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "register",
+        "register_name": "a",
+        "expected_reg_text": "    app: billing\n    owner: finops",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: apps/v1",
+          "kind: Deployment",
+          "metadata:",
+          "  name: billing-worker",
+          "  namespace: finance",
+          "  labels:",
+          "    app: billing",
+          "    component: ledger",
+          "    owner: finops",
+          "spec:",
+          "  replicas: 2",
+          "  selector:",
+          "    matchLabels:",
+          "      app: billing",
+          "  template:",
+          "    metadata:",
+          "      labels:",
+          "        app: billing",
+          "    spec:",
+          "      containers:",
+          "        - name: billing",
+          "          image: ghcr.io/acme/billing:v2.9.0",
+          "---",
+          "apiVersion: v1",
+          "kind: Service",
+          "metadata:",
+          "  name: billing-svc",
+          "  namespace: finance",
+          "  labels:",
+          "    app: billing",
+          "    owner: finops",
+          "spec:",
+          "  selector:",
+          "    app: billing",
+          "  ports:",
+          "    - port: 8080",
+          "      targetPort: 8080"
+        ]
+      },
+      "par_keys": 20
+    },
+    {
+      "id": "k8s-24-production-hardening-ticket",
+      "title": {
+        "en": "Deployment: Production Hardening Checklist",
+        "vi": "Deployment: Hardening bảo mật Production"
+      },
+      "difficulty": "master",
+      "tags": ["k8s", "deployment", "security", "checklist"],
+      "recommended_keys": [
+        { "keys": "/pat + n", "desc": { "en": "Jump between target fields", "vi": "Nhảy nhanh giữa các trường cần sửa" } },
+        { "keys": "2 Ctrl-a", "desc": { "en": "Scale replicas 1 -> 3 fast", "vi": "Tăng replicas 1 -> 3 tức thì" } },
+        { "keys": "cw", "desc": { "en": "Change Always / false word", "vi": "Sửa nhanh Always và false -> true" } },
+        { "keys": ".", "desc": { "en": "Dot-repeat cwtrue on next false", "vi": "Dấu chấm lặp lại thao tác sửa!" } }
+      ],
+      "theory": {
+        "en": "The Dot Command (.) repeats your entire last edit (such as cwtrue<Esc>). On a multi-point production hardening checklist, combine /search + n with '.' so repetitive security fixes take a single keystroke each!",
+        "vi": "Lệnh dấu chấm (.) lặp lại trọn vẹn thao tác chỉnh sửa gần nhất (ví dụ cwtrue<Esc>). Với ticket hardening gồm nhiều điểm sửa giống nhau, kết hợp /tìm_kiếm + n + '.' giúp sửa lặp lại chỉ bằng đúng 1 phím bấm!"
+      },
+      "help_ref": ":help single-repeat",
+      "prompt": {
+        "en": "Apply 4 production fixes: replicas: 3, imagePullPolicy: IfNotPresent, runAsNonRoot: true, readOnlyRootFilesystem: true",
+        "vi": "Hoàn thành 4 mục bảo mật: replicas: 3, imagePullPolicy: IfNotPresent, runAsNonRoot: true, readOnlyRootFilesystem: true"
+      },
+      "tip_keys": "/replicas /Always /false + .",
+      "hint": {
+        "en": "Change replicas 1->3 (2 Ctrl-a), Always->IfNotPresent, and both false->true (use cwtrue + n . to dot-repeat!)",
+        "vi": "Sửa replicas 1->3 (2 Ctrl-a), Always->IfNotPresent, và 2 dòng false->true (dùng cwtrue + n . để lặp siêu nhanh!)"
+      },
+      "highlight_row": 10,
+      "initial_lines": [
+        "apiVersion: apps/v1",
+        "kind: Deployment",
+        "metadata:",
+        "  name: payments-core",
+        "  namespace: payments-prod",
+        "  labels:",
+        "    app: payments-core",
+        "    compliance: pci-dss",
+        "spec:",
+        "  replicas: 1",
+        "  selector:",
+        "    matchLabels:",
+        "      app: payments-core",
+        "  template:",
+        "    metadata:",
+        "      labels:",
+        "        app: payments-core",
+        "    spec:",
+        "      automountServiceAccountToken: false",
+        "      containers:",
+        "        - name: payments",
+        "          image: ghcr.io/acme/payments-core:v4.2.0",
+        "          imagePullPolicy: Always",
+        "          securityContext:",
+        "            runAsNonRoot: false",
+        "            readOnlyRootFilesystem: false",
+        "            allowPrivilegeEscalation: false",
+        "          ports:",
+        "            - containerPort: 8443",
+        "          resources:",
+        "            limits:",
+        "              cpu: 1000m",
+        "              memory: 1Gi"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "checklist",
+        "require_normal": true,
+        "checklist": [
+          {
+            "label": "Scale replicas to 3 (replicas: 3)",
+            "must_contain": ["replicas: 3"],
+            "must_not_contain": ["replicas: 1"]
+          },
+          {
+            "label": "Set imagePullPolicy: IfNotPresent",
+            "must_contain": ["imagePullPolicy: IfNotPresent"],
+            "must_not_contain": ["imagePullPolicy: Always"]
+          },
+          {
+            "label": "Enable runAsNonRoot: true",
+            "must_contain": ["runAsNonRoot: true"],
+            "must_not_contain": ["runAsNonRoot: false"]
+          },
+          {
+            "label": "Enable readOnlyRootFilesystem: true",
+            "must_contain": ["readOnlyRootFilesystem: true"],
+            "must_not_contain": ["readOnlyRootFilesystem: false"]
+          }
+        ]
+      },
+      "par_keys": 45
+    },
+    {
+      "id": "k8s-25-serviceaccount-automount",
+      "title": {
+        "en": "ServiceAccount: Disable Auto-Mount Token",
+        "vi": "ServiceAccount: Tắt tự động gắn Token"
+      },
+      "difficulty": "beginner",
+      "tags": ["k8s", "serviceaccount", "security", "change"],
+      "recommended_keys": [
+        { "keys": "/automount", "desc": { "en": "Jump to automountServiceAccountToken", "vi": "Nhảy tới dòng automountServiceAccountToken" } },
+        { "keys": "f: w", "desc": { "en": "Jump past ':' onto 'true'", "vi": "Nhảy qua dấu ':' tới chữ 'true'" } },
+        { "keys": "cw", "desc": { "en": "Replace 'true' with 'false'", "vi": "Đổi 'true' thành 'false'" } }
+      ],
+      "theory": {
+        "en": "Disabling automountServiceAccountToken is a core Kubernetes security best practice for pods that don't call the K8s API. Use /automount<CR> followed by f: w cw to flip booleans quickly in any YAML manifest.",
+        "vi": "Tắt automountServiceAccountToken là nguyên tắc bảo mật cơ bản của Kubernetes cho các pod không cần gọi K8s API. Dùng /automount<CR> kết hợp f: w cw để đổi giá trị boolean cực nhanh."
+      },
+      "help_ref": ":help cw",
+      "prompt": {
+        "en": "Harden metrics-reader-sa by setting automountServiceAccountToken to false",
+        "vi": "Tăng cường bảo mật cho metrics-reader-sa bằng cách đặt automountServiceAccountToken thành false"
+      },
+      "tip_keys": "/automount<CR> f: w cw",
+      "hint": {
+        "en": "Search /automount<Enter> (line 14), press f: w cwfalse<Esc>!",
+        "vi": "Tìm /automount<Enter> (dòng 14), bấm f: w cwfalse<Esc>!"
+      },
+      "highlight_row": 14,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: ServiceAccount",
+        "metadata:",
+        "  name: metrics-reader-sa",
+        "  namespace: observability",
+        "  labels:",
+        "    app: prometheus-exporter",
+        "    team: sre",
+        "  annotations:",
+        "    eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/metrics-reader",
+        "    description: \"Read-only exporter service account\"",
+        "imagePullSecrets:",
+        "  - name: ghcr-pull-secret",
+        "automountServiceAccountToken: true",
+        "secrets:",
+        "  - name: metrics-tls-cert",
+        "  - name: metrics-ca-bundle",
+        "  - name: metrics-basic-auth",
+        "  - name: metrics-scrape-token"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "text",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: ServiceAccount",
+          "metadata:",
+          "  name: metrics-reader-sa",
+          "  namespace: observability",
+          "  labels:",
+          "    app: prometheus-exporter",
+          "    team: sre",
+          "  annotations:",
+          "    eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/metrics-reader",
+          "    description: \"Read-only exporter service account\"",
+          "imagePullSecrets:",
+          "  - name: ghcr-pull-secret",
+          "automountServiceAccountToken: false",
+          "secrets:",
+          "  - name: metrics-tls-cert",
+          "  - name: metrics-ca-bundle",
+          "  - name: metrics-basic-auth",
+          "  - name: metrics-scrape-token"
+        ]
+      },
+      "par_keys": 22
+    },
+    {
+      "id": "k8s-26-secret-stringdata-host",
+      "title": {
+        "en": "Secret: Update Database Host",
+        "vi": "Secret: Cập nhật địa chỉ DB_HOST"
+      },
+      "difficulty": "beginner",
+      "tags": ["k8s", "secret", "text-object"],
+      "recommended_keys": [
+        { "keys": "/DB_HOST", "desc": { "en": "Jump straight to DB_HOST", "vi": "Nhảy thẳng tới dòng DB_HOST" } },
+        { "keys": "ci\"", "desc": { "en": "Change text inside double quotes", "vi": "Thay trọn nội dung trong ngoặc kép" } },
+        { "keys": "Esc", "desc": { "en": "Exit Insert mode to validate", "vi": "Thoát Insert mode để chấm bài" } }
+      ],
+      "theory": {
+        "en": "Even when a quoted value contains dots and hyphens like \"pg-staging.internal\", ci\" selects the entire string between the quotes cleanly — no need to count words or touch the quote characters.",
+        "vi": "Ngay cả khi giá trị trong ngoặc chứa dấu chấm và gạch ngang như \"pg-staging.internal\", ci\" vẫn chọn sạch toàn bộ ruột chuỗi mà không cần đếm từ hay gõ lại dấu ngoặc kép."
+      },
+      "help_ref": ":help i\"",
+      "prompt": {
+        "en": "Update DB_HOST inside stringData from \"pg-staging.internal\" to \"pg-prod.internal\"",
+        "vi": "Cập nhật DB_HOST trong stringData từ \"pg-staging.internal\" thành \"pg-prod.internal\""
+      },
+      "tip_keys": "/DB_HOST<CR> ci\"",
+      "hint": {
+        "en": "Search /DB_HOST<Enter> (line 13) and run ci\"pg-prod.internal<Esc>!",
+        "vi": "Tìm /DB_HOST<Enter> (dòng 13) rồi chạy ci\"pg-prod.internal<Esc>!"
+      },
+      "highlight_row": 13,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: Secret",
+        "metadata:",
+        "  name: billing-db-credentials",
+        "  namespace: finance",
+        "  labels:",
+        "    app: billing-api",
+        "    managed-by: external-secrets",
+        "  annotations:",
+        "    rotation-policy: \"90d\"",
+        "type: Opaque",
+        "stringData:",
+        "  DB_HOST: \"pg-staging.internal\"",
+        "  DB_PORT: \"5432\"",
+        "  DB_NAME: \"billing_ledger\"",
+        "  DB_USER: \"billing_app\"",
+        "  DB_SSLMODE: \"verify-full\"",
+        "  DB_MAX_OPEN_CONNS: \"40\"",
+        "  DB_MAX_IDLE_CONNS: \"10\"",
+        "  DB_CONN_MAX_LIFETIME: \"30m\"",
+        "  REDIS_URL: \"rediss://redis-prod.cache.svc:6379/0\""
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "text",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: Secret",
+          "metadata:",
+          "  name: billing-db-credentials",
+          "  namespace: finance",
+          "  labels:",
+          "    app: billing-api",
+          "    managed-by: external-secrets",
+          "  annotations:",
+          "    rotation-policy: \"90d\"",
+          "type: Opaque",
+          "stringData:",
+          "  DB_HOST: \"pg-prod.internal\"",
+          "  DB_PORT: \"5432\"",
+          "  DB_NAME: \"billing_ledger\"",
+          "  DB_USER: \"billing_app\"",
+          "  DB_SSLMODE: \"verify-full\"",
+          "  DB_MAX_OPEN_CONNS: \"40\"",
+          "  DB_MAX_IDLE_CONNS: \"10\"",
+          "  DB_CONN_MAX_LIFETIME: \"30m\"",
+          "  REDIS_URL: \"rediss://redis-prod.cache.svc:6379/0\""
+        ]
+      },
+      "par_keys": 28
+    },
+    {
+      "id": "k8s-27-resourcequota-pods-limit",
+      "title": {
+        "en": "ResourceQuota: Raise Pod Quota",
+        "vi": "ResourceQuota: Nâng hạn mức số Pod"
+      },
+      "difficulty": "beginner",
+      "tags": ["k8s", "resourcequota", "number-inc"],
+      "recommended_keys": [
+        { "keys": "/pods", "desc": { "en": "Jump directly to pods quota", "vi": "Nhảy thẳng tới dòng pods:" } },
+        { "keys": "14G", "desc": { "en": "Jump straight to line 14", "vi": "Nhảy trực tiếp tới dòng 14" } },
+        { "keys": "20 Ctrl-a", "desc": { "en": "Increment quoted number by 20", "vi": "Cộng 20 vào con số ngay trong ngoặc" } }
+      ],
+      "theory": {
+        "en": "Ctrl-a works even when numbers are wrapped inside YAML quotes like \"40\"! Pressing 20 Ctrl-a from anywhere earlier on the line turns \"40\" directly into \"60\" without touching the quotes.",
+        "vi": "Ctrl-a vẫn hoạt động mượt ngay cả khi con số nằm trong dấu ngoặc kép YAML như \"40\"! Bấm 20 Ctrl-a từ đầu dòng sẽ biến \"40\" thành \"60\" mà không đụng vào ngoặc kép."
+      },
+      "help_ref": ":help CTRL-A",
+      "prompt": {
+        "en": "Raise the hard pods quota from \"40\" to \"60\" in payments-prod",
+        "vi": "Tăng hạn mức pods trong phần hard từ \"40\" lên \"60\" cho namespace payments-prod"
+      },
+      "tip_keys": "/pods<CR> 20 Ctrl-a",
+      "hint": {
+        "en": "Jump to line 14 (/pods<Enter> or 14G) and press 20 Ctrl-a!",
+        "vi": "Nhảy tới dòng 14 (/pods<Enter> hoặc 14G) rồi bấm 20 Ctrl-a!"
+      },
+      "highlight_row": 14,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: ResourceQuota",
+        "metadata:",
+        "  name: payments-compute-quota",
+        "  namespace: payments-prod",
+        "  labels:",
+        "    tier: critical",
+        "    owner: platform-sre",
+        "spec:",
+        "  hard:",
+        "    requests.cpu: \"16\"",
+        "    requests.memory: 32Gi",
+        "    limits.cpu: \"32\"",
+        "    pods: \"40\"",
+        "    services: \"20\"",
+        "    services.loadbalancers: \"2\"",
+        "    persistentvolumeclaims: \"15\"",
+        "    configmaps: \"50\"",
+        "    secrets: \"40\"",
+        "  scopes:",
+        "    - NotTerminating"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "text",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: ResourceQuota",
+          "metadata:",
+          "  name: payments-compute-quota",
+          "  namespace: payments-prod",
+          "  labels:",
+          "    tier: critical",
+          "    owner: platform-sre",
+          "spec:",
+          "  hard:",
+          "    requests.cpu: \"16\"",
+          "    requests.memory: 32Gi",
+          "    limits.cpu: \"32\"",
+          "    pods: \"60\"",
+          "    services: \"20\"",
+          "    services.loadbalancers: \"2\"",
+          "    persistentvolumeclaims: \"15\"",
+          "    configmaps: \"50\"",
+          "    secrets: \"40\"",
+          "  scopes:",
+          "    - NotTerminating"
+        ]
+      },
+      "par_keys": 10
+    },
+    {
+      "id": "k8s-28-storageclass-reclaim-policy",
+      "title": {
+        "en": "StorageClass: Retain Policy & Expansion",
+        "vi": "StorageClass: Giữ dữ liệu & cho phép mở rộng"
+      },
+      "difficulty": "intermediate",
+      "tags": ["k8s", "storageclass", "search", "change"],
+      "recommended_keys": [
+        { "keys": "/Delete", "desc": { "en": "Jump straight to reclaimPolicy", "vi": "Nhảy thẳng tới chữ Delete" } },
+        { "keys": "cw", "desc": { "en": "Replace Delete -> Retain", "vi": "Đổi Delete thành Retain" } },
+        { "keys": "2j f: w cw", "desc": { "en": "Drop 2 lines & flip false -> true", "vi": "Xuống 2 dòng & đổi false thành true" } }
+      ],
+      "theory": {
+        "en": "For production databases on Kubernetes, reclaimPolicy: Retain prevents accidental volume deletion and allowVolumeExpansion: true enables online disk growth. Combine /Delete with relative vertical motion (2j) + f: w cw to edit nearby fields fast.",
+        "vi": "Với cơ sở dữ liệu production trên K8s, reclaimPolicy: Retain tránh mất ổ đĩa ngoài ý muốn và allowVolumeExpansion: true cho phép mở rộng online. Kết hợp /Delete cùng bước nhảy tương đối (2j) + f: w cw để sửa nhanh hai trường gần nhau."
+      },
+      "help_ref": ":help /",
+      "prompt": {
+        "en": "Change reclaimPolicy from Delete to Retain and enable allowVolumeExpansion: true",
+        "vi": "Đổi reclaimPolicy từ Delete sang Retain và bật allowVolumeExpansion: true"
+      },
+      "tip_keys": "/Delete<CR> cw ... 2j f: w cw",
+      "hint": {
+        "en": "/Delete<Enter> -> cwRetain<Esc>, then 2j f: w cwtrue<Esc>!",
+        "vi": "/Delete<Enter> -> cwRetain<Esc>, rồi 2j f: w cwtrue<Esc>!"
+      },
+      "highlight_row": 11,
+      "initial_lines": [
+        "apiVersion: storage.k8s.io/v1",
+        "kind: StorageClass",
+        "metadata:",
+        "  name: ebs-gp3-prod",
+        "  labels:",
+        "    tier: database",
+        "  annotations:",
+        "    storageclass.kubernetes.io/is-default-class: \"false\"",
+        "provisioner: ebs.csi.aws.com",
+        "volumeBindingMode: WaitForFirstConsumer",
+        "reclaimPolicy: Delete",
+        "# allow online PVC resizing without pod downtime",
+        "allowVolumeExpansion: false",
+        "parameters:",
+        "  type: gp3",
+        "  iops: \"6000\"",
+        "  throughput: \"250\"",
+        "  encrypted: \"true\"",
+        "  csi.storage.k8s.io/fstype: ext4",
+        "mountOptions:",
+        "  - noatime",
+        "  - nodiratime"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "text",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: storage.k8s.io/v1",
+          "kind: StorageClass",
+          "metadata:",
+          "  name: ebs-gp3-prod",
+          "  labels:",
+          "    tier: database",
+          "  annotations:",
+          "    storageclass.kubernetes.io/is-default-class: \"false\"",
+          "provisioner: ebs.csi.aws.com",
+          "volumeBindingMode: WaitForFirstConsumer",
+          "reclaimPolicy: Retain",
+          "# allow online PVC resizing without pod downtime",
+          "allowVolumeExpansion: true",
+          "parameters:",
+          "  type: gp3",
+          "  iops: \"6000\"",
+          "  throughput: \"250\"",
+          "  encrypted: \"true\"",
+          "  csi.storage.k8s.io/fstype: ext4",
+          "mountOptions:",
+          "  - noatime",
+          "  - nodiratime"
+        ]
+      },
+      "par_keys": 30
+    },
+    {
+      "id": "k8s-29-limitrange-indent-block",
+      "title": {
+        "en": "LimitRange: Fix defaultRequest Indent",
+        "vi": "LimitRange: Sửa thụt lề khối defaultRequest"
+      },
+      "difficulty": "intermediate",
+      "tags": ["k8s", "limitrange", "visual-line", "indent"],
+      "recommended_keys": [
+        { "keys": "17G", "desc": { "en": "Jump to defaultRequest: line", "vi": "Nhảy tới dòng 17 (defaultRequest:)" } },
+        { "keys": "V 2j", "desc": { "en": "Select 3 misaligned lines", "vi": "Bôi đen trọn 3 dòng bị lệch lề" } },
+        { "keys": ">", "desc": { "en": "Shift block right by 2 spaces", "vi": "Đẩy cả khối sang phải 2 dấu cách" } }
+      ],
+      "theory": {
+        "en": "A single misaligned key inside a LimitRange causes kubectl apply to reject the entire manifest. Jump to the first misaligned line (17G), grab the whole sub-block in Visual-Line mode (V 2j), and press > to snap it into alignment.",
+        "vi": "Chỉ một khối lệch thụt lề trong LimitRange sẽ khiến kubectl apply báo lỗi cả file. Nhảy tới dòng lệch đầu tiên (17G), chọn cả khối con bằng Visual-Line (V 2j) rồi nhấn > để căn thẳng hàng tức thì."
+      },
+      "help_ref": ":help shift-left-right",
+      "prompt": {
+        "en": "Fix broken indentation on lines 17–19 (defaultRequest block) by shifting right 2 spaces",
+        "vi": "Sửa lỗi thụt lề khối defaultRequest ở dòng 17–19 bằng cách đẩy sang phải 2 dấu cách"
+      },
+      "tip_keys": "17G V 2j >",
+      "hint": {
+        "en": "Jump to line 17 (17G), select lines 17–19 with V 2j, and press >!",
+        "vi": "Nhảy tới dòng 17 (17G), bôi đen 3 dòng bằng V 2j rồi nhấn >!"
+      },
+      "highlight_row": 17,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: LimitRange",
+        "metadata:",
+        "  name: team-container-defaults",
+        "  namespace: commerce",
+        "  labels:",
+        "    managed-by: platform-sre",
+        "spec:",
+        "  limits:",
+        "    - type: Container",
+        "      max:",
+        "        cpu: \"2\"",
+        "        memory: 4Gi",
+        "      default:",
+        "        cpu: 500m",
+        "        memory: 512Mi",
+        "    defaultRequest:",
+        "      cpu: 100m",
+        "      memory: 128Mi",
+        "      min:",
+        "        cpu: 50m",
+        "        memory: 64Mi"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "text",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: LimitRange",
+          "metadata:",
+          "  name: team-container-defaults",
+          "  namespace: commerce",
+          "  labels:",
+          "    managed-by: platform-sre",
+          "spec:",
+          "  limits:",
+          "    - type: Container",
+          "      max:",
+          "        cpu: \"2\"",
+          "        memory: 4Gi",
+          "      default:",
+          "        cpu: 500m",
+          "        memory: 512Mi",
+          "      defaultRequest:",
+          "        cpu: 100m",
+          "        memory: 128Mi",
+          "      min:",
+          "        cpu: 50m",
+          "        memory: 64Mi"
+        ]
+      },
+      "par_keys": 9
+    },
+    {
+      "id": "k8s-30-clusterrolebinding-cleanup",
+      "title": {
+        "en": "ClusterRoleBinding: Revoke Auditor & Grant Edit",
+        "vi": "ClusterRoleBinding: Gỡ User cũ & nâng Role"
+      },
+      "difficulty": "intermediate",
+      "tags": ["k8s", "rbac", "delete-line", "change"],
+      "recommended_keys": [
+        { "keys": "12G / /view", "desc": { "en": "Jump to roleRef name: view", "vi": "Nhảy tới dòng name: view" } },
+        { "keys": "cw", "desc": { "en": "Change 'view' -> 'edit'", "vi": "Đổi 'view' thành 'edit'" } },
+        { "keys": "20G", "desc": { "en": "Jump to temp-auditor block", "vi": "Nhảy tới khối temp-auditor (dòng 20)" } },
+        { "keys": "3dd", "desc": { "en": "Delete all 3 lines in one count", "vi": "Xóa gọn cả 3 dòng bằng 1 lệnh đếm" } }
+      ],
+      "theory": {
+        "en": "Every Vim operator takes a count prefix: 3dd deletes 3 complete YAML lines in a single command (faster than visual selecting or tapping dd three times). Ideal for pruning multi-line RBAC subjects or env entries!",
+        "vi": "Mọi toán tử trong Vim đều nhận tiền tố số lần: 3dd xóa gọn 3 dòng YAML liên tiếp chỉ trong một nhịp (nhanh hơn bôi đen Visual hay bấm dd 3 lần). Rất hợp để cắt bỏ khối subject RBAC hay biến env thừa!"
+      },
+      "help_ref": ":help dd",
+      "prompt": {
+        "en": "Change roleRef.name from view to edit and remove the 3-line temp-auditor subject block (lines 20–22)",
+        "vi": "Đổi roleRef.name từ view thành edit và xóa bỏ khối 3 dòng của user temp-auditor (dòng 20–22)"
+      },
+      "tip_keys": "/view<CR> cw ... 20G 3dd",
+      "hint": {
+        "en": "Search /view<Enter> -> cwedit<Esc>, then jump to line 20 (20G) and press 3dd!",
+        "vi": "Tìm /view<Enter> -> cwedit<Esc>, rồi nhảy dòng 20 (20G) và bấm 3dd!"
+      },
+      "highlight_row": 12,
+      "initial_lines": [
+        "apiVersion: rbac.authorization.k8s.io/v1",
+        "kind: ClusterRoleBinding",
+        "metadata:",
+        "  name: platform-ops-binding",
+        "  labels:",
+        "    managed-by: security",
+        "  annotations:",
+        "    ticket: SEC-2041",
+        "roleRef:",
+        "  apiGroup: rbac.authorization.k8s.io",
+        "  kind: ClusterRole",
+        "  name: view",
+        "subjects:",
+        "  - kind: Group",
+        "    name: platform-sre",
+        "    apiGroup: rbac.authorization.k8s.io",
+        "  - kind: ServiceAccount",
+        "    name: release-bot",
+        "    namespace: ci-cd",
+        "  - kind: User",
+        "    name: temp-auditor",
+        "    apiGroup: rbac.authorization.k8s.io"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "text",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: rbac.authorization.k8s.io/v1",
+          "kind: ClusterRoleBinding",
+          "metadata:",
+          "  name: platform-ops-binding",
+          "  labels:",
+          "    managed-by: security",
+          "  annotations:",
+          "    ticket: SEC-2041",
+          "roleRef:",
+          "  apiGroup: rbac.authorization.k8s.io",
+          "  kind: ClusterRole",
+          "  name: edit",
+          "subjects:",
+          "  - kind: Group",
+          "    name: platform-sre",
+          "    apiGroup: rbac.authorization.k8s.io",
+          "  - kind: ServiceAccount",
+          "    name: release-bot",
+          "    namespace: ci-cd"
+        ]
+      },
+      "par_keys": 20
+    },
+    {
+      "id": "k8s-31-deployment-comment-sidecar",
+      "title": {
+        "en": "Deployment: Comment Out Debug Sidecar",
+        "vi": "Deployment: Tạm tắt Debug Sidecar"
+      },
+      "difficulty": "advanced",
+      "tags": ["k8s", "deployment", "security", "visual-block"],
+      "recommended_keys": [
+        { "keys": "24G ^", "desc": { "en": "Jump to '-' on line 24", "vi": "Tới dấu '-' đầu dòng 24" } },
+        { "keys": "Ctrl-v 4j", "desc": { "en": "Visual-Block select 5 lines", "vi": "Chọn cột dọc 5 dòng sidecar" } },
+        { "keys": "I# <Esc>", "desc": { "en": "Insert '# ' on every line at once", "vi": "Chèn '# ' cùng lúc lên cả 5 dòng" } }
+      ],
+      "theory": {
+        "en": "Visual-Block Insert (Ctrl-v + motion + uppercase I + text + Esc) prepends the same prefix across every selected line at the exact column! Notice the edit appears on line 1 while typing and propagates to all 5 lines the moment you press Esc.",
+        "vi": "Visual-Block Insert (Ctrl-v + chọn dọc + chữ hoa I + gõ chữ + Esc) chèn cùng một tiền tố tại đúng cột trên mọi dòng đã chọn! Chữ sẽ hiện ở dòng đầu khi gõ và tự nhân lên đủ 5 dòng ngay khi bấm Esc."
+      },
+      "help_ref": ":help v_b_I",
+      "prompt": {
+        "en": "Comment out the entire 5-line debug-netshoot sidecar (lines 24–28) by prefixing '# ' at column 9",
+        "vi": "Comment tạm cả khối 5 dòng sidecar debug-netshoot (dòng 24–28) bằng cách thêm '# ' ở đầu khối"
+      },
+      "tip_keys": "24G ^ Ctrl-v 4j I# <Esc>",
+      "hint": {
+        "en": "Jump to line 24 (24G ^), press Ctrl-v 4j, then uppercase I, type '# ', and press <Esc>!",
+        "vi": "Nhảy dòng 24 (24G ^), bấm Ctrl-v 4j, bấm chữ HOA I, gõ '# ' rồi nhấn <Esc>!"
+      },
+      "highlight_row": 24,
+      "initial_lines": [
+        "apiVersion: apps/v1",
+        "kind: Deployment",
+        "metadata:",
+        "  name: order-service",
+        "  namespace: commerce",
+        "spec:",
+        "  replicas: 3",
+        "  selector:",
+        "    matchLabels:",
+        "      app: order-service",
+        "  template:",
+        "    metadata:",
+        "      labels:",
+        "        app: order-service",
+        "    spec:",
+        "      containers:",
+        "        - name: order-api",
+        "          image: ghcr.io/acme/order-api:v3.5.0",
+        "          ports:",
+        "            - containerPort: 8080",
+        "          resources:",
+        "            limits:",
+        "              memory: 1Gi",
+        "        - name: debug-netshoot",
+        "          image: nicolaka/netshoot:v0.13",
+        "          command: [\"sleep\", \"3600\"]",
+        "          securityContext:",
+        "            runAsUser: 0"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "text",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: apps/v1",
+          "kind: Deployment",
+          "metadata:",
+          "  name: order-service",
+          "  namespace: commerce",
+          "spec:",
+          "  replicas: 3",
+          "  selector:",
+          "    matchLabels:",
+          "      app: order-service",
+          "  template:",
+          "    metadata:",
+          "      labels:",
+          "        app: order-service",
+          "    spec:",
+          "      containers:",
+          "        - name: order-api",
+          "          image: ghcr.io/acme/order-api:v3.5.0",
+          "          ports:",
+          "            - containerPort: 8080",
+          "          resources:",
+          "            limits:",
+          "              memory: 1Gi",
+          "        # - name: debug-netshoot",
+          "        #   image: nicolaka/netshoot:v0.13",
+          "        #   command: [\"sleep\", \"3600\"]",
+          "        #   securityContext:",
+          "        #     runAsUser: 0"
+        ]
+      },
+      "par_keys": 14
+    },
+    {
+      "id": "k8s-32-httproute-gateway-audit",
+      "title": {
+        "en": "HTTPRoute (Gateway API): Routing Audit",
+        "vi": "HTTPRoute (Gateway API): Rà soát định tuyến"
+      },
+      "difficulty": "advanced",
+      "tags": ["k8s", "gateway-api", "httproute", "motion", "search"],
+      "recommended_keys": [
+        { "keys": "/pat<CR>", "desc": { "en": "Jump straight to each Gateway key", "vi": "Nhảy thẳng tới từng khóa Gateway API" } },
+        { "keys": "n / N", "desc": { "en": "Step through duplicate matches", "vi": "Tới / lùi giữa các kết quả trùng tên" } },
+        { "keys": "{n}G ^", "desc": { "en": "Jump to exact line & first char", "vi": "Nhảy theo số dòng & đầu từ" } }
+      ],
+      "theory": {
+        "en": "Gateway API HTTPRoute manifests split traffic across canary backends using deeply nested rules. Navigating directly with /parentRefs, /hostnames, /matches, and /weight lets you audit canary weights in under 3 seconds.",
+        "vi": "Manifest HTTPRoute (Gateway API) chia tải canary qua nhiều tầng lồng nhau. Dùng trực tiếp /parentRefs, /hostnames, /matches và /weight giúp bạn rà soát tỷ lệ định tuyến trong chưa đầy 3 giây."
+      },
+      "help_ref": ":help usr_03.txt",
+      "prompt": {
+        "en": "Jump onto all 4 highlighted routing fields in order: parentRefs -> hostnames -> matches -> weight",
+        "vi": "Di chuyển lần lượt qua 4 trường định tuyến tô sáng: parentRefs -> hostnames -> matches -> weight"
+      },
+      "tip_keys": "/parentRefs /hostnames /matches /weight",
+      "hint": {
+        "en": "Search in order: /parentRefs<CR> -> /hostnames<CR> -> /matches<CR> -> /weight<CR>!",
+        "vi": "Tìm lần lượt: /parentRefs<CR> -> /hostnames<CR> -> /matches<CR> -> /weight<CR>!"
+      },
+      "initial_lines": [
+        "apiVersion: gateway.networking.k8s.io/v1",
+        "kind: HTTPRoute",
+        "metadata:",
+        "  name: checkout-http-route",
+        "  namespace: commerce",
+        "  labels:",
+        "    app: checkout-api",
+        "spec:",
+        "  parentRefs:",
+        "    - name: prod-edge-gateway",
+        "      namespace: gateway-system",
+        "      sectionName: https",
+        "  hostnames:",
+        "    - \"api.acme.io\"",
+        "    - \"checkout.acme.io\"",
+        "  rules:",
+        "    - matches:",
+        "        - path:",
+        "            type: PathPrefix",
+        "            value: /v2/checkout",
+        "      backendRefs:",
+        "        - name: checkout-stable",
+        "          port: 8080",
+        "          weight: 90",
+        "        - name: checkout-canary",
+        "          port: 8080",
+        "          weight: 10"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "cursor_sequence",
+        "target_positions": [
+          { "row": 9, "col": 2 },
+          { "row": 13, "col": 2 },
+          { "row": 17, "col": 6 },
+          { "row": 24, "col": 10 }
+        ]
+      },
+      "par_keys": 40
+    },
+    {
+      "id": "k8s-33-deployment-affinity-mark",
+      "title": {
+        "en": "Deployment: Mark 'a' & Switch GPU Pool",
+        "vi": "Deployment: Đặt Mark 'a' & đổi Node GPU"
+      },
+      "difficulty": "advanced",
+      "tags": ["k8s", "deployment", "affinity", "marks"],
+      "recommended_keys": [
+        { "keys": "4G ma", "desc": { "en": "Bookmark line 4 with mark 'a'", "vi": "Đặt dấu neo 'a' ở dòng 4 (name)" } },
+        { "keys": "G", "desc": { "en": "Jump to nodeAffinity values line", "vi": "Nhảy xuống dòng values ở cuối file" } },
+        { "keys": "ci\"", "desc": { "en": "Replace \"cpu-general\" -> \"gpu-a100\"", "vi": "Đổi \"cpu-general\" thành \"gpu-a100\"" } },
+        { "keys": "'a", "desc": { "en": "Teleport back to mark 'a'", "vi": "Quay thẳng về dòng đã đánh dấu 'a'" } }
+      ],
+      "theory": {
+        "en": "In long Deployment specs with affinity and tolerations at the bottom, drop a local mark (ma) at metadata.name before jumping to G to edit nodeAffinity — then 'a returns you instantly to the top without losing context.",
+        "vi": "Với Deployment dài có khối affinity ở tận cuối file, hãy đặt mark cục bộ (ma) ở metadata.name trước khi xuống cuối (G) sửa nodeAffinity — rồi bấm 'a để quay lại ngay đỉnh file."
+      },
+      "help_ref": ":help mark-motions",
+      "prompt": {
+        "en": "Set mark 'a' on line 4 (name), change node-pool value from \"cpu-general\" to \"gpu-a100\" at bottom, then jump back to mark 'a'",
+        "vi": "Đặt mark 'a' ở dòng 4 (name), đổi node-pool ở cuối file từ \"cpu-general\" thành \"gpu-a100\", rồi quay về mark 'a'"
+      },
+      "tip_keys": "4G ma G ci\"gpu-a100<Esc> 'a",
+      "hint": {
+        "en": "4G ma -> G -> ci\"gpu-a100<Esc> -> 'a!",
+        "vi": "4G ma -> G -> ci\"gpu-a100<Esc> -> 'a!"
+      },
+      "highlight_row": 4,
+      "initial_lines": [
+        "apiVersion: apps/v1",
+        "kind: Deployment",
+        "metadata:",
+        "  name: ml-inference",
+        "  namespace: ai-prod",
+        "  labels:",
+        "    app: ml-inference",
+        "spec:",
+        "  replicas: 2",
+        "  selector:",
+        "    matchLabels:",
+        "      app: ml-inference",
+        "  template:",
+        "    metadata:",
+        "      labels:",
+        "        app: ml-inference",
+        "    spec:",
+        "      containers:",
+        "        - name: inference",
+        "          image: ghcr.io/acme/ml-infer:v1.9.0",
+        "      affinity:",
+        "        nodeAffinity:",
+        "          requiredDuringSchedulingIgnoredDuringExecution:",
+        "            nodeSelectorTerms:",
+        "              - matchExpressions:",
+        "                  - key: node-pool",
+        "                    operator: In",
+        "                    values: [\"cpu-general\"]"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "mark",
+        "mark_name": "a",
+        "expected_mark_row": 4,
+        "expected_cursor": { "row": 4, "col": -1 },
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: apps/v1",
+          "kind: Deployment",
+          "metadata:",
+          "  name: ml-inference",
+          "  namespace: ai-prod",
+          "  labels:",
+          "    app: ml-inference",
+          "spec:",
+          "  replicas: 2",
+          "  selector:",
+          "    matchLabels:",
+          "      app: ml-inference",
+          "  template:",
+          "    metadata:",
+          "      labels:",
+          "        app: ml-inference",
+          "    spec:",
+          "      containers:",
+          "        - name: inference",
+          "          image: ghcr.io/acme/ml-infer:v1.9.0",
+          "      affinity:",
+          "        nodeAffinity:",
+          "          requiredDuringSchedulingIgnoredDuringExecution:",
+          "            nodeSelectorTerms:",
+          "              - matchExpressions:",
+          "                  - key: node-pool",
+          "                    operator: In",
+          "                    values: [\"gpu-a100\"]"
+        ]
+      },
+      "par_keys": 22
+    },
+    {
+      "id": "k8s-34-configmap-sort-keys",
+      "title": {
+        "en": "ConfigMap: Sort Data Keys A–Z",
+        "vi": "ConfigMap: Sắp xếp Key từ A–Z (:sort)"
+      },
+      "difficulty": "master",
+      "tags": ["k8s", "configmap", "sort", "ex-command"],
+      "recommended_keys": [
+        { "keys": "13G V G", "desc": { "en": "Select all 8 data keys to EOF", "vi": "Chọn toàn bộ 8 dòng key tới cuối file" } },
+        { "keys": ":sort<CR>", "desc": { "en": "Sort selected range A -> Z", "vi": "Sắp xếp khối đã chọn theo bảng chữ cái" } },
+        { "keys": ":13,20sort", "desc": { "en": "Alternative: direct Ex range sort", "vi": "Cách khác: gõ thẳng vùng dòng :13,20sort" } }
+      ],
+      "theory": {
+        "en": "Keeping ConfigMap keys sorted alphabetically makes GitOps diffs clean and prevents duplicate keys. Select a range in Visual-Line mode (13G V G) and type :sort<CR> — or run :13,20sort directly from anywhere in the buffer!",
+        "vi": "Giữ các key trong ConfigMap xếp theo thứ tự A–Z giúp Git diff gọn sạch và tránh khai báo trùng key. Chọn vùng dòng bằng Visual-Line (13G V G) rồi gõ :sort<CR> — hoặc chạy thẳng :13,20sort từ bất kỳ đâu!"
+      },
+      "help_ref": ":help :sort",
+      "prompt": {
+        "en": "Sort all 8 environment keys inside data: (lines 13–20) alphabetically from A to Z",
+        "vi": "Sắp xếp toàn bộ 8 dòng biến môi trường trong khối data: (dòng 13–20) theo thứ tự A–Z"
+      },
+      "tip_keys": ":13,20sort<CR>",
+      "hint": {
+        "en": "Type :13,20sort<Enter> (or select lines 13–20 with 13G V G then :sort<Enter>)!",
+        "vi": "Gõ :13,20sort<Enter> (hoặc bôi đen dòng 13–20 bằng 13G V G rồi :sort<Enter>)!"
+      },
+      "highlight_row": 13,
+      "initial_lines": [
+        "apiVersion: v1",
+        "kind: ConfigMap",
+        "metadata:",
+        "  name: feature-flags-config",
+        "  namespace: core-prod",
+        "  labels:",
+        "    app: api-gateway",
+        "    managed-by: gitops",
+        "  annotations:",
+        "    lint-rule: \"alphabetical-keys\"",
+        "    owner: platform-team",
+        "data:",
+        "  ZEBRA_MODE: \"false\"",
+        "  ENABLE_SSO: \"true\"",
+        "  RATE_LIMIT: \"1000\"",
+        "  CACHE_BACKEND: \"redis\"",
+        "  METRICS_PATH: \"/metrics\"",
+        "  API_TIMEOUT: \"15s\"",
+        "  LOG_FORMAT: \"json\"",
+        "  FEATURE_DARK: \"true\""
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "text",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: v1",
+          "kind: ConfigMap",
+          "metadata:",
+          "  name: feature-flags-config",
+          "  namespace: core-prod",
+          "  labels:",
+          "    app: api-gateway",
+          "    managed-by: gitops",
+          "  annotations:",
+          "    lint-rule: \"alphabetical-keys\"",
+          "    owner: platform-team",
+          "data:",
+          "  API_TIMEOUT: \"15s\"",
+          "  CACHE_BACKEND: \"redis\"",
+          "  ENABLE_SSO: \"true\"",
+          "  FEATURE_DARK: \"true\"",
+          "  LOG_FORMAT: \"json\"",
+          "  METRICS_PATH: \"/metrics\"",
+          "  RATE_LIMIT: \"1000\"",
+          "  ZEBRA_MODE: \"false\""
+        ]
+      },
+      "par_keys": 12
+    },
+    {
+      "id": "k8s-35-splits-sync-ports",
+      "title": {
+        "en": "Deployment: Vertical Split & Sync Port 9000",
+        "vi": "Deployment: Chia cửa sổ & đồng bộ Port 9000"
+      },
+      "difficulty": "master",
+      "tags": ["k8s", "deployment", "splits", "substitute"],
+      "recommended_keys": [
+        { "keys": "Ctrl-w v", "desc": { "en": "Open vertical split of manifest", "vi": "Chia đôi cửa sổ dọc xem song song" } },
+        { "keys": "Ctrl-w h / l", "desc": { "en": "Move between left & right splits", "vi": "Chuyển qua lại giữa 2 cửa sổ" } },
+        { "keys": ":%s/8080/9000/g", "desc": { "en": "Sync all port 8080 -> 9000", "vi": "Đổi đồng bộ mọi port 8080 -> 9000" } }
+      ],
+      "theory": {
+        "en": "Vertical splits (Ctrl-w v) let you view top-level annotations/labels on the left while editing container ports and probes at the bottom on the right. Combine with :%s/8080/9000/g to keep containerPort and probe ports synchronized.",
+        "vi": "Chia cửa sổ dọc (Ctrl-w v) giúp bạn xem metadata phía trên ở bên trái trong khi sửa containerPort và probe bên phải. Kết hợp :%s/8080/9000/g để đồng bộ port toàn manifest."
+      },
+      "help_ref": ":help CTRL-W_v",
+      "prompt": {
+        "en": "Open a vertical split and update all port 8080 references (containerPort & readinessProbe) to 9000",
+        "vi": "Mở chia đôi cửa sổ dọc và cập nhật đồng bộ tất cả port 8080 (containerPort & readinessProbe) thành 9000"
+      },
+      "tip_keys": "Ctrl-w v :%s/8080/9000/g",
+      "hint": {
+        "en": "Press Ctrl-w v to open a vertical split, then run :%s/8080/9000/g<Enter>!",
+        "vi": "Nhấn Ctrl-w v để chia cửa sổ dọc, rồi chạy :%s/8080/9000/g<Enter>!"
+      },
+      "highlight_row": 23,
+      "initial_lines": [
+        "apiVersion: apps/v1",
+        "kind: Deployment",
+        "metadata:",
+        "  name: webhook-dispatcher",
+        "  namespace: integrations",
+        "  annotations:",
+        "    prometheus.io/scrape: \"true\"",
+        "    prometheus.io/port: \"8080\"",
+        "spec:",
+        "  replicas: 2",
+        "  selector:",
+        "    matchLabels:",
+        "      app: webhook-dispatcher",
+        "  template:",
+        "    metadata:",
+        "      labels:",
+        "        app: webhook-dispatcher",
+        "    spec:",
+        "      containers:",
+        "        - name: dispatcher",
+        "          image: ghcr.io/acme/webhooks:v2.1.0",
+        "          ports:",
+        "            - containerPort: 8080",
+        "          readinessProbe:",
+        "            httpGet:",
+        "              path: /ready",
+        "              port: 8080"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "validation": {
+        "type": "splits",
+        "min_windows": 2,
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: apps/v1",
+          "kind: Deployment",
+          "metadata:",
+          "  name: webhook-dispatcher",
+          "  namespace: integrations",
+          "  annotations:",
+          "    prometheus.io/scrape: \"true\"",
+          "    prometheus.io/port: \"9000\"",
+          "spec:",
+          "  replicas: 2",
+          "  selector:",
+          "    matchLabels:",
+          "      app: webhook-dispatcher",
+          "  template:",
+          "    metadata:",
+          "      labels:",
+          "        app: webhook-dispatcher",
+          "    spec:",
+          "      containers:",
+          "        - name: dispatcher",
+          "          image: ghcr.io/acme/webhooks:v2.1.0",
+          "          ports:",
+          "            - containerPort: 9000",
+          "          readinessProbe:",
+          "            httpGet:",
+          "              path: /ready",
+          "              port: 9000"
+        ]
+      },
+      "par_keys": 20
+    },
+    {
+      "id": "k8s-36-multifile-k8s-bufdo",
+      "title": {
+        "en": "Multi-File K8s: Bump Version Across 2 Files",
+        "vi": "Multi-File K8s: Đổi Version đồng loạt 2 File"
+      },
+      "difficulty": "master",
+      "tags": ["k8s", "multi-buffer", "deployment", "service", "bufdo"],
+      "recommended_keys": [
+        { "keys": ":ls", "desc": { "en": "List all open K8s buffers", "vi": "Xem danh sách các file YAML đang mở" } },
+        { "keys": ":bn / :bp", "desc": { "en": "Switch between Deployment & Service", "vi": "Chuyển qua lại giữa Deployment & Service" } },
+        { "keys": ":bufdo %s/.../ge", "desc": { "en": "Run substitute across ALL buffers", "vi": "Chạy thay thế đồng loạt trên MỌI file mở" } }
+      ],
+      "theory": {
+        "en": "When a Kubernetes app splits its Deployment and Service into separate YAML files, :bufdo %s/version: v1/version: v2/ge executes the substitution across every open buffer in one shot! Always add the 'e' flag so :bufdo won't stop if a buffer has no matches.",
+        "vi": "Khi tách Deployment và Service thành các file YAML riêng, lệnh :bufdo %s/version: v1/version: v2/ge cập nhật đồng loạt mọi buffer đang mở chỉ bằng 1 câu lệnh! Nhớ thêm cờ 'e' để lệnh không dừng nếu có file không khớp."
+      },
+      "help_ref": ":help :bufdo",
+      "prompt": {
+        "en": "Update 'version: v1' to 'version: v2' across BOTH open K8s manifests (Deployment + service.yaml)",
+        "vi": "Cập nhật 'version: v1' thành 'version: v2' trên CẢ 2 file manifest K8s đang mở (Deployment + service.yaml)"
+      },
+      "tip_keys": ":bufdo %s/version: v1/version: v2/ge",
+      "hint": {
+        "en": "Run :bufdo %s/version: v1/version: v2/ge<Enter> to update both manifests at once!",
+        "vi": "Chạy :bufdo %s/version: v1/version: v2/ge<Enter> để cập nhật cả 2 file cùng lúc!"
+      },
+      "highlight_row": 8,
+      "initial_lines": [
+        "apiVersion: apps/v1",
+        "kind: Deployment",
+        "metadata:",
+        "  name: search-api",
+        "  namespace: discovery",
+        "  labels:",
+        "    app: search-api",
+        "    version: v1",
+        "spec:",
+        "  replicas: 3",
+        "  selector:",
+        "    matchLabels:",
+        "      app: search-api",
+        "      version: v1",
+        "  template:",
+        "    metadata:",
+        "      labels:",
+        "        app: search-api",
+        "        version: v1",
+        "    spec:",
+        "      containers:",
+        "        - name: search",
+        "          image: ghcr.io/acme/search-api:v1.0.0"
+      ],
+      "initial_cursor": { "row": 1, "col": 0 },
+      "extra_buffers": [
+        {
+          "name": "service.yaml",
+          "initial_lines": [
+            "apiVersion: v1",
+            "kind: Service",
+            "metadata:",
+            "  name: search-api-svc",
+            "  namespace: discovery",
+            "  labels:",
+            "    app: search-api",
+            "    version: v1",
+            "spec:",
+            "  selector:",
+            "    app: search-api",
+            "    version: v1",
+            "  ports:",
+            "    - port: 80",
+            "      targetPort: 8080"
+          ],
+          "expected_lines": [
+            "apiVersion: v1",
+            "kind: Service",
+            "metadata:",
+            "  name: search-api-svc",
+            "  namespace: discovery",
+            "  labels:",
+            "    app: search-api",
+            "    version: v2",
+            "spec:",
+            "  selector:",
+            "    app: search-api",
+            "    version: v2",
+            "  ports:",
+            "    - port: 80",
+            "      targetPort: 8080"
+          ]
+        }
+      ],
+      "validation": {
+        "type": "multi_buffer",
+        "require_normal": true,
+        "expected_lines": [
+          "apiVersion: apps/v1",
+          "kind: Deployment",
+          "metadata:",
+          "  name: search-api",
+          "  namespace: discovery",
+          "  labels:",
+          "    app: search-api",
+          "    version: v2",
+          "spec:",
+          "  replicas: 3",
+          "  selector:",
+          "    matchLabels:",
+          "      app: search-api",
+          "      version: v2",
+          "  template:",
+          "    metadata:",
+          "      labels:",
+          "        app: search-api",
+          "        version: v2",
+          "    spec:",
+          "      containers:",
+          "        - name: search",
+          "          image: ghcr.io/acme/search-api:v1.0.0"
+        ]
+      },
+      "par_keys": 36
+    }
+  ]
+}

@@ -1,0 +1,492 @@
+{
+  "id": "tier6-master",
+  "number": 6,
+  "level": { "en": "Master", "vi": "Master" },
+  "title": { "en": "Tier 6: Master Workflow (:global, Splits, Buffers, Quickfix)", "vi": "Chặng 6: Cảnh giới Master (:global, Splits, Buffers, Quickfix)" },
+  "description": {
+    "en": "Covers :help usr_07, usr_08, usr_10, usr_22, usr_30, usr_32 & vimtutor 5.1. Each lesson includes 3 progressive Master drills.",
+    "vi": "Theo sát :help usr_07, usr_08, usr_10, usr_22, usr_30, usr_32 & vimtutor 5.1. Mỗi bài gồm 3 bài thực hành Master tăng dần độ khó."
+  },
+  "help_manual": ":help usr_10.txt",
+  "lessons": [
+    {
+      "id": "t6-01-global-delete",
+      "order": 1,
+      "title": { "en": "6.1 :global & :vglobal Filtering (:g/pat/d, :v/pat/d)", "vi": "6.1 Lọc dữ liệu với :global & :vglobal (:g/pat/d, :v/pat/d)" },
+      "summary": { "en": "Delete all matching (or non-matching) lines in one command.", "vi": "Xóa toàn bộ dòng khớp (hoặc không khớp) mẫu chỉ trong 1 lệnh." },
+      "theory": {
+        "en": "From :help :global (origin of Unix 'grep' = g/re/p!):\n  • :g/{pattern}/d  : delete EVERY line matching {pattern}\n  • :v/{pattern}/d  : keep ONLY lines matching {pattern} (delete all others!)\n  • :g/^$/d         : delete ALL blank lines in the file",
+        "vi": "Từ :help :global (nguồn gốc lệnh Unix 'grep' = g/re/p!):\n  • :g/{mẫu}/d  : xóa MỌI dòng khớp {mẫu}\n  • :v/{mẫu}/d  : chỉ GIỮ LẠI dòng khớp {mẫu} (xóa hết các dòng khác!)\n  • :g/^$/d     : xóa toàn bộ dòng trống trong file"
+      },
+      "keys": [
+        { "keys": ":g/pat/d", "desc": { "en": "Delete all matching lines", "vi": "Xóa mọi dòng khớp mẫu" } },
+        { "keys": ":v/pat/d", "desc": { "en": "Keep ONLY matching lines", "vi": "Chỉ giữ lại dòng khớp mẫu" } },
+        { "keys": ":g/^$/d", "desc": { "en": "Delete all empty lines", "vi": "Xóa tất cả dòng trống" } }
+      ],
+      "help_ref": ":help :global",
+      "vimtutor_ref": ":help usr_10.txt",
+      "filetype": "text",
+      "discourage_arrows": true,
+      "skill_tags": ["global", "master"],
+      "exercises": [
+        {
+          "title": { "en": "Delete All DEBUG Lines (:g/DEBUG/d)", "vi": "Xóa toàn bộ dòng DEBUG (:g/DEBUG/d)" },
+          "objective": { "en": "Delete ALL lines containing 'DEBUG' in one command: :g/DEBUG/d<Enter>.", "vi": "Xóa SẠCH các dòng chứa 'DEBUG' bằng 1 lệnh: :g/DEBUG/d<Enter>." },
+          "hint": { "en": ":g/DEBUG/d<Enter>", "vi": ":g/DEBUG/d<Enter>" },
+          "initial_lines": [
+            "[INFO]  Server started on :8080",
+            "[DEBUG] Loading env vars",
+            "[INFO]  Connected to database",
+            "[DEBUG] Pool size = 10",
+            "[WARN]  High latency detected",
+            "[DEBUG] Retry counter reset",
+            "[INFO]  Ready to accept requests"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "[INFO]  Server started on :8080",
+              "[INFO]  Connected to database",
+              "[WARN]  High latency detected",
+              "[INFO]  Ready to accept requests"
+            ]
+          },
+          "par_keys": 11
+        },
+        {
+          "title": { "en": "Keep ONLY ERROR Lines (:v/ERROR/d)", "vi": "Chỉ giữ lại dòng ERROR (:v/ERROR/d)" },
+          "objective": { "en": "Keep ONLY lines containing 'ERROR' (delete everything else!) using :v/ERROR/d<Enter>!", "vi": "Chỉ GIỮ LẠI các dòng chứa 'ERROR' (xóa sạch phần còn lại!) bằng :v/ERROR/d<Enter>!" },
+          "hint": { "en": ":v/ERROR/d<Enter>", "vi": ":v/ERROR/d<Enter>" },
+          "initial_lines": [
+            "INFO  boot",
+            "DEBUG env",
+            "ERROR disk full",
+            "WARN  slow query",
+            "ERROR timeout",
+            "INFO  shutdown"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": ["ERROR disk full", "ERROR timeout"]
+          },
+          "par_keys": 11
+        },
+        {
+          "title": { "en": "Strip All Blank Lines (:g/^$/d)", "vi": "Xóa sạch mọi dòng trống (:g/^$/d)" },
+          "objective": { "en": "Remove all empty lines in one shot using :g/^$/d<Enter>!", "vi": "Xóa toàn bộ các dòng trống chỉ bằng :g/^$/d<Enter>!" },
+          "hint": { "en": ":g/^$/d<Enter>", "vi": ":g/^$/d<Enter>" },
+          "initial_lines": ["alpha", "", "beta", "", "", "gamma", "", "delta"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": ["alpha", "beta", "gamma", "delta"]
+          },
+          "par_keys": 8
+        }
+      ]
+    },
+    {
+      "id": "t6-02-global-move-copy",
+      "order": 2,
+      "title": { "en": "6.2 :global Surgery (:g/^/m0 Reverse & :g/pat/t$ Collect)", "vi": "6.2 Phẫu thuật :global (:g/^/m0 Đảo ngược & :g/pat/t$ Gom dòng)" },
+      "summary": { "en": "Reverse a file, collect matching lines, or run Normal edits conditionally.", "vi": "Đảo ngược thứ tự file, gom dòng khớp xuống cuối hoặc chạy :norm có điều kiện." },
+      "theory": {
+        "en": "Combine :global with :m (move), :t (copy), and :norm:\n  • :g/^/m0         : REVERSES THE ENTIRE FILE!\n  • :g/TODO/t$      : COPIES every TODO line to the bottom ($)!\n  • :g/TODO/m$      : MOVES every TODO line to the bottom ($)!\n  • :g/TODO/norm A! : runs Normal command 'A!' ONLY on TODO lines!",
+        "vi": "Kết hợp :global với :m (di chuyển), :t (copy) và :norm:\n  • :g/^/m0         : ĐẢO NGƯỢC THỨ TỰ CẢ FILE!\n  • :g/TODO/t$      : SAO CHÉP mọi dòng TODO xuống cuối ($)!\n  • :g/TODO/m$      : DI CHUYỂN mọi dòng TODO xuống cuối ($)!\n  • :g/TODO/norm A! : chạy lệnh Normal 'A!' CHỈ trên các dòng chứa TODO!"
+      },
+      "keys": [
+        { "keys": ":g/^/m0", "desc": { "en": "Reverse all lines in file", "vi": "Đảo ngược thứ tự toàn bộ dòng" } },
+        { "keys": ":g/pat/m$", "desc": { "en": "Move matching lines to bottom", "vi": "Chuyển dòng khớp xuống cuối file" } },
+        { "keys": ":g/pat/norm ...", "desc": { "en": "Run Normal keys on matching lines", "vi": "Chạy phím Normal trên dòng khớp" } }
+      ],
+      "help_ref": ":help :move",
+      "vimtutor_ref": ":help usr_12.txt",
+      "filetype": "text",
+      "discourage_arrows": true,
+      "skill_tags": ["global", "move", "master"],
+      "exercises": [
+        {
+          "title": { "en": "Reverse Entire File (:g/^/m0)", "vi": "Đảo ngược thứ tự cả file (:g/^/m0)" },
+          "objective": { "en": "Reverse all 5 lines (5..1 -> 1..5) in ONE command: :g/^/m0<Enter>!", "vi": "Đảo ngược cả 5 dòng (5..1 -> 1..5) chỉ bằng :g/^/m0<Enter>!" },
+          "hint": { "en": ":g/^/m0<Enter>", "vi": ":g/^/m0<Enter>" },
+          "initial_lines": ["5. Fifth", "4. Fourth", "3. Third", "2. Second", "1. First"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": ["1. First", "2. Second", "3. Third", "4. Fourth", "5. Fifth"]
+          },
+          "par_keys": 8
+        },
+        {
+          "title": { "en": "Move All TODOs to Bottom (:g/TODO/m$)", "vi": "Gom mọi dòng TODO xuống cuối (:g/TODO/m$)" },
+          "objective": { "en": "Move all 'TODO' lines to the bottom of the file using :g/TODO/m$<Enter>!", "vi": "Di chuyển tất cả các dòng 'TODO' xuống cuối file bằng :g/TODO/m$<Enter>!" },
+          "hint": { "en": ":g/TODO/m$<Enter>", "vi": ":g/TODO/m$<Enter>" },
+          "initial_lines": [
+            "TODO: fix auth",
+            "DONE: build UI",
+            "TODO: add tests",
+            "DONE: ship v1"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "DONE: build UI",
+              "DONE: ship v1",
+              "TODO: fix auth",
+              "TODO: add tests"
+            ]
+          },
+          "par_keys": 11
+        },
+        {
+          "title": { "en": "Conditional Normal Edit (:g/WARN/norm A!)", "vi": "Chạy :norm có điều kiện (:g/WARN/norm A!)" },
+          "objective": { "en": "Append '!' ONLY to lines containing 'WARN' using :g/WARN/norm A!<Enter>!", "vi": "Chỉ thêm dấu '!' vào cuối các dòng chứa 'WARN' bằng :g/WARN/norm A!<Enter>!" },
+          "hint": { "en": ":g/WARN/norm A!<Enter>", "vi": ":g/WARN/norm A!<Enter>" },
+          "initial_lines": [
+            "INFO: ok",
+            "WARN: disk 90%",
+            "INFO: healthy",
+            "WARN: memory 95%"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "INFO: ok",
+              "WARN: disk 90%!",
+              "INFO: healthy",
+              "WARN: memory 95%!"
+            ]
+          },
+          "par_keys": 16
+        }
+      ]
+    },
+    {
+      "id": "t6-03-window-splits",
+      "order": 3,
+      "title": { "en": "6.3 Window Splits (Ctrl-w v, Ctrl-w s, Ctrl-w h/j/k/l, Ctrl-w =)", "vi": "6.3 Chia cửa sổ Splits (Ctrl-w v, Ctrl-w s, Ctrl-w h/j/k/l, Ctrl-w =)" },
+      "summary": { "en": "Split panes vertically & horizontally and navigate between them with Ctrl-w.", "vi": "Chia nhiều cửa sổ đọc/sửa song song trong Terminal bằng Ctrl-w." },
+      "theory": {
+        "en": "From :help usr_08.txt — ALL window commands start with Ctrl-w:\n  • Ctrl-w v (or :vsp) : Vertical split (side-by-side)\n  • Ctrl-w s (or :sp)  : Horizontal split (top-and-bottom)\n  • Ctrl-w h/j/k/l     : Jump focus left / down / up / right\n  • Ctrl-w =           : Equalize all split sizes\n  • Ctrl-w q / Ctrl-w o: Close current split / keep ONLY current window",
+        "vi": "Từ :help usr_08.txt — MỌI lệnh cửa sổ đều bắt đầu bằng Ctrl-w:\n  • Ctrl-w v (hoặc :vsp) : Chia DỌC (hai khung song song)\n  • Ctrl-w s (hoặc :sp)  : Chia NGANG (trên và dưới)\n  • Ctrl-w h/j/k/l       : Chuyển con trỏ giữa các khung\n  • Ctrl-w =             : Căn đều kích thước mọi khung\n  • Ctrl-w q / Ctrl-w o  : Đóng khung hiện tại / chỉ giữ khung hiện tại"
+      },
+      "keys": [
+        { "keys": "Ctrl-w v", "desc": { "en": "Split vertically", "vi": "Chia đôi cửa sổ dọc" } },
+        { "keys": "Ctrl-w s", "desc": { "en": "Split horizontally", "vi": "Chia đôi cửa sổ ngang" } },
+        { "keys": "Ctrl-w h/j/k/l", "desc": { "en": "Move focus between splits", "vi": "Di chuyển giữa các cửa sổ" } },
+        { "keys": "Ctrl-w = / q", "desc": { "en": "Equalize / close split", "vi": "Cân bằng / đóng khung" } }
+      ],
+      "help_ref": ":help usr_08.txt",
+      "vimtutor_ref": ":help usr_08.txt & :help windows.txt",
+      "filetype": "text",
+      "discourage_arrows": true,
+      "skill_tags": ["splits", "windows", "master"],
+      "exercises": [
+        {
+          "title": { "en": "Vertical Split (Ctrl-w v)", "vi": "Chia đôi dọc (Ctrl-w v)" },
+          "objective": { "en": "Create a vertical split with Ctrl-w v (2 practice panes), then change 'PENDING' -> 'SPLIT_OK'!", "vi": "Chia đôi màn hình dọc bằng Ctrl-w v (2 khung thực hành), rồi sửa 'PENDING' -> 'SPLIT_OK'!" },
+          "hint": { "en": "Ctrl-w v -> cwSPLIT_OK<Esc>", "vi": "Ctrl-w v -> cwSPLIT_OK<Esc>" },
+          "initial_lines": [
+            "STATUS = PENDING",
+            "Try Ctrl-w v to split vertically,",
+            "and Ctrl-w h / Ctrl-w l to switch panes!"
+          ],
+          "initial_cursor": { "row": 1, "col": 9 },
+          "validation": {
+            "type": "splits",
+            "min_windows": 2,
+            "require_normal": true,
+            "expected_lines": [
+              "STATUS = SPLIT_OK",
+              "Try Ctrl-w v to split vertically,",
+              "and Ctrl-w h / Ctrl-w l to switch panes!"
+            ]
+          },
+          "par_keys": 13
+        },
+        {
+          "title": { "en": "Horizontal Split & Navigate (Ctrl-w s + Ctrl-w j)", "vi": "Chia đôi ngang & chuyển khung (Ctrl-w s + Ctrl-w j)" },
+          "objective": { "en": "Create a horizontal split with Ctrl-w s, jump to the bottom pane (Ctrl-w j), and change 'WAIT' -> 'DONE'!", "vi": "Chia đôi ngang bằng Ctrl-w s, nhảy xuống khung dưới (Ctrl-w j), rồi đổi 'WAIT' -> 'DONE'!" },
+          "hint": { "en": "Ctrl-w s -> Ctrl-w j -> cwDONE<Esc>", "vi": "Ctrl-w s -> Ctrl-w j -> cwDONE<Esc>" },
+          "initial_lines": [
+            "HORIZONTAL = WAIT",
+            "Use Ctrl-w j and Ctrl-w k to jump between top/bottom splits!"
+          ],
+          "initial_cursor": { "row": 1, "col": 13 },
+          "validation": {
+            "type": "splits",
+            "min_windows": 2,
+            "require_normal": true,
+            "expected_lines": [
+              "HORIZONTAL = DONE",
+              "Use Ctrl-w j and Ctrl-w k to jump between top/bottom splits!"
+            ]
+          },
+          "par_keys": 11
+        },
+        {
+          "title": { "en": "3-Pane Layout (Ctrl-w v + Ctrl-w s + Ctrl-w =)", "vi": "Bố cục 3 khung (Ctrl-w v + Ctrl-w s + Ctrl-w =)" },
+          "objective": { "en": "Create a 3-pane workspace (Ctrl-w v then Ctrl-w s, equalize with Ctrl-w =), then change 'ONE' -> 'THREE'!", "vi": "Tạo bố cục 3 khung thực hành (Ctrl-w v rồi Ctrl-w s, căn đều bằng Ctrl-w =), rồi đổi 'ONE' -> 'THREE'!" },
+          "hint": { "en": "Ctrl-w v -> Ctrl-w s -> Ctrl-w = -> cwTHREE<Esc>!", "vi": "Ctrl-w v -> Ctrl-w s -> Ctrl-w = -> cwTHREE<Esc>!" },
+          "initial_lines": [
+            "PANES = ONE",
+            "Combine vertical and horizontal splits effortlessly!"
+          ],
+          "initial_cursor": { "row": 1, "col": 8 },
+          "validation": {
+            "type": "splits",
+            "min_windows": 3,
+            "require_normal": true,
+            "expected_lines": [
+              "PANES = THREE",
+              "Combine vertical and horizontal splits effortlessly!"
+            ]
+          },
+          "par_keys": 14
+        }
+      ]
+    },
+    {
+      "id": "t6-04-buffers-argdo",
+      "order": 4,
+      "title": { "en": "6.4 Multi-Buffer Workflow (:ls, :bn, :bp, :bufdo)", "vi": "6.4 Làm việc Đa file — Buffers (:ls, :bn, :bp, :bufdo)" },
+      "summary": { "en": "Switch between open buffers and refactor across ALL open files with :bufdo.", "vi": "Chuyển nhanh giữa các file đang mở và refactor hàng loạt trên mọi buffer bằng :bufdo." },
+      "theory": {
+        "en": "From :help usr_07.txt & :help buffers:\n  • :ls (or :buffers)    : list all open buffers\n  • :bn / :bp            : next / previous buffer\n  • :b {name}            : jump directly to buffer by name\n  • :bufdo %s/old/new/ge : execute a command across EVERY open buffer at once!",
+        "vi": "Từ :help usr_07.txt & :help buffers:\n  • :ls (hoặc :buffers)  : liệt kê các buffer đang mở\n  • :bn / :bp            : chuyển buffer sau / trước\n  • :b {tên}             : nhảy thẳng tới buffer theo tên\n  • :bufdo %s/old/new/ge : chạy lệnh đồng loạt trên MỌI buffer đang mở!"
+      },
+      "keys": [
+        { "keys": ":ls", "desc": { "en": "List open buffers", "vi": "Xem danh sách buffer đang mở" } },
+        { "keys": ":bn / :bp", "desc": { "en": "Next / previous buffer", "vi": "Chuyển buffer sau / trước" } },
+        { "keys": ":bufdo {cmd}", "desc": { "en": "Run command on ALL buffers", "vi": "Chạy lệnh trên TẤT CẢ buffer" } }
+      ],
+      "help_ref": ":help :bufdo",
+      "vimtutor_ref": ":help usr_07.txt & :help buffers",
+      "filetype": "go",
+      "discourage_arrows": true,
+      "skill_tags": ["buffers", "bufdo", "master"],
+      "exercises": [
+        {
+          "title": { "en": "Refactor 2 Buffers at Once (:bufdo %s)", "vi": "Refactor 2 file cùng lúc (:bufdo %s)" },
+          "objective": { "en": "Replace 'v1' -> 'v2' across BOTH open buffers (this file + service_b.go) using :bufdo %s/v1/v2/ge<Enter>!", "vi": "Đổi 'v1' -> 'v2' trên CẢ 2 buffer (file này + service_b.go) bằng :bufdo %s/v1/v2/ge<Enter>!" },
+          "hint": { "en": ":bufdo %s/v1/v2/ge<Enter>", "vi": ":bufdo %s/v1/v2/ge<Enter>" },
+          "initial_lines": ["// service_a.go", "const apiVersion = \"v1\""],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "extra_buffers": [
+            {
+              "name": "service_b.go",
+              "initial_lines": ["// service_b.go", "const clientVersion = \"v1\""],
+              "expected_lines": ["// service_b.go", "const clientVersion = \"v2\""]
+            }
+          ],
+          "validation": {
+            "type": "multi_buffer",
+            "require_normal": true,
+            "expected_lines": ["// service_a.go", "const apiVersion = \"v2\""]
+          },
+          "par_keys": 19
+        },
+        {
+          "title": { "en": "Switch Buffers Manually (:bn, :bp)", "vi": "Chuyển buffer thủ công (:bn, :bp)" },
+          "objective": { "en": "Fix 'BUG' -> 'OK' in this buffer, switch to 'worker.go' with :bn<Enter>, and fix 'BUG' -> 'OK' there too!", "vi": "Sửa 'BUG' -> 'OK' ở buffer này, chuyển sang 'worker.go' bằng :bn<Enter>, và sửa 'BUG' -> 'OK' ở đó!" },
+          "hint": { "en": "fB cwOK<Esc> -> :bn<Enter> -> fB cwOK<Esc> (or :bufdo %s/BUG/OK/ge<Enter>)!", "vi": "Sửa BUG -> OK, gõ :bn<Enter> sang worker.go sửa BUG -> OK (hoặc :bufdo %s/BUG/OK/ge<Enter>)!" },
+          "initial_lines": ["mainState = \"BUG\""],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "extra_buffers": [
+            {
+              "name": "worker.go",
+              "initial_lines": ["workerState = \"BUG\""],
+              "expected_lines": ["workerState = \"OK\""]
+            }
+          ],
+          "validation": {
+            "type": "multi_buffer",
+            "require_normal": true,
+            "expected_lines": ["mainState = \"OK\""]
+          },
+          "par_keys": 20
+        },
+        {
+          "title": { "en": "Run :bufdo %norm Across 3 Open Files", "vi": "Chạy :bufdo %norm trên 3 file cùng lúc" },
+          "objective": { "en": "Append ';' to every line across ALL 3 open buffers (this file + file2.js + file3.js) using :bufdo %norm A;<Enter>!", "vi": "Thêm ';' vào cuối mọi dòng trên CẢ 3 buffer đang mở bằng :bufdo %norm A;<Enter>!" },
+          "hint": { "en": ":bufdo %norm A;<Enter>", "vi": ":bufdo %norm A;<Enter>" },
+          "filetype": "javascript",
+          "initial_lines": ["const a = 1"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "extra_buffers": [
+            { "name": "file2.js", "initial_lines": ["const b = 2"], "expected_lines": ["const b = 2;"] },
+            { "name": "file3.js", "initial_lines": ["const c = 3"], "expected_lines": ["const c = 3;"] }
+          ],
+          "validation": {
+            "type": "multi_buffer",
+            "require_normal": true,
+            "expected_lines": ["const a = 1;"]
+          },
+          "par_keys": 16
+        }
+      ]
+    },
+    {
+      "id": "t6-05-quickfix-vimgrep",
+      "order": 5,
+      "title": { "en": "6.5 Quickfix List (:vimgrep, :copen, :cnext, :cdo)", "vi": "6.5 Danh sách Quickfix (:vimgrep, :copen, :cnext, :cdo)" },
+      "summary": { "en": "Search across files into the Quickfix list and batch-edit every hit with :cdo.", "vi": "Tìm xuyên nhiều file vào Quickfix list và sửa hàng loạt mọi vị trí bằng :cdo." },
+      "theory": {
+        "en": "From :help quickfix & :help :cdo:\n  1. :vimgrep /FIXME/ *.txt  : search across files and populate Quickfix list\n  2. :copen / :cclose        : open / close Quickfix window\n  3. :cnext / :cprev (:cn/:cp): jump across Quickfix matches\n  4. :cdo s/FIXME/FIXED/g    : run a command on EVERY match in Quickfix!\n  5. :cfdo %s/old/new/g      : run once per unique FILE in Quickfix!",
+        "vi": "Từ :help quickfix & :help :cdo:\n  1. :vimgrep /FIXME/ *.txt  : tìm xuyên file và nạp vào Quickfix list\n  2. :copen / :cclose        : mở / đóng cửa sổ Quickfix\n  3. :cnext / :cprev (:cn/:cp): nhảy qua từng kết quả trong Quickfix\n  4. :cdo s/FIXME/FIXED/g    : chạy lệnh sửa trên MỌI vị trí Quickfix!\n  5. :cfdo %s/old/new/g      : chạy 1 lần cho mỗi FILE trong Quickfix!"
+      },
+      "keys": [
+        { "keys": ":vimgrep /p/ *", "desc": { "en": "Search files into Quickfix", "vi": "Tìm nhiều file vào Quickfix" } },
+        { "keys": ":copen / :cn", "desc": { "en": "Open Quickfix / next match", "vi": "Mở Quickfix / tới kết quả sau" } },
+        { "keys": ":cdo {cmd}", "desc": { "en": "Execute command on every QF item", "vi": "Chạy lệnh trên mọi mục Quickfix" } }
+      ],
+      "help_ref": ":help :cdo",
+      "vimtutor_ref": ":help usr_30.txt & :help quickfix",
+      "filetype": "text",
+      "discourage_arrows": true,
+      "skill_tags": ["quickfix", "vimgrep", "cdo", "master"],
+      "exercises": [
+        {
+          "title": { "en": "Search & Batch-Fix (:vimgrep + :cdo)", "vi": "Tìm & Sửa hàng loạt (:vimgrep + :cdo)" },
+          "objective": { "en": "Run :vimgrep /FIXME/ *.txt<Enter>, then fix ALL matches across both files with :cdo s/FIXME/FIXED/g<Enter>!", "vi": "Chạy :vimgrep /FIXME/ *.txt<Enter>, rồi sửa toàn bộ trên cả 2 file bằng :cdo s/FIXME/FIXED/g<Enter>!" },
+          "hint": { "en": ":vimgrep /FIXME/ *.txt<Enter>  ->  :cdo s/FIXME/FIXED/g<Enter>", "vi": ":vimgrep /FIXME/ *.txt<Enter>  ->  :cdo s/FIXME/FIXED/g<Enter>" },
+          "initial_lines": ["module_a: FIXME timeout", "module_a: OK cache"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "extra_buffers": [
+            {
+              "name": "module_b.txt",
+              "initial_lines": ["module_b: OK auth", "module_b: FIXME retry"],
+              "expected_lines": ["module_b: OK auth", "module_b: FIXED retry"]
+            }
+          ],
+          "validation": {
+            "type": "multi_buffer",
+            "require_normal": true,
+            "expected_lines": ["module_a: FIXED timeout", "module_a: OK cache"]
+          },
+          "par_keys": 44
+        },
+        {
+          "title": { "en": "Quickfix Normal Edit (:vimgrep + :cdo norm A!)", "vi": "Quickfix kết hợp :cdo norm A!" },
+          "objective": { "en": "Find all 'ALERT' lines in *.txt (:vimgrep /ALERT/ *.txt<Enter>), then append '!' to every match with :cdo norm A!<Enter>!", "vi": "Tìm mọi dòng 'ALERT' trong *.txt (:vimgrep /ALERT/ *.txt<Enter>), rồi thêm '!' bằng :cdo norm A!<Enter>!" },
+          "hint": { "en": ":vimgrep /ALERT/ *.txt<Enter>  ->  :cdo norm A!<Enter>", "vi": ":vimgrep /ALERT/ *.txt<Enter>  ->  :cdo norm A!<Enter>" },
+          "initial_lines": ["ALERT cpu high", "INFO normal"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "extra_buffers": [
+            {
+              "name": "alerts_b.txt",
+              "initial_lines": ["INFO ok", "ALERT mem low"],
+              "expected_lines": ["INFO ok", "ALERT mem low!"]
+            }
+          ],
+          "validation": {
+            "type": "multi_buffer",
+            "require_normal": true,
+            "expected_lines": ["ALERT cpu high!", "INFO normal"]
+          },
+          "par_keys": 36
+        },
+        {
+          "title": { "en": "File-Level Quickfix Refactor (:cfdo)", "vi": "Refactor theo từng File trong Quickfix (:cfdo)" },
+          "objective": { "en": "Find 'LEGACY' across *.txt (:vimgrep /LEGACY/ *.txt<Enter>) and replace all with 'MODERN' using :cfdo %s/LEGACY/MODERN/g<Enter>!", "vi": "Tìm 'LEGACY' trong *.txt (:vimgrep /LEGACY/ *.txt<Enter>) rồi đổi hết thành 'MODERN' bằng :cfdo %s/LEGACY/MODERN/g<Enter>!" },
+          "hint": { "en": ":vimgrep /LEGACY/ *.txt<Enter>  ->  :cfdo %s/LEGACY/MODERN/g<Enter>", "vi": ":vimgrep /LEGACY/ *.txt<Enter>  ->  :cfdo %s/LEGACY/MODERN/g<Enter>" },
+          "initial_lines": ["LEGACY_A = 1", "LEGACY_B = 2"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "extra_buffers": [
+            {
+              "name": "extra_q.txt",
+              "initial_lines": ["LEGACY_C = 3"],
+              "expected_lines": ["MODERN_C = 3"]
+            }
+          ],
+          "validation": {
+            "type": "multi_buffer",
+            "require_normal": true,
+            "expected_lines": ["MODERN_A = 1", "MODERN_B = 2"]
+          },
+          "par_keys": 48
+        }
+      ]
+    },
+    {
+      "id": "t6-06-cmdline-window-filter",
+      "order": 6,
+      "title": { "en": "6.6 Shell Filter (:%!sort), Command Window (q:) & Undo Tree (:earlier)", "vi": "6.6 Lọc Shell (:%!sort), Cửa sổ lệnh (q:) & Du hành Undo (:earlier)" },
+      "summary": { "en": "Pipe buffer text through Unix tools (:! / :%!), sort natively (:sort), and edit command history (q:).", "vi": "Đẩy nội dung qua công cụ Unix (:%!sort), sắp xếp gốc (:sort) và sửa lịch sử lệnh (q:)." },
+      "theory": {
+        "en": "Final Master toolkit (vimtutor Lesson 5.1, :help cmdline-window & :help usr_32.txt):\n  • :!{cmd}       : run any external shell command\n  • :%!{cmd}      : PIPE entire buffer through a Unix command (e.g. :%!sort, :%!uniq, :%!tr a-z A-Z)\n  • :sort         : Vim's built-in sorter (:sort u deduplicates, :sort n sorts numerically, :sort! reverses!)\n  • q: and q/     : open COMMAND / SEARCH HISTORY window to edit past commands with Vim motions!\n  • :earlier 2m / :later 1m : time-travel through Vim's Undo Tree!",
+        "vi": "Bộ đồ nghề Master cuối cùng (vimtutor Bài 5.1, :help cmdline-window & :help usr_32.txt):\n  • :!{lệnh}      : chạy bất kỳ lệnh shell ngoài nào\n  • :%!{lệnh}     : ĐẨY toàn bộ buffer qua ống dẫn Unix (vd: :%!sort, :%!uniq, :%!tr a-z A-Z)\n  • :sort         : sắp xếp gốc của Vim (:sort u lọc trùng, :sort n xếp theo số, :sort! đảo ngược!)\n  • q: và q/      : mở CỬA SỔ LỊCH SỬ LỆNH để sửa lại lệnh cũ bằng phím Vim!\n  • :earlier 2m / :later 1m : du hành thời gian trên cây Undo Tree!"
+      },
+      "keys": [
+        { "keys": ":%!{cmd}", "desc": { "en": "Pipe buffer through Unix tool", "vi": "Lọc buffer qua công cụ Unix" } },
+        { "keys": ":sort u / n", "desc": { "en": "Sort unique / numeric natively", "vi": "Sắp xếp lọc trùng / theo số" } },
+        { "keys": "q: / q/", "desc": { "en": "Command / search history window", "vi": "Mở cửa sổ sửa lịch sử lệnh" } },
+        { "keys": ":earlier 1m", "desc": { "en": "Undo time-travel", "vi": "Quay về trạng thái 1 phút trước" } }
+      ],
+      "help_ref": ":help cmdline-window",
+      "vimtutor_ref": "vimtutor Lesson 5.1 & :help usr_32.txt",
+      "filetype": "text",
+      "discourage_arrows": true,
+      "skill_tags": ["filter", "sort", "cmdline-window", "master"],
+      "exercises": [
+        {
+          "title": { "en": "Sort & Deduplicate (:sort u or :%!sort -u)", "vi": "Sắp xếp & Lọc trùng (:sort u hoặc :%!sort -u)" },
+          "objective": { "en": "Sort all lines alphabetically AND remove duplicates in ONE command: :sort u<Enter>!", "vi": "Sắp xếp A-Z VÀ loại bỏ dòng trùng bằng 1 lệnh: :sort u<Enter>!" },
+          "hint": { "en": ":sort u<Enter> (or :%!sort -u<Enter>)", "vi": ":sort u<Enter> (hoặc :%!sort -u<Enter>)" },
+          "initial_lines": ["zebra", "alpha", "mango", "alpha", "delta", "mango"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": ["alpha", "delta", "mango", "zebra"]
+          },
+          "par_keys": 8
+        },
+        {
+          "title": { "en": "Numeric Sort (:sort n)", "vi": "Sắp xếp đúng theo giá trị số (:sort n)" },
+          "objective": { "en": "Sort lines numerically (2 before 10 before 100!) using :sort n<Enter>!", "vi": "Sắp xếp theo GIÁ TRỊ SỐ (2 trước 10 trước 100!) bằng :sort n<Enter>!" },
+          "hint": { "en": ":sort n<Enter> (plain :sort puts '100' before '2' — :sort n sorts numerically!)", "vi": ":sort n<Enter> (:sort thường sẽ xếp '100' trước '2', còn :sort n xếp chuẩn theo số!)" },
+          "initial_lines": ["100 items", "2 items", "25 items", "10 items"],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": ["2 items", "10 items", "25 items", "100 items"]
+          },
+          "par_keys": 8
+        },
+        {
+          "title": { "en": "Unix Shell Pipe Filter (:%!tr a-z A-Z)", "vi": "Đẩy buffer qua lệnh Unix (:%!tr a-z A-Z)" },
+          "objective": { "en": "Pipe the ENTIRE buffer through Unix 'tr' to UPPERCASE everything: :%!tr a-z A-Z<Enter>!", "vi": "Đẩy TOÀN BỘ buffer qua lệnh Unix 'tr' để VIẾT HOA tất cả: :%!tr a-z A-Z<Enter>!" },
+          "hint": { "en": ":%!tr a-z A-Z<Enter> (or gg gU G!)", "vi": ":%!tr a-z A-Z<Enter> (hoặc gg gU G!)" },
+          "initial_lines": [
+            "congratulations",
+            "you mastered",
+            "vim from zero to hero"
+          ],
+          "initial_cursor": { "row": 1, "col": 0 },
+          "validation": {
+            "type": "text",
+            "require_normal": true,
+            "expected_lines": [
+              "CONGRATULATIONS",
+              "YOU MASTERED",
+              "VIM FROM ZERO TO HERO"
+            ]
+          },
+          "par_keys": 14
+        }
+      ]
+    }
+  ]
+}
