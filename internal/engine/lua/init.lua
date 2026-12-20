@@ -222,7 +222,6 @@ end
 vim.g.mapleader = " "
 vim.opt.termguicolors = true
 vim.opt.number = bool_opt(nvim_cfg.number, true)
-vim.opt.relativenumber = bool_opt(nvim_cfg.relativenumber, false)
 vim.opt.tabstop = nvim_cfg.tabstop or 2
 vim.opt.shiftwidth = nvim_cfg.shiftwidth or 2
 vim.opt.expandtab = bool_opt(nvim_cfg.expandtab, true)
