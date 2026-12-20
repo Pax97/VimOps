@@ -12,7 +12,7 @@ type LessonProgress struct {
 	LastPlayed time.Time `json:"last_played"`
 }
 
-// GameRecord tracks high scores for a 60s Rush Game pack.
+// GameRecord tracks high scores for a  Game pack.
 type GameRecord struct {
 	Completed   bool      `json:"completed"`
 	BestScore   int       `json:"best_score"`

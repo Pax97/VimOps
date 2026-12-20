@@ -6,7 +6,7 @@ import (
 	"vimops/internal/config"
 )
 
-// SessionMode distinguishes Tutor lessons from 60s Rush Game packs inside Neovim.
+// SessionMode distinguishes Tutor lessons from  Game packs inside Neovim.
 type SessionMode string
 
 const (
@@ -46,40 +46,40 @@ type SessionKeyItem struct {
 
 // SessionExercise is a single localized exercise or Rush task inside a Neovim session.
 type SessionExercise struct {
-	ID            string         `json:"id,omitempty"`
-	Title         string         `json:"title,omitempty"`
+	ID            string           `json:"id,omitempty"`
+	Title         string           `json:"title,omitempty"`
 	Objective     string           `json:"objective"`
 	TipKeys       string           `json:"tip_keys,omitempty"`
 	Keys          []SessionKeyItem `json:"keys,omitempty"`
 	Theory        string           `json:"theory,omitempty"`
 	HelpRef       string           `json:"help_ref,omitempty"`
 	Hint          string           `json:"hint"`
-	Filetype      string         `json:"filetype"`
-	HighlightRow  int            `json:"highlight_row,omitempty"`
-	InitialLines  []string       `json:"initial_lines"`
-	InitialCursor CursorPos      `json:"initial_cursor"`
-	ExtraBuffers  []ExtraBuffer  `json:"extra_buffers,omitempty"`
-	Validation    ValidationSpec `json:"validation"`
-	ParKeys       int            `json:"par_keys"`
-	UseRealFile   bool           `json:"use_real_file"`
+	Filetype      string           `json:"filetype"`
+	HighlightRow  int              `json:"highlight_row,omitempty"`
+	InitialLines  []string         `json:"initial_lines"`
+	InitialCursor CursorPos        `json:"initial_cursor"`
+	ExtraBuffers  []ExtraBuffer    `json:"extra_buffers,omitempty"`
+	Validation    ValidationSpec   `json:"validation"`
+	ParKeys       int              `json:"par_keys"`
+	UseRealFile   bool             `json:"use_real_file"`
 }
 
 // SessionSpec is serialized to JSON and passed to the Neovim Lua runtime.
 type SessionSpec struct {
-	ID               string                `json:"id"`
-	Mode             SessionMode           `json:"mode"`
-	Lang             Lang                  `json:"lang"`
-	Title            string                `json:"title"`
-	Theory           string                `json:"theory,omitempty"`
-	Keys             []SessionKeyItem      `json:"keys,omitempty"`
-	HelpRef          string                `json:"help_ref"`
-	VimTutorRef      string                `json:"vimtutor_ref,omitempty"`
-	ParKeys          int                   `json:"par_keys"`
-	DurationSec      int                   `json:"duration_sec"`
-	RushShuffle      bool                  `json:"rush_shuffle"`
-	StopOnComplete   bool                  `json:"stop_on_complete"`
-	ShowHints        bool                  `json:"show_hints"`
-	DiscourageArrows bool                  `json:"discourage_arrows"`
+	ID               string                  `json:"id"`
+	Mode             SessionMode             `json:"mode"`
+	Lang             Lang                    `json:"lang"`
+	Title            string                  `json:"title"`
+	Theory           string                  `json:"theory,omitempty"`
+	Keys             []SessionKeyItem        `json:"keys,omitempty"`
+	HelpRef          string                  `json:"help_ref"`
+	VimTutorRef      string                  `json:"vimtutor_ref,omitempty"`
+	ParKeys          int                     `json:"par_keys"`
+	DurationSec      int                     `json:"duration_sec"`
+	RushShuffle      bool                    `json:"rush_shuffle"`
+	StopOnComplete   bool                    `json:"stop_on_complete"`
+	ShowHints        bool                    `json:"show_hints"`
+	DiscourageArrows bool                    `json:"discourage_arrows"`
 	Exercises        []SessionExercise       `json:"exercises"`
 	Neovim           config.NeovimConfig     `json:"neovim"`
 	Practice         config.PracticeConfig   `json:"practice"`
@@ -155,13 +155,13 @@ type RushTask struct {
 	Theory          BilingualText  `json:"theory,omitempty"`
 	HelpRef         string         `json:"help_ref,omitempty"`
 	Hint            BilingualText  `json:"hint"`
-	Filetype      string         `json:"filetype,omitempty"`
-	HighlightRow  int            `json:"highlight_row,omitempty"`
-	InitialLines  []string       `json:"initial_lines"`
-	InitialCursor CursorPos      `json:"initial_cursor"`
-	ExtraBuffers  []ExtraBuffer  `json:"extra_buffers,omitempty"`
-	Validation    ValidationSpec `json:"validation"`
-	ParKeys       int            `json:"par_keys"`
+	Filetype        string         `json:"filetype,omitempty"`
+	HighlightRow    int            `json:"highlight_row,omitempty"`
+	InitialLines    []string       `json:"initial_lines"`
+	InitialCursor   CursorPos      `json:"initial_cursor"`
+	ExtraBuffers    []ExtraBuffer  `json:"extra_buffers,omitempty"`
+	Validation      ValidationSpec `json:"validation"`
+	ParKeys         int            `json:"par_keys"`
 }
 
 // EffectiveDifficulty returns the task's own difficulty, falling back to its pack's difficulty.
