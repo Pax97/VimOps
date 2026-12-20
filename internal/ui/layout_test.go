@@ -8,20 +8,20 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	vimmaster "vimmaster"
-	"vimmaster/internal/config"
-	"vimmaster/internal/curriculum"
-	"vimmaster/internal/engine"
-	"vimmaster/internal/game"
-	"vimmaster/internal/model"
+	vimops "vimops"
+	"vimops/internal/config"
+	"vimops/internal/curriculum"
+	"vimops/internal/engine"
+	"vimops/internal/game"
+	"vimops/internal/model"
 )
 
 func TestLayoutFitsTerminalHeight(t *testing.T) {
-	tiers, err := curriculum.LoadFromFS(vimmaster.EmbeddedAssets, "curriculum")
+	tiers, err := curriculum.LoadFromFS(vimops.EmbeddedAssets, "curriculum")
 	if err != nil {
 		t.Fatalf("load curriculum: %v", err)
 	}
-	packs, err := game.LoadFromFS(vimmaster.EmbeddedAssets, "games")
+	packs, err := game.LoadFromFS(vimops.EmbeddedAssets, "games")
 	if err != nil {
 		t.Fatalf("load rush packs: %v", err)
 	}
@@ -36,7 +36,7 @@ func TestLayoutFitsTerminalHeight(t *testing.T) {
 	for _, lang := range []model.Lang{model.LangVI, model.LangEN} {
 		for _, sz := range sizes {
 			prog := model.NewUserProgress(lang)
-			app := NewApp(vimmaster.EmbeddedAssets, config.Default(), nil, nil, prog, tiers, packs, engine.EnvStatus{Ready: true, NvimVersion: "NVIM v0.13.0"})
+			app := NewApp(vimops.EmbeddedAssets, config.Default(), nil, nil, prog, tiers, packs, engine.EnvStatus{Ready: true, NvimVersion: "NVIM v0.13.0"})
 			app.Update(tea.WindowSizeMsg{Width: sz.w, Height: sz.h})
 
 			// 1. Home screen
@@ -172,17 +172,17 @@ func TestLayoutFitsTerminalHeight(t *testing.T) {
 }
 
 func TestRushSetupBlocksZeroTaskDifficulty(t *testing.T) {
-	tiers, err := curriculum.LoadFromFS(vimmaster.EmbeddedAssets, "curriculum")
+	tiers, err := curriculum.LoadFromFS(vimops.EmbeddedAssets, "curriculum")
 	if err != nil {
 		t.Fatalf("load curriculum: %v", err)
 	}
-	packs, err := game.LoadFromFS(vimmaster.EmbeddedAssets, "games")
+	packs, err := game.LoadFromFS(vimops.EmbeddedAssets, "games")
 	if err != nil {
 		t.Fatalf("load rush packs: %v", err)
 	}
 
 	prog := model.NewUserProgress(model.LangEN)
-	app := NewApp(vimmaster.EmbeddedAssets, config.Default(), nil, nil, prog, tiers, packs, engine.EnvStatus{Ready: true})
+	app := NewApp(vimops.EmbeddedAssets, config.Default(), nil, nil, prog, tiers, packs, engine.EnvStatus{Ready: true})
 	masterOnlyPack := model.RushPack{
 		ID:         "synthetic-master-only",
 		Difficulty: model.DiffMaster,

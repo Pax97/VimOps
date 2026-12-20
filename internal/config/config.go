@@ -67,7 +67,7 @@ func Default() Config {
 		NvimPath:      "",
 		Debug: DebugConfig{
 			Enabled:  false,
-			LogPath:  "vimmaster.log",
+			LogPath:  "vops.log",
 			KeepTemp: false,
 		},
 		Neovim: NeovimConfig{
@@ -97,23 +97,23 @@ func Default() Config {
 	}
 }
 
-// DefaultConfigPath checks ./config.toml in the current project directory first,
-// then ~/.config/vimmaster/config.toml, defaulting to ./config.toml for --init-config.
+// DefaultConfigPath checks ./config.vops in the current project directory first,
+// then ~/.config/vops/config.vops, defaulting to ./config.vops for --init-config.
 func DefaultConfigPath() string {
 	if cwd, err := os.Getwd(); err == nil && cwd != "" {
-		localCfg := filepath.Join(cwd, "config.toml")
+		localCfg := filepath.Join(cwd, "config.vops")
 		if _, statErr := os.Stat(localCfg); statErr == nil {
 			return localCfg
 		}
 		if home, herr := os.UserHomeDir(); herr == nil && home != "" {
-			xdg := filepath.Join(home, ".config", "vimmaster", "config.toml")
+			xdg := filepath.Join(home, ".config", "vops", "config.vops")
 			if _, statErr := os.Stat(xdg); statErr == nil {
 				return xdg
 			}
 		}
 		return localCfg
 	}
-	return "config.toml"
+	return "config.vops"
 }
 
 // ExpandPath resolves a leading "~" or "~/" to the current user's home directory.
@@ -222,22 +222,22 @@ func (c Config) FormatTOML() (string, error) {
 	return buf.String(), nil
 }
 
-// SampleTOML returns a documented starter config.toml template.
+// SampleTOML returns a documented starter config.vops template (TOML syntax).
 func SampleTOML() string {
-	return `# VimMaster Configuration File (TOML)
-# Precedence: CLI Flags > config.toml > Built-in Defaults
-# Auto-discovery order: ./config.toml -> ~/.config/vimmaster/config.toml
+	return `# VimOps (vops) Configuration File (TOML syntax — config.vops)
+# Precedence: CLI Flags > config.vops > Built-in Defaults
+# Auto-discovery order: ./config.vops -> ~/.config/vops/config.vops
 
-# UI & curriculum language: "vi" or "en" (empty = use saved preference in progress.json)
+# UI & curriculum language: "vi" or "en" (empty = use saved preference in progress.vops)
 lang = "vi"
 
-# Path to store user progress & game high scores (empty = ./progress.json in current directory)
+# Path to store user progress & game high scores (empty = ./progress.vops in current directory)
 progress_path = ""
 
 # Directory of curriculum *.json files (empty = ./curriculum in current directory, fallback to embedded)
 curriculum_dir = ""
 
-# Directory of 60s Rush game *.json packs (empty = ./games in current directory, fallback to embedded)
+# Directory of Rush/Exam game *.json packs (empty = ./games in current directory, fallback to embedded)
 games_dir = ""
 
 # Custom path to Neovim binary (empty = auto-detect "nvim" in PATH)
@@ -247,8 +247,8 @@ nvim_path = ""
 # Enable detailed logging for both Go TUI and Neovim Lua sandbox
 enabled = false
 # Log output file path (relative paths resolve from current directory)
-log_path = "vimmaster.log"
-# Keep temporary Neovim session folder (spec.json, init.lua, result.json) after exit
+log_path = "vops.log"
+# Keep temporary Neovim session folder (spec.vops, init.lua, result.vops) after exit
 keep_temp = false
 
 [neovim]

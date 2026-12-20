@@ -9,7 +9,7 @@ import (
 
 func TestSampleTOMLRoundtripAndLoad(t *testing.T) {
 	tmp := t.TempDir()
-	cfgPath := filepath.Join(tmp, "config.toml")
+	cfgPath := filepath.Join(tmp, "config.vops")
 
 	written, err := WriteTemplate(cfgPath, false)
 	if err != nil {
@@ -41,11 +41,11 @@ func TestSampleTOMLRoundtripAndLoad(t *testing.T) {
 	// Override values in custom TOML
 	custom := `
 lang = "en"
-progress_path = "~/my-progress.json"
+progress_path = "~/my-progress.vops"
 
 [debug]
 enabled = true
-log_path = "/tmp/test-vimmaster.log"
+log_path = "/tmp/test-vops.log"
 keep_temp = true
 
 [neovim]
@@ -72,10 +72,10 @@ par_multiplier = 1.25
 	if err != nil {
 		t.Fatalf("Load custom config failed: %v", err)
 	}
-	if cfg2.Lang != "en" || !strings.HasSuffix(cfg2.ProgressPath, "my-progress.json") || strings.HasPrefix(cfg2.ProgressPath, "~") {
+	if cfg2.Lang != "en" || !strings.HasSuffix(cfg2.ProgressPath, "my-progress.vops") || strings.HasPrefix(cfg2.ProgressPath, "~") {
 		t.Errorf("unexpected general settings: lang=%q progress=%q", cfg2.Lang, cfg2.ProgressPath)
 	}
-	if !cfg2.Debug.Enabled || !cfg2.Debug.KeepTemp || cfg2.Debug.LogPath != "/tmp/test-vimmaster.log" {
+	if !cfg2.Debug.Enabled || !cfg2.Debug.KeepTemp || cfg2.Debug.LogPath != "/tmp/test-vops.log" {
 		t.Errorf("unexpected debug settings: %+v", cfg2.Debug)
 	}
 	if cfg2.Neovim.TabStop != 4 || cfg2.Neovim.ExpandTab != false || cfg2.Neovim.RelativeNumber != false || cfg2.Neovim.ColorScheme != "retrobox" {
@@ -123,8 +123,8 @@ func TestConfigPathsNormalizationAndErrors(t *testing.T) {
 	// Auto-discovery when neither ./config.toml nor xdg exists (isolate HOME too)
 	t.Setenv("HOME", tmpWD)
 	p1 := DefaultConfigPath()
-	if filepath.Base(p1) != "config.toml" {
-		t.Errorf("expected config.toml basename, got %q", p1)
+	if filepath.Base(p1) != "config.vops" {
+		t.Errorf("expected config.vops basename, got %q", p1)
 	}
 
 	// Load("") with no config file returns defaults and empty loadedPath
@@ -133,7 +133,7 @@ func TestConfigPathsNormalizationAndErrors(t *testing.T) {
 		t.Errorf("Load(\"\") absent = (%+v, %q, %v)", cfgAuto, loaded, err)
 	}
 
-	// WriteTemplate("", false) writes ./config.toml in cwd; force=true overwrites
+	// WriteTemplate("", false) writes ./config.vops in cwd; force=true overwrites
 	written, err := WriteTemplate("", false)
 	if err != nil {
 		t.Fatalf("WriteTemplate default failed: %v", err)
@@ -141,13 +141,13 @@ func TestConfigPathsNormalizationAndErrors(t *testing.T) {
 	if _, err := WriteTemplate(written, true); err != nil {
 		t.Fatalf("WriteTemplate force=true failed: %v", err)
 	}
-	if got := DefaultConfigPath(); filepath.Base(got) != "config.toml" {
+	if got := DefaultConfigPath(); filepath.Base(got) != "config.vops" {
 		t.Errorf("DefaultConfigPath with existing local = %q", got)
 	}
 
 	// XDG fallback discovery when local file is removed
 	_ = os.Remove(written)
-	xdgPath := filepath.Join(tmpWD, ".config", "vimmaster", "config.toml")
+	xdgPath := filepath.Join(tmpWD, ".config", "vops", "config.vops")
 	if _, err := WriteTemplate(xdgPath, false); err != nil {
 		t.Fatalf("WriteTemplate xdg failed: %v", err)
 	}

@@ -1,4 +1,4 @@
--- VimMaster Neovim Sandbox Runtime (Neovim 0.9+ / 0.10+ / 0.13+)
+-- VimOps Neovim Sandbox Runtime (Neovim 0.9+ / 0.10+ / 0.13+)
 -- Supports:
 --   1. Multi-exercise Tutor lessons (1/3 -> 2/3 -> 3/3) + Theory & Keybinding Sidebar (<Space>t)
 --   2. Continuous 60s JSON/YAML/Code Rush Mode (countdown bar, Combo x1..x5, instant transitions, <Space>s Skip)
@@ -6,15 +6,15 @@
 
 local uv = vim.uv or vim.loop
 
-local spec_path = vim.env.VIMMASTER_SPEC
-local result_path = vim.env.VIMMASTER_RESULT
-local real_file_path = vim.env.VIMMASTER_REALFILE
-local session_dir = vim.env.VIMMASTER_SESSIONDIR or ""
+local spec_path = vim.env.VOPS_SPEC
+local result_path = vim.env.VOPS_RESULT
+local real_file_path = vim.env.VOPS_REALFILE
+local session_dir = vim.env.VOPS_SESSIONDIR or ""
 if session_dir ~= "" then
   session_dir = uv.fs_realpath(session_dir) or session_dir
 end
-local debug_enabled = (vim.env.VIMMASTER_DEBUG == "1")
-local debug_log_path = vim.env.VIMMASTER_LOG or ""
+local debug_enabled = (vim.env.VOPS_DEBUG == "1")
+local debug_log_path = vim.env.VOPS_LOG or ""
 
 local function debug_log(msg)
   if not debug_enabled or debug_log_path == "" then
@@ -29,7 +29,7 @@ local function debug_log(msg)
 end
 
 if not spec_path or spec_path == "" then
-  vim.api.nvim_err_writeln("VimMaster: VIMMASTER_SPEC is not set")
+  vim.api.nvim_err_writeln("VimOps: VOPS_SPEC is not set")
   return
 end
 
@@ -51,7 +51,7 @@ end
 
 local raw_spec = read_file(spec_path)
 if not raw_spec then
-  vim.api.nvim_err_writeln("VimMaster: Failed to read spec file: " .. spec_path)
+  vim.api.nvim_err_writeln("VimOps: Failed to read spec file: " .. spec_path)
   return
 end
 
@@ -62,7 +62,7 @@ local is_exam = is_rush and (spec.stop_on_complete == true)
 local is_timed = is_rush and ((spec.duration_sec or 0) > 0)
 local exercises = spec.exercises or {}
 if #exercises == 0 then
-  vim.api.nvim_err_writeln("VimMaster: spec.exercises is empty")
+  vim.api.nvim_err_writeln("VimOps: spec.exercises is empty")
   return
 end
 
@@ -256,23 +256,23 @@ debug_log(string.format(
 ))
 
 -- Custom highlight groups
-vim.api.nvim_set_hl(0, "VimMasterHeader", { fg = "#1e1e2e", bg = "#89b4fa", bold = true })
-vim.api.nvim_set_hl(0, "VimMasterModeGame", { fg = "#1e1e2e", bg = "#f9e2af", bold = true })
-vim.api.nvim_set_hl(0, "VimMasterGoal", { fg = "#cdd6f4", bold = true })
-vim.api.nvim_set_hl(0, "VimMasterStats", { fg = "#a6e3a1", bold = true })
-vim.api.nvim_set_hl(0, "VimMasterHint", { fg = "#f9e2af", italic = true })
-vim.api.nvim_set_hl(0, "VimMasterWarn", { fg = "#f38ba8", bold = true })
-vim.api.nvim_set_hl(0, "VimMasterMuted", { fg = "#7f849c" })
-vim.api.nvim_set_hl(0, "VimMasterTarget", { fg = "#11111b", bg = "#f9e2af", bold = true })
-vim.api.nvim_set_hl(0, "VimMasterTargetTag", { fg = "#f9e2af", bold = true })
-vim.api.nvim_set_hl(0, "VimMasterPass", { fg = "#11111b", bg = "#a6e3a1", bold = true })
-vim.api.nvim_set_hl(0, "VimMasterBorder", { fg = "#89b4fa" })
-vim.api.nvim_set_hl(0, "VimMasterPassBorder", { fg = "#a6e3a1" })
-vim.api.nvim_set_hl(0, "VimMasterDiffOk", { fg = "#a6e3a1" })
-vim.api.nvim_set_hl(0, "VimMasterDiffBad", { fg = "#f38ba8" })
-vim.api.nvim_set_hl(0, "VimMasterSidebarTitle", { fg = "#1e1e2e", bg = "#cba6f7", bold = true })
-vim.api.nvim_set_hl(0, "VimMasterSidebarSection", { fg = "#cba6f7", bold = true })
-vim.api.nvim_set_hl(0, "VimMasterKeyBadge", { fg = "#f9e2af", bold = true })
+vim.api.nvim_set_hl(0, "VimOpsHeader", { fg = "#1e1e2e", bg = "#89b4fa", bold = true })
+vim.api.nvim_set_hl(0, "VimOpsModeGame", { fg = "#1e1e2e", bg = "#f9e2af", bold = true })
+vim.api.nvim_set_hl(0, "VimOpsGoal", { fg = "#cdd6f4", bold = true })
+vim.api.nvim_set_hl(0, "VimOpsStats", { fg = "#a6e3a1", bold = true })
+vim.api.nvim_set_hl(0, "VimOpsHint", { fg = "#f9e2af", italic = true })
+vim.api.nvim_set_hl(0, "VimOpsWarn", { fg = "#f38ba8", bold = true })
+vim.api.nvim_set_hl(0, "VimOpsMuted", { fg = "#7f849c" })
+vim.api.nvim_set_hl(0, "VimOpsTarget", { fg = "#11111b", bg = "#f9e2af", bold = true })
+vim.api.nvim_set_hl(0, "VimOpsTargetTag", { fg = "#f9e2af", bold = true })
+vim.api.nvim_set_hl(0, "VimOpsPass", { fg = "#11111b", bg = "#a6e3a1", bold = true })
+vim.api.nvim_set_hl(0, "VimOpsBorder", { fg = "#89b4fa" })
+vim.api.nvim_set_hl(0, "VimOpsPassBorder", { fg = "#a6e3a1" })
+vim.api.nvim_set_hl(0, "VimOpsDiffOk", { fg = "#a6e3a1" })
+vim.api.nvim_set_hl(0, "VimOpsDiffBad", { fg = "#f38ba8" })
+vim.api.nvim_set_hl(0, "VimOpsSidebarTitle", { fg = "#1e1e2e", bg = "#cba6f7", bold = true })
+vim.api.nvim_set_hl(0, "VimOpsSidebarSection", { fg = "#cba6f7", bold = true })
+vim.api.nvim_set_hl(0, "VimOpsKeyBadge", { fg = "#f9e2af", bold = true })
 
 -- Rush deck order management (shuffled deck without back-to-back repeats)
 math.randomseed(tonumber(uv.hrtime() % 2147483647))
@@ -323,7 +323,7 @@ local state = {
   pause_start_hrtime = nil,
   show_hint = is_rush and (spec.show_hints == true) or false,
   status_msg = "",
-  status_hl = "VimMasterMuted",
+  status_hl = "VimOpsMuted",
   target_index = 1,
   wrote_file = false,
   modal_win = nil,
@@ -342,11 +342,11 @@ local function current_ex()
   return exercises[state.ex_idx]
 end
 
-local ns_target = vim.api.nvim_create_namespace("vimmaster_target")
-local ns_hud = vim.api.nvim_create_namespace("vimmaster_hud")
-local ns_keys = vim.api.nvim_create_namespace("vimmaster_keys")
-local ns_preview = vim.api.nvim_create_namespace("vimmaster_preview")
-local ns_theory = vim.api.nvim_create_namespace("vimmaster_theory")
+local ns_target = vim.api.nvim_create_namespace("vimops_target")
+local ns_hud = vim.api.nvim_create_namespace("vimops_hud")
+local ns_keys = vim.api.nvim_create_namespace("vimops_keys")
+local ns_preview = vim.api.nvim_create_namespace("vimops_preview")
+local ns_theory = vim.api.nvim_create_namespace("vimops_theory")
 
 -- Primary practice editor window & buffer
 local edit_win = vim.api.nvim_get_current_win()
@@ -372,7 +372,7 @@ vim.wo[hud_win].signcolumn = "no"
 vim.wo[hud_win].cursorline = false
 vim.wo[hud_win].wrap = true
 vim.wo[hud_win].winfixheight = true
-vim.wo[hud_win].statusline = " VimMaster HUD "
+vim.wo[hud_win].statusline = " VimOps HUD "
 
 vim.api.nvim_set_current_win(edit_win)
 
@@ -408,7 +408,7 @@ local function render_theory_sidebar()
     end
   end
 
-  push(is_rush and L.sidebar_rush_title or L.sidebar_title, "VimMasterSidebarTitle")
+  push(is_rush and L.sidebar_rush_title or L.sidebar_title, "VimOpsSidebarTitle")
   push("")
 
   local cur = current_ex()
@@ -416,36 +416,36 @@ local function render_theory_sidebar()
 
   -- In Rush/Exam mode with per-task keys, show the current task's tailored keys FIRST at the very top!
   if has_task_keys then
-    push(L.sidebar_task_keys, "VimMasterSidebarSection")
+    push(L.sidebar_task_keys, "VimOpsSidebarSection")
     for _, ki in ipairs(cur.keys) do
       local kstr = string.format("  %-14s", ki.keys or "")
       local full = kstr .. " " .. (ki.desc or "")
-      push(full, "VimMasterKeyBadge", 0, #kstr)
+      push(full, "VimOpsKeyBadge", 0, #kstr)
     end
     push("")
   end
 
   -- Multi-exercise progress checklist (Tutor or Exam mode)
   if (not is_rush or is_exam) and #exercises > 1 then
-    push(L.sidebar_exercises, "VimMasterSidebarSection")
+    push(L.sidebar_exercises, "VimOpsSidebarSection")
     for idx, ex in ipairs(exercises) do
       local icon = " ○ "
-      local hl = "VimMasterMuted"
+      local hl = "VimOpsMuted"
       if is_exam then
         if idx < state.deck_pos or state.completed then
           icon = " ✓ "
-          hl = "VimMasterDiffOk"
+          hl = "VimOpsDiffOk"
         elseif idx == state.deck_pos then
           icon = " ▶ "
-          hl = "VimMasterKeyBadge"
+          hl = "VimOpsKeyBadge"
         end
       else
         if idx < state.ex_idx or (idx == state.ex_idx and (state.step_passed or state.completed)) then
           icon = " ✓ "
-          hl = "VimMasterDiffOk"
+          hl = "VimOpsDiffOk"
         elseif idx == state.ex_idx then
           icon = " ▶ "
-          hl = "VimMasterKeyBadge"
+          hl = "VimOpsKeyBadge"
         end
       end
       local t = (ex.title and ex.title ~= "") and ex.title or (L.exercise_label .. " " .. idx)
@@ -456,11 +456,11 @@ local function render_theory_sidebar()
 
   -- Fallback to pack/lesson-level keys when the current Rush task doesn't define its own keys
   if not has_task_keys and spec.keys and #spec.keys > 0 then
-    push(L.sidebar_keys, "VimMasterSidebarSection")
+    push(L.sidebar_keys, "VimOpsSidebarSection")
     for _, ki in ipairs(spec.keys) do
       local kstr = string.format("  %-14s", ki.keys or "")
       local full = kstr .. " " .. (ki.desc or "")
-      push(full, "VimMasterKeyBadge", 0, #kstr)
+      push(full, "VimOpsKeyBadge", 0, #kstr)
     end
     push("")
   end
@@ -468,7 +468,7 @@ local function render_theory_sidebar()
   -- Theory / Rush task explanation (per-task theory takes priority in Rush/Exam!)
   local active_theory = (is_rush and cur and cur.theory and cur.theory ~= "") and cur.theory or spec.theory
   if active_theory and active_theory ~= "" then
-    push(L.sidebar_theory, "VimMasterSidebarSection")
+    push(L.sidebar_theory, "VimOpsSidebarSection")
     for _, raw_line in ipairs(vim.split(active_theory, "\n", { plain = true })) do
       push(" " .. raw_line, nil)
     end
@@ -480,8 +480,8 @@ local function render_theory_sidebar()
   local active_help = (is_rush and cur and cur.help_ref and cur.help_ref ~= "") and cur.help_ref or spec.help_ref
   if active_help and active_help ~= "" then table.insert(refs, active_help) end
   if #refs > 0 then
-    push(L.sidebar_ref, "VimMasterSidebarSection")
-    push("  " .. table.concat(refs, "  •  "), "VimMasterHint")
+    push(L.sidebar_ref, "VimOpsSidebarSection")
+    push("  " .. table.concat(refs, "  •  "), "VimOpsHint")
   end
 
   vim.bo[state.theory_buf].modifiable = true
@@ -808,12 +808,12 @@ local function render_targets()
     if col < #line then
       vim.api.nvim_buf_set_extmark(edit_buf, ns_target, row0, col, {
         end_col = end_col,
-        hl_group = "VimMasterTarget",
+        hl_group = "VimOpsTarget",
         priority = 200,
       })
     end
     vim.api.nvim_buf_set_extmark(edit_buf, ns_target, row0, 0, {
-      virt_text = { { tag, "VimMasterTargetTag" } },
+      virt_text = { { tag, "VimOpsTargetTag" } },
       virt_text_pos = "eol",
     })
     return
@@ -828,7 +828,7 @@ local function render_targets()
         tag = string.format(" ◄ %s (%s) ", L.tip_label, ex.tip_keys)
       end
       vim.api.nvim_buf_set_extmark(edit_buf, ns_target, ex.highlight_row - 1, 0, {
-        virt_text = { { tag, "VimMasterTargetTag" } },
+        virt_text = { { tag, "VimOpsTargetTag" } },
         virt_text_pos = "eol",
       })
     end
@@ -844,8 +844,8 @@ local function render_hud()
   end
 
   local line1, line2, line3, line4, line5
-  local badge_hl = is_rush and "VimMasterModeGame" or "VimMasterHeader"
-  local line3_hl = "VimMasterStats"
+  local badge_hl = is_rush and "VimOpsModeGame" or "VimOpsHeader"
+  local line3_hl = "VimOpsStats"
 
   if is_rush then
     local mode_badge = is_exam and L.mode_exam or L.mode_rush
@@ -859,7 +859,7 @@ local function render_hud()
     if vim.api.nvim_win_is_valid(hud_win) then
       local pack_lbl = (spec.title and spec.title ~= "") and ("  •  " .. spec.title) or ""
       local id_lbl = (ex.id and ex.id ~= "") and ("  •  ID: " .. ex.id) or ""
-      local sl = (" VimMaster HUD" .. pack_lbl .. id_lbl .. " "):gsub("%%", "%%%%")
+      local sl = (" VimOps HUD" .. pack_lbl .. id_lbl .. " "):gsub("%%", "%%%%")
       vim.wo[hud_win].statusline = sl
     end
 
@@ -873,7 +873,7 @@ local function render_hud()
       local rem_sec = math.ceil(rem_ms / 1000)
       local bar = render_countdown_bar(rem_ms, duration_ms, 12)
       if rem_sec <= 10 and not state.completed then
-        line3_hl = "VimMasterWarn"
+        line3_hl = "VimOpsWarn"
       end
       table.insert(stat_parts, string.format("⏱ %2ds %s", rem_sec, bar))
     else
@@ -935,7 +935,7 @@ local function render_hud()
   local line5_hl = state.status_hl
   if state.show_hint and ex.hint and ex.hint ~= "" then
     line5 = string.format(" %s: %s", L.hint_label, ex.hint)
-    line5_hl = "VimMasterHint"
+    line5_hl = "VimOpsHint"
   elseif state.status_msg ~= "" then
     line5 = " " .. state.status_msg
   end
@@ -948,9 +948,9 @@ local function render_hud()
 
   vim.api.nvim_buf_clear_namespace(hud_buf, ns_hud, 0, -1)
   vim.api.nvim_buf_add_highlight(hud_buf, ns_hud, badge_hl, 0, 0, -1)
-  vim.api.nvim_buf_add_highlight(hud_buf, ns_hud, "VimMasterGoal", 1, 0, -1)
+  vim.api.nvim_buf_add_highlight(hud_buf, ns_hud, "VimOpsGoal", 1, 0, -1)
   vim.api.nvim_buf_add_highlight(hud_buf, ns_hud, line3_hl, 2, 0, -1)
-  vim.api.nvim_buf_add_highlight(hud_buf, ns_hud, "VimMasterMuted", 3, 0, -1)
+  vim.api.nvim_buf_add_highlight(hud_buf, ns_hud, "VimOpsMuted", 3, 0, -1)
   if line5 ~= "" then
     vim.api.nvim_buf_add_highlight(hud_buf, ns_hud, line5_hl, 4, 0, -1)
   end
@@ -984,7 +984,7 @@ local function toggle_preview()
       local ok = (cur == exp) or (cur:gsub("%s+$", "") == exp:gsub("%s+$", ""))
       local prefix = ok and " ✓ " or " ✗ "
       table.insert(display, string.format("%s%2d | %s", prefix, i, exp))
-      table.insert(hls, ok and "VimMasterDiffOk" or "VimMasterDiffBad")
+      table.insert(hls, ok and "VimOpsDiffOk" or "VimOpsDiffBad")
     end
   elseif v.type == "checklist" and v.checklist then
     for _, rule in ipairs(v.checklist) do
@@ -1001,7 +1001,7 @@ local function toggle_preview()
       end
       local prefix = ok and " ✓ " or " ✗ "
       table.insert(display, prefix .. (rule.label or ""))
-      table.insert(hls, ok and "VimMasterDiffOk" or "VimMasterDiffBad")
+      table.insert(hls, ok and "VimOpsDiffOk" or "VimOpsDiffBad")
     end
   else
     return
@@ -1030,7 +1030,7 @@ local function toggle_preview()
     title = L.expected_title,
     title_pos = "center",
   })
-  vim.wo[win].winhighlight = "FloatBorder:VimMasterBorder"
+  vim.wo[win].winhighlight = "FloatBorder:VimOpsBorder"
   state.preview_win = win
   state.preview_buf = buf
 end
@@ -1124,9 +1124,9 @@ local function open_rush_step_modal(gained, earned_combo, is_perfect, par, keys_
     title = title,
     title_pos = "center",
   })
-  vim.wo[win].winhighlight = "FloatBorder:VimMasterPassBorder"
-  vim.api.nvim_buf_add_highlight(buf, ns_hud, "VimMasterStats", 0, 0, -1)
-  vim.api.nvim_buf_add_highlight(buf, ns_hud, "VimMasterHint", 2, 0, -1)
+  vim.wo[win].winhighlight = "FloatBorder:VimOpsPassBorder"
+  vim.api.nvim_buf_add_highlight(buf, ns_hud, "VimOpsStats", 0, 0, -1)
+  vim.api.nvim_buf_add_highlight(buf, ns_hud, "VimOpsHint", 2, 0, -1)
 
   state.modal_win = win
   state.modal_buf = buf
@@ -1211,9 +1211,9 @@ local function open_step_modal()
     title = title,
     title_pos = "center",
   })
-  vim.wo[win].winhighlight = "FloatBorder:VimMasterPassBorder"
-  vim.api.nvim_buf_add_highlight(buf, ns_hud, "VimMasterStats", 1, 0, -1)
-  vim.api.nvim_buf_add_highlight(buf, ns_hud, "VimMasterHint", 6, 0, -1)
+  vim.wo[win].winhighlight = "FloatBorder:VimOpsPassBorder"
+  vim.api.nvim_buf_add_highlight(buf, ns_hud, "VimOpsStats", 1, 0, -1)
+  vim.api.nvim_buf_add_highlight(buf, ns_hud, "VimOpsHint", 6, 0, -1)
 
   state.modal_win = win
   state.modal_buf = buf
@@ -1288,9 +1288,9 @@ local function open_final_modal()
     title = title,
     title_pos = "center",
   })
-  vim.wo[win].winhighlight = "FloatBorder:VimMasterPassBorder"
-  vim.api.nvim_buf_add_highlight(buf, ns_hud, "VimMasterStats", 1, 0, -1)
-  vim.api.nvim_buf_add_highlight(buf, ns_hud, "VimMasterHint", #lines - 2, 0, -1)
+  vim.wo[win].winhighlight = "FloatBorder:VimOpsPassBorder"
+  vim.api.nvim_buf_add_highlight(buf, ns_hud, "VimOpsStats", 1, 0, -1)
+  vim.api.nvim_buf_add_highlight(buf, ns_hud, "VimOpsHint", #lines - 2, 0, -1)
 
   state.modal_win = win
   state.modal_buf = buf
@@ -1416,7 +1416,7 @@ local function trigger_exercise_pass()
     else
       state.status_msg = string.format(L.rush_flash_clear, gained, earned_combo)
     end
-    state.status_hl = "VimMasterPass"
+    state.status_hl = "VimOpsPass"
 
     debug_log(string.format("rush task cleared id=%s keys=%d par=%d perfect=%s +%d score=%d next_combo=x%d",
       tostring(ex.id), keys_used, par, tostring(is_perfect), gained, state.score, state.combo))
@@ -1446,7 +1446,7 @@ local function trigger_exercise_pass()
   if state.ex_idx < #exercises then
     debug_log(string.format("exercise %d/%d passed keys=%d", state.ex_idx, #exercises, state.ex_keys))
     state.status_msg = "✓ " .. string.format(L.step_passed_title, state.ex_idx, #exercises)
-    state.status_hl = "VimMasterPass"
+    state.status_hl = "VimOpsPass"
     render_theory_sidebar()
     render_hud()
     vim.schedule(function()
@@ -1458,7 +1458,7 @@ local function trigger_exercise_pass()
     state.completed = true
     state.elapsed_ms = (uv.hrtime() - state.start_hrtime) / 1e6
     state.status_msg = "✓ " .. L.passed_title
-    state.status_hl = "VimMasterPass"
+    state.status_hl = "VimOpsPass"
     save_result(false)
     render_theory_sidebar()
     render_hud()
@@ -1491,7 +1491,7 @@ local function check_validation()
         local ok_json = pcall(vim.json.decode, table.concat(cur_lines, "\n"))
         if not ok_json then
           state.status_msg = L.json_invalid
-          state.status_hl = "VimMasterWarn"
+          state.status_hl = "VimOpsWarn"
           return
         end
       end
@@ -1503,7 +1503,7 @@ local function check_validation()
       trigger_exercise_pass()
     elseif reason == "json_invalid" and cur_mode == "n" then
       state.status_msg = L.json_invalid
-      state.status_hl = "VimMasterWarn"
+      state.status_hl = "VimOpsWarn"
     end
   elseif v.type == "write" then
     if state.wrote_file and v.expected_lines and lines_match(cur_lines, v.expected_lines) then
@@ -1587,7 +1587,7 @@ reset_current_exercise = function()
   state.total_keys = math.max(0, state.total_keys - state.ex_keys)
   state.recent_keys = {}
   state.status_msg = L.reset_msg
-  state.status_hl = "VimMasterStats"
+  state.status_hl = "VimOpsStats"
   setup_current_exercise()
   render_targets()
   render_hud()
@@ -1618,7 +1618,7 @@ restart_all_exercises = function()
   state.pause_start_hrtime = nil
   state.show_hint = is_rush and (spec.show_hints == true) or false
   state.status_msg = L.reset_msg
-  state.status_hl = "VimMasterStats"
+  state.status_hl = "VimOpsStats"
   setup_current_exercise()
   render_targets()
   render_hud()
@@ -1662,7 +1662,7 @@ vim.on_key(function(key, typed)
   if (spec.discourage_arrows or prac_cfg.strict_no_arrows) and arrow_set[name] then
     state.arrow_warnings = state.arrow_warnings + 1
     state.status_msg = prac_cfg.strict_no_arrows and L.arrow_strict or L.arrow_warn
-    state.status_hl = "VimMasterWarn"
+    state.status_hl = "VimOpsWarn"
   end
 
   if debug_enabled then
@@ -1694,7 +1694,7 @@ vim.keymap.set("n", "<leader>h", function()
   if is_rush then
     if not state.show_hint then
       state.status_msg = L.hint_disabled_msg
-      state.status_hl = "VimMasterMuted"
+      state.status_hl = "VimOpsMuted"
     else
       state.status_msg = ""
     end
@@ -1727,14 +1727,14 @@ if is_rush then
     state.skips = state.skips + 1
     state.combo = 1
     state.status_msg = L.rush_flash_skip
-    state.status_hl = "VimMasterWarn"
+    state.status_hl = "VimOpsWarn"
     debug_log("rush skip task id=" .. tostring(current_ex().id) .. " skips=" .. tostring(state.skips))
     advance_rush_task()
   end, { silent = true })
 end
 
 -- Autocmds for live validation & clean exit
-local group = vim.api.nvim_create_augroup("VimMasterGroup", { clear = true })
+local group = vim.api.nvim_create_augroup("VimOpsGroup", { clear = true })
 
 vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI", "CursorMoved", "CursorMovedI", "ModeChanged", "WinNew", "WinEnter", "BufEnter" }, {
   group = group,

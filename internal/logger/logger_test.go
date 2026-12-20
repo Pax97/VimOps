@@ -57,7 +57,7 @@ func TestLoggerEnabledWritesAndErrors(t *testing.T) {
 	if !log.Enabled() || log.Path() != logPath {
 		t.Errorf("unexpected logger state: enabled=%v path=%q", log.Enabled(), log.Path())
 	}
-	log.Printf("hello %s %d", "vimmaster", 42)
+	log.Printf("hello %s %d", "vimops", 42)
 	if err := log.Close(); err != nil {
 		t.Fatalf("Close failed: %v", err)
 	}
@@ -70,7 +70,7 @@ func TestLoggerEnabledWritesAndErrors(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read log file: %v", err)
 	}
-	if !strings.Contains(string(data), "[GO] hello vimmaster 42") {
+	if !strings.Contains(string(data), "[GO] hello vimops 42") {
 		t.Errorf("unexpected log content: %q", string(data))
 	}
 

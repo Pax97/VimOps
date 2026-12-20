@@ -1,4 +1,4 @@
-package vimmaster
+package vimops
 
 import (
 	"os"
@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"vimmaster/internal/config"
-	"vimmaster/internal/engine"
-	"vimmaster/internal/logger"
-	"vimmaster/internal/model"
+	"vimops/internal/config"
+	"vimops/internal/engine"
+	"vimops/internal/logger"
+	"vimops/internal/model"
 )
 
 func runHeadlessNeovimWithConfig(t *testing.T, spec model.SessionSpec, cfg config.Config, log *logger.Logger, feedLua string) model.SessionResult {
@@ -454,7 +454,7 @@ send('<C-a>')
 		customCfg.Neovim.ShiftWidth = 4
 		customCfg.Neovim.ExpandTab = false
 		customCfg.Neovim.AutoIndent = true
-		customCfg.Neovim.ExtraCommands = []string{"let g:vimmaster_cfg_ok = 1"}
+		customCfg.Neovim.ExtraCommands = []string{"let g:vops_cfg_ok = 1"}
 		customCfg.Practice.StrictNoArrows = true
 
 		log, err := logger.New(true, logPath)
@@ -489,7 +489,7 @@ assert(vim.opt.tabstop:get() == 4, "tabstop")
 assert(vim.opt.shiftwidth:get() == 4, "shiftwidth")
 assert(vim.opt.expandtab:get() == false, "expandtab")
 assert(vim.opt.autoindent:get() == true, "autoindent")
-assert(vim.g.vimmaster_cfg_ok == 1, "extra_commands")
+assert(vim.g.vops_cfg_ok == 1, "extra_commands")
 ` + runStepsLua("rB")
 		res := runHeadlessNeovimWithConfig(t, spec, customCfg, log, assertAndSolve)
 		if !res.Completed || res.ExercisesCompleted != 1 {

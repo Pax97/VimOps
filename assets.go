@@ -1,4 +1,4 @@
-package vimmaster
+package vimops
 
 import "embed"
 

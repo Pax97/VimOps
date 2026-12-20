@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	"vimmaster/internal/model"
+	"vimops/internal/model"
 )
 
 // LoadFromFS loads all *.json Rush game packs from an embedded or OS filesystem.

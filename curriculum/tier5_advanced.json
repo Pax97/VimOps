@@ -111,7 +111,7 @@
           "title": { "en": "Markdown Checklist (:%norm I- [ ] )", "vi": "Tạo checklist Markdown (:%norm I- [ ] )" },
           "objective": { "en": "Turn all 5 items into '- [ ] item' in ONE command: :%norm I- [ ] <Enter>!", "vi": "Biến cả 5 dòng thành '- [ ] ...' bằng 1 lệnh: :%norm I- [ ] <Enter>!" },
           "hint": { "en": ":%norm I- [ ] <Enter> (remember trailing space after ']').", "vi": ":%norm I- [ ] <Enter> (nhớ có dấu cách sau ']')." },
-          "initial_lines": ["Learn motions", "Master text objects", "Practice registers", "Record macros", "Ship VimMaster"],
+          "initial_lines": ["Learn motions", "Master text objects", "Practice registers", "Record macros", "Ship VimOps"],
           "initial_cursor": { "row": 1, "col": 0 },
           "validation": {
             "type": "text",
@@ -121,7 +121,7 @@
               "- [ ] Master text objects",
               "- [ ] Practice registers",
               "- [ ] Record macros",
-              "- [ ] Ship VimMaster"
+              "- [ ] Ship VimOps"
             ]
           },
           "par_keys": 15

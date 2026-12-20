@@ -8,13 +8,13 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"vimmaster/internal/config"
-	"vimmaster/internal/logger"
-	"vimmaster/internal/model"
+	"vimops/internal/config"
+	"vimops/internal/logger"
+	"vimops/internal/model"
 )
 
 func TestCheckEnvironment(t *testing.T) {
-	missing := CheckEnvironment("vimmaster-definitely-nonexistent-nvim-bin-xyz")
+	missing := CheckEnvironment("vops-definitely-nonexistent-nvim-bin-xyz")
 	if missing.Ready || missing.Err == nil {
 		t.Errorf("expected Ready=false for missing binary, got %+v", missing)
 	}
@@ -51,7 +51,7 @@ func TestPrepareAndCollectResult(t *testing.T) {
 
 	// 1. Missing binary error
 	badBinCfg := cfg
-	badBinCfg.NvimPath = "vimmaster-missing-bin-999"
+	badBinCfg.NvimPath = "vops-missing-bin-999"
 	if _, err := Prepare(assets, spec, badBinCfg, log); err == nil {
 		t.Errorf("expected error for missing nvim binary")
 	}
@@ -67,7 +67,7 @@ func TestPrepareAndCollectResult(t *testing.T) {
 		t.Fatalf("Prepare failed: %v", err)
 	}
 	envJoined := strings.Join(prep.Cmd.Env, "\n")
-	if !strings.Contains(envJoined, "VIMMASTER_DEBUG=1") || !strings.Contains(envJoined, "VIMMASTER_LOG=") {
+	if !strings.Contains(envJoined, "VOPS_DEBUG=1") || !strings.Contains(envJoined, "VOPS_LOG=") {
 		t.Errorf("expected debug env vars on cmd, got:\n%s", envJoined)
 	}
 	expectedRes := model.SessionResult{

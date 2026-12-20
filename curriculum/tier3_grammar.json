@@ -350,8 +350,8 @@
       "exercises": [
         {
           "title": { "en": "Inside Quotes, Parens & Word (ci\", di(, ciw)", "vi": "Trong chuỗi, ngoặc tròn & từ (ci\", di(, ciw)" },
-          "objective": { "en": "Line 1: change inside quotes to 'vimmaster'. Line 2: clear inside (). Line 3: change 'broken_var' -> 'clean_var' with ciw.", "vi": "Dòng 1: đổi chuỗi trong \"\" thành 'vimmaster'. Dòng 2: xóa sạch trong (). Dòng 3: đổi 'broken_var' -> 'clean_var' bằng ciw." },
-          "hint": { "en": "ci\"vimmaster<Esc> -> j di( -> j ciwclean_var<Esc>.", "vi": "ci\"vimmaster<Esc> -> j di( -> j ciwclean_var<Esc>." },
+          "objective": { "en": "Line 1: change inside quotes to 'vimops'. Line 2: clear inside (). Line 3: change 'broken_var' -> 'clean_var' with ciw.", "vi": "Dòng 1: đổi chuỗi trong \"\" thành 'vimops'. Dòng 2: xóa sạch trong (). Dòng 3: đổi 'broken_var' -> 'clean_var' bằng ciw." },
+          "hint": { "en": "ci\"vimops<Esc> -> j di( -> j ciwclean_var<Esc>.", "vi": "ci\"vimops<Esc> -> j di( -> j ciwclean_var<Esc>." },
           "initial_lines": [
             "const app = \"old_legacy_name\";",
             "cleanup(arg1, arg2, arg3);",
@@ -362,7 +362,7 @@
             "type": "text",
             "require_normal": true,
             "expected_lines": [
-              "const app = \"vimmaster\";",
+              "const app = \"vimops\";",
               "cleanup();",
               "return clean_var;"
             ]
@@ -432,8 +432,8 @@
       "exercises": [
         {
           "title": { "en": "Tags, Arrays & Braces (cit, di[, ci{)", "vi": "Thẻ HTML, Mảng & Ngoặc nhọn (cit, di[, ci{)" },
-          "objective": { "en": "Line 1: change inside <h1> to 'VimMaster' (cit). Line 2: clear [...] (di[). Line 3: change inside {...} to 'ok: true' (ci{).", "vi": "Dòng 1: đổi chữ trong <h1> thành 'VimMaster' (cit). Dòng 2: làm rỗng [...] (di[). Dòng 3: sửa trong {...} thành 'ok: true' (ci{)." },
-          "hint": { "en": "citVimMaster<Esc> -> j f1 di[ -> j f{ ci{ok: true<Esc>.", "vi": "citVimMaster<Esc> -> j vào [] bấm di[ -> j vào {} bấm ci{ok: true<Esc>." },
+          "objective": { "en": "Line 1: change inside <h1> to 'VimOps' (cit). Line 2: clear [...] (di[). Line 3: change inside {...} to 'ok: true' (ci{).", "vi": "Dòng 1: đổi chữ trong <h1> thành 'VimOps' (cit). Dòng 2: làm rỗng [...] (di[). Dòng 3: sửa trong {...} thành 'ok: true' (ci{)." },
+          "hint": { "en": "citVimOps<Esc> -> j f1 di[ -> j f{ ci{ok: true<Esc>.", "vi": "citVimOps<Esc> -> j vào [] bấm di[ -> j vào {} bấm ci{ok: true<Esc>." },
           "initial_lines": [
             "<h1>Old Heading</h1>",
             "items = [1, 2, 3, 4]",
@@ -444,7 +444,7 @@
             "type": "text",
             "require_normal": true,
             "expected_lines": [
-              "<h1>VimMaster</h1>",
+              "<h1>VimOps</h1>",
               "items = []",
               "cfg = {ok: true}"
             ]

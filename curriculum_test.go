@@ -1,4 +1,4 @@
-package vimmaster
+package vimops
 
 import (
 	"encoding/json"
@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"vimmaster/internal/curriculum"
-	"vimmaster/internal/game"
-	"vimmaster/internal/model"
+	"vimops/internal/curriculum"
+	"vimops/internal/game"
+	"vimops/internal/model"
 )
 
 // TestCurriculumIntegrity generically validates all embedded curriculum/*.json tiers & lessons

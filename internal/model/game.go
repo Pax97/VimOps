@@ -1,6 +1,6 @@
 package model
 
-import "vimmaster/internal/config"
+import "vimops/internal/config"
 
 // SessionMode distinguishes Tutor lessons from 60s Rush Game packs inside Neovim.
 type SessionMode string

@@ -6,7 +6,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"vimmaster/internal/model"
+	"vimops/internal/model"
 )
 
 var (

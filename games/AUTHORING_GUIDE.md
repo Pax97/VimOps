@@ -4,11 +4,11 @@ Thư mục `games/` hỗ trợ tạo **cả Game luyện phản xạ liên tục
 
 ---
 
-## 1. Cách VimMaster nạp đề từ `games/*.json`
+## 1. Cách VimOps nạp đề từ `games/*.json`
 
 Thứ tự ưu tiên:
-1. Cờ CLI: `./vimmaster --games-dir /duong/dan/games`
-2. Trường `games_dir` trong `config.toml`
+1. Cờ CLI: `./vops --games-dir /duong/dan/games`
+2. Trường `games_dir` trong `config.vops`
 3. Thư mục `./games` ngay tại thư mục gốc đang chạy (thả file `.json` mới vào là chơi/thi được **ngay lập tức**, không cần build lại!)
 4. Fallback về bộ đề nhúng sẵn trong binary (`go:embed games/*.json`)
 
@@ -32,7 +32,7 @@ Chỉ cần kết hợp 3 trường cấp Pack (`duration_sec`, `shuffle`, `stop
 
 | Trường | Kiểu | Bắt buộc | Mô tả |
 | :--- | :--- | :---: | :--- |
-| `id` | `string` | Có | Mã định danh duy nhất (dùng lưu kỷ lục vào `progress.json`) |
+| `id` | `string` | Có | Mã định danh duy nhất (dùng lưu kỷ lục vào `progress.vops`) |
 | `order` | `int` | Có | Thứ tự hiển thị trong menu (`0, 1, 2...`) |
 | `category` | `string` | Có | Nhãn nhóm hiển thị (`"motion"`, `"json"`, `"yaml"`, `"code"`, `"exam"`, `"docker"`, `"sql"`...) |
 | `difficulty` | `string` | Có | `"beginner"`, `"intermediate"`, `"advanced"` hoặc `"master"` |

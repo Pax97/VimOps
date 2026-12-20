@@ -7,13 +7,13 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"vimmaster/internal/config"
-	"vimmaster/internal/curriculum"
-	"vimmaster/internal/engine"
-	"vimmaster/internal/game"
-	"vimmaster/internal/logger"
-	"vimmaster/internal/model"
-	"vimmaster/internal/storage"
+	"vimops/internal/config"
+	"vimops/internal/curriculum"
+	"vimops/internal/engine"
+	"vimops/internal/game"
+	"vimops/internal/logger"
+	"vimops/internal/model"
+	"vimops/internal/storage"
 )
 
 type screen int
@@ -32,7 +32,7 @@ type nvimDoneMsg struct {
 	err error
 }
 
-// App is the root Bubble Tea model for VimMaster.
+// App is the root Bubble Tea model for VimOps.
 type App struct {
 	assets    fs.FS
 	cfg       config.Config

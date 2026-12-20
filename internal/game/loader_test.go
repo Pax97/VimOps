@@ -6,7 +6,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"vimmaster/internal/model"
+	"vimops/internal/model"
 )
 
 func TestLoadFromFSAndSorting(t *testing.T) {

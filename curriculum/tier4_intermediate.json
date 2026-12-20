@@ -348,13 +348,13 @@
           "objective": { "en": "Open a line below (o) and generate 20 '=' characters using Ctrl-r =repeat('=', 20)<Enter>!", "vi": "Mở dòng mới bên dưới (o) và sinh đúng 20 dấu '=' bằng Ctrl-r =repeat('=', 20)<Enter>!" },
           "hint": { "en": "o Ctrl-r =repeat('=', 20)<Enter><Esc>", "vi": "o Ctrl-r =repeat('=', 20)<Enter><Esc>" },
           "filetype": "markdown",
-          "initial_lines": ["VimMaster Guide"],
+          "initial_lines": ["VimOps Guide"],
           "initial_cursor": { "row": 1, "col": 0 },
           "validation": {
             "type": "text",
             "require_normal": true,
             "expected_lines": [
-              "VimMaster Guide",
+              "VimOps Guide",
               "===================="
             ]
           },

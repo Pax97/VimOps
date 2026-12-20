@@ -1,6 +1,6 @@
 package ui
 
-import "vimmaster/internal/model"
+import "vimops/internal/model"
 
 // Strings holds all localized UI copy for the Bubble Tea shell.
 type Strings struct {
@@ -107,7 +107,7 @@ func getStrings(lang model.Lang) Strings {
 			MenuLangTitle:      "4. Ngôn ngữ: Tiếng Việt (VI) ⇄ English (EN)",
 			MenuLangDesc:       "Đổi tức thì giao diện, lý thuyết và HUD trong Neovim",
 			MenuQuitTitle:      "5. Thoát",
-			MenuQuitDesc:       "Lưu tiến độ và đóng VimMaster",
+			MenuQuitDesc:       "Lưu tiến độ và đóng VimOps",
 			EnvReady:           "Neovim sẵn sàng",
 			EnvMissing:         "Chưa tìm thấy Neovim (nvim) trong PATH",
 			EnvInstallHint:     "Cài đặt trên macOS: brew install neovim  (sau đó mở lại app để vào thực hành)",
@@ -199,7 +199,7 @@ func getStrings(lang model.Lang) Strings {
 		MenuLangTitle:      "4. Language: English (EN) ⇄ Tiếng Việt (VI)",
 		MenuLangDesc:       "Instantly toggle UI, lesson theory, and in-Neovim HUD language",
 		MenuQuitTitle:      "5. Quit",
-		MenuQuitDesc:       "Save progress and exit VimMaster",
+		MenuQuitDesc:       "Save progress and exit VimOps",
 		EnvReady:           "Neovim ready",
 		EnvMissing:         "Neovim (nvim) not found in PATH",
 		EnvInstallHint:     "Install on macOS: brew install neovim  (then restart to launch exercises)",

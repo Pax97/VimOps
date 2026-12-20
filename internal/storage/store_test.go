@@ -5,12 +5,12 @@ import (
 	"path/filepath"
 	"testing"
 
-	"vimmaster/internal/model"
+	"vimops/internal/model"
 )
 
 func TestGameHistoryPersistenceAndAnalytics(t *testing.T) {
 	tmp := t.TempDir()
-	path := filepath.Join(tmp, "progress.json")
+	path := filepath.Join(tmp, "progress.vops")
 	store, err := NewStore(path)
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
@@ -123,7 +123,7 @@ func TestStoreDefaultsCorruptAndLessonRecording(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewStore(\"\") failed: %v", err)
 	}
-	if filepath.Base(defStore.Path()) != "progress.json" {
+	if filepath.Base(defStore.Path()) != "progress.vops" {
 		t.Errorf("unexpected default store path: %q", defStore.Path())
 	}
 

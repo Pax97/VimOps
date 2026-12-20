@@ -1,4 +1,6 @@
 # Compiled binaries
+/vops
+/vops.exe
 /vimmaster
 /vimmaster.exe
 /bin/
@@ -14,11 +16,12 @@
 *.out
 coverage.html
 
-# Local user data, config & debug logs
+# Local VimOps user data, config & debug logs
+*.vops
+*.vops.tmp
 progress.json
 progress.json.tmp
 config.toml
-vimmaster
 *.log
 
 # OS & Editor files

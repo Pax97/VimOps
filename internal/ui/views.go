@@ -6,9 +6,9 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"vimmaster/internal/game"
-	"vimmaster/internal/model"
-	"vimmaster/internal/storage"
+	"vimops/internal/game"
+	"vimops/internal/model"
+	"vimops/internal/storage"
 )
 
 func (a *App) viewHome() string {
@@ -18,7 +18,7 @@ func (a *App) viewHome() string {
 
 	var sections []string
 
-	banner := styleBanner.Render(" VIMMASTER ") + "  " + styleSubtitle.Render(truncateText(s.AppTagline, w-16))
+	banner := styleBanner.Render(" VIMOPS ") + "  " + styleSubtitle.Render(truncateText(s.AppTagline, w-14))
 	sections = append(sections, banner)
 
 	// Status bar card: XP, Rank, Tutor Progress, Neovim status
@@ -689,7 +689,7 @@ func (a *App) viewResult() string {
 		headline = styleDanger.Render("✕ " + s.ResultAborted)
 	}
 
-	headerStr := styleBanner.Render(" VIMMASTER ") + "  " + styleTitle.Render(truncateText(title, w-16))
+	headerStr := styleBanner.Render(" VIMOPS ") + "  " + styleTitle.Render(truncateText(title, w-14))
 
 	var rows []string
 	rows = append(rows, headline, "")

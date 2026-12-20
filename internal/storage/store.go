@@ -8,7 +8,7 @@ import (
 	"sort"
 	"time"
 
-	"vimmaster/internal/model"
+	"vimops/internal/model"
 )
 
 // MaxGameHistory bounds the number of recent Rush/Exam runs retained in progress.json.
@@ -27,10 +27,10 @@ func NewStore(customPath string) (*Store, error) {
 	return NewDefaultStore()
 }
 
-// NewDefaultStore resolves ./progress.json in the current working directory (project root).
+// NewDefaultStore resolves ./progress.vops in the current working directory (project root).
 func NewDefaultStore() (*Store, error) {
 	if cwd, err := os.Getwd(); err == nil && cwd != "" {
-		return &Store{path: filepath.Join(cwd, "progress.json")}, nil
+		return &Store{path: filepath.Join(cwd, "progress.vops")}, nil
 	}
 	cfgDir, err := os.UserConfigDir()
 	if err != nil {
@@ -40,8 +40,8 @@ func NewDefaultStore() (*Store, error) {
 		}
 		cfgDir = filepath.Join(home, ".config")
 	}
-	dir := filepath.Join(cfgDir, "vimmaster")
-	return &Store{path: filepath.Join(dir, "progress.json")}, nil
+	dir := filepath.Join(cfgDir, "vops")
+	return &Store{path: filepath.Join(dir, "progress.vops")}, nil
 }
 
 // Path returns the backing file path.

@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	"vimmaster/internal/model"
+	"vimops/internal/model"
 )
 
 // LoadFromFS loads all tier JSON files from an embedded or OS filesystem.

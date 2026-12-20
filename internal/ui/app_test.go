@@ -10,16 +10,16 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	vimmaster "vimmaster"
-	"vimmaster/internal/config"
-	"vimmaster/internal/engine"
-	"vimmaster/internal/model"
-	"vimmaster/internal/storage"
+	vimops "vimops"
+	"vimops/internal/config"
+	"vimops/internal/engine"
+	"vimops/internal/model"
+	"vimops/internal/storage"
 )
 
 func makeSyntheticApp(t *testing.T, lang model.Lang) (*App, *storage.Store) {
 	t.Helper()
-	store, err := storage.NewStore(filepath.Join(t.TempDir(), "progress.json"))
+	store, err := storage.NewStore(filepath.Join(t.TempDir(), "progress.vops"))
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}
@@ -99,8 +99,8 @@ func makeSyntheticApp(t *testing.T, lang model.Lang) (*App, *storage.Store) {
 	}
 
 	cfg := config.Default()
-	cfg.NvimPath = "vimmaster-nonexistent-nvim-for-unit-test"
-	app := NewApp(vimmaster.EmbeddedAssets, cfg, nil, store, prog, tiers, packs, engine.EnvStatus{Ready: false})
+	cfg.NvimPath = "vops-nonexistent-nvim-for-unit-test"
+	app := NewApp(vimops.EmbeddedAssets, cfg, nil, store, prog, tiers, packs, engine.EnvStatus{Ready: false})
 	app.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
 	return app, store
 }

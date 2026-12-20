@@ -9,10 +9,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"vimmaster/internal/config"
-	"vimmaster/internal/game"
-	"vimmaster/internal/logger"
-	"vimmaster/internal/model"
+	"vimops/internal/config"
+	"vimops/internal/game"
+	"vimops/internal/logger"
+	"vimops/internal/model"
 )
 
 // EnvStatus reports whether Neovim is installed and its version.
@@ -70,7 +70,7 @@ func Prepare(assets fs.FS, spec model.SessionSpec, cfg config.Config, log *logge
 		return nil, fmt.Errorf("neovim (%s) not found — install with: brew install neovim", nvimBin)
 	}
 
-	tmpDir, err := os.MkdirTemp("", "vimmaster-session-*")
+	tmpDir, err := os.MkdirTemp("", "vops-session-*")
 	if err != nil {
 		return nil, fmt.Errorf("create temp session dir: %w", err)
 	}
@@ -91,28 +91,28 @@ func Prepare(assets fs.FS, spec model.SessionSpec, cfg config.Config, log *logge
 		_ = os.RemoveAll(tmpDir)
 		return nil, fmt.Errorf("marshal session spec: %w", err)
 	}
-	specPath := filepath.Join(tmpDir, "spec.json")
+	specPath := filepath.Join(tmpDir, "spec.vops")
 	if err := os.WriteFile(specPath, specBytes, 0o600); err != nil {
 		_ = os.RemoveAll(tmpDir)
-		return nil, fmt.Errorf("write spec.json: %w", err)
+		return nil, fmt.Errorf("write spec.vops: %w", err)
 	}
 
-	resultPath := filepath.Join(tmpDir, "result.json")
+	resultPath := filepath.Join(tmpDir, "result.vops")
 	realFilePath := filepath.Join(tmpDir, "practice.txt")
 
 	cmd := exec.Command(nvimPath, "--clean", "-i", "NONE", "-u", luaPath)
 	cmd.Dir = tmpDir
 	env := append(os.Environ(),
-		"VIMMASTER_SPEC="+specPath,
-		"VIMMASTER_RESULT="+resultPath,
-		"VIMMASTER_REALFILE="+realFilePath,
-		"VIMMASTER_SESSIONDIR="+tmpDir,
+		"VOPS_SPEC="+specPath,
+		"VOPS_RESULT="+resultPath,
+		"VOPS_REALFILE="+realFilePath,
+		"VOPS_SESSIONDIR="+tmpDir,
 		"XDG_STATE_HOME="+tmpDir,
 	)
 	if cfg.Debug.Enabled {
-		env = append(env, "VIMMASTER_DEBUG=1")
+		env = append(env, "VOPS_DEBUG=1")
 		if cfg.Debug.LogPath != "" {
-			env = append(env, "VIMMASTER_LOG="+cfg.Debug.LogPath)
+			env = append(env, "VOPS_LOG="+cfg.Debug.LogPath)
 		}
 	}
 	cmd.Env = env

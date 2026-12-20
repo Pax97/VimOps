@@ -1,4 +1,4 @@
-module vimmaster
+module vimops
 
 go 1.25.5
 
