@@ -24,6 +24,16 @@ func TestCheckEnvironment(t *testing.T) {
 	if st.Ready && (st.NvimPath == "" || st.NvimVersion == "") {
 		t.Errorf("ready env should populate path and version: %+v", st)
 	}
+
+	// Failing --version command returns Ready=false with NvimPath populated
+	badScript := filepath.Join(t.TempDir(), "fake-bad-nvim")
+	if err := os.WriteFile(badScript, []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
+		t.Fatalf("write fake script: %v", err)
+	}
+	failSt := CheckEnvironment(badScript)
+	if failSt.Ready || failSt.Err == nil || failSt.NvimPath == "" {
+		t.Errorf("expected Ready=false with NvimPath when --version fails, got %+v", failSt)
+	}
 }
 
 func TestPrepareAndCollectResult(t *testing.T) {
@@ -299,5 +309,39 @@ func TestLessonToSpecAndRushPackToSpec(t *testing.T) {
 	// Direct check of default branch in formatFilterLabel
 	if formatFilterLabel(model.FilterFull, model.LangVI) != "Tất cả" || formatFilterLabel(model.FilterFull, model.LangEN) != "Full" {
 		t.Errorf("unexpected formatFilterLabel default")
+	}
+
+	// Per-exercise recommended_keys, theory, help_ref, highlight_row, config_semantic UseRealFile, and resolveVopsBinary fallback
+	semLesson := model.Lesson{
+		ID:       "sem-l1",
+		Title:    model.BilingualText{EN: "K8s Lesson", VI: "Bài K8s"},
+		Filetype: "yaml",
+		Exercises: []model.Exercise{
+			{
+				Objective:       model.BilingualText{EN: "Fix replicas", VI: "Sửa replicas"},
+				Hint:            model.BilingualText{EN: "Ctrl-a", VI: "Ctrl-a"},
+				TipKeys:         "3 Ctrl-a",
+				RecommendedKeys: []model.KeyItem{{Keys: "3 Ctrl-a", Desc: model.BilingualText{EN: "Add 3", VI: "Tăng 3"}}},
+				Theory:          model.BilingualText{EN: "Ex theory EN", VI: "Lý thuyết BT VI"},
+				HelpRef:         ":help CTRL-A",
+				HighlightRow:    2,
+				InitialLines:    []string{"spec:", "  replicas: 1"},
+				Validation:      model.ValidationSpec{Type: model.ValidateConfigSemantic, Format: "k8s_yaml"},
+				ParKeys:         4,
+			},
+		},
+	}
+	semSpec := LessonToSpec(semLesson, model.LangVI, cfg)
+	if !sessionNeedsSemanticValidator(semSpec) || sessionNeedsSemanticValidator(specVI) {
+		t.Errorf("unexpected sessionNeedsSemanticValidator results")
+	}
+	semEx := semSpec.Exercises[0]
+	if !semEx.UseRealFile || semEx.HighlightRow != 2 || semEx.Theory != "Lý thuyết BT VI" || semEx.HelpRef != ":help CTRL-A" || len(semEx.Keys) != 1 || semEx.Keys[0].Keys != "3 Ctrl-a" {
+		t.Errorf("unexpected per-exercise propagation on LessonToSpec: %+v", semEx)
+	}
+
+	t.Setenv("VOPS_BIN", "")
+	if bin := resolveVopsBinary(); bin == "" {
+		t.Errorf("resolveVopsBinary() returned empty string")
 	}
 }

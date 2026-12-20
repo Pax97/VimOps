@@ -199,4 +199,25 @@ func TestStoreDefaultsCorruptAndLessonRecording(t *testing.T) {
 	if err := defStore.Save(nullMaps); err != nil {
 		t.Fatalf("Save failed: %v", err)
 	}
+
+	// Error paths: Load on a directory (non-NotExist error) and Save under a regular-file parent (MkdirAll error)
+	dirStore, err := NewStore(t.TempDir())
+	if err != nil {
+		t.Fatalf("NewStore dir: %v", err)
+	}
+	if _, err := dirStore.Load(model.LangEN); err == nil {
+		t.Errorf("expected Load error when target path is a directory")
+	}
+
+	blocker := filepath.Join(t.TempDir(), "file-not-dir")
+	if err := os.WriteFile(blocker, []byte("x"), 0o600); err != nil {
+		t.Fatalf("write blocker: %v", err)
+	}
+	badParentStore, err := NewStore(filepath.Join(blocker, "progress.vops"))
+	if err != nil {
+		t.Fatalf("NewStore bad parent: %v", err)
+	}
+	if err := badParentStore.Save(nullMaps); err == nil {
+		t.Errorf("expected Save error when parent path is a regular file")
+	}
 }

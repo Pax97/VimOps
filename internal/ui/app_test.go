@@ -539,10 +539,11 @@ func TestCategoryFilteringAndDefaultCategory(t *testing.T) {
 		t.Errorf("expected fallback gameCategory=\"\" when default not present in packs, got %q", appDef.gameCategory)
 	}
 
-	// 4. Narrow renderCategoryBar fallback
-	bar := renderCategoryBar(getStrings(model.LangEN), []string{"", "vim", "ckad", "cka", "cks", "nginx", "docker"}, "cks", 25)
-	if bar == "" {
-		t.Errorf("expected non-empty narrow category bar")
+	// 4. Sliding window renderCategoryBar keeps active category visible across 10+ tracks on narrow width
+	manyCats := []string{"", "vim", "ckad", "cka", "cks", "nginx", "docker", "terraform", "linux", "sql", "go"}
+	bar := renderCategoryBar(getStrings(model.LangEN), manyCats, "terraform", 38)
+	if !strings.Contains(bar, "TERRAFORM") {
+		t.Errorf("expected active category TERRAFORM to stay visible in sliding bar, got %q", bar)
 	}
 	if cycleCategory(nil, "", 1) != "" {
 		t.Errorf("expected empty cycleCategory on nil slice")

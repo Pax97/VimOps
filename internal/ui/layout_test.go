@@ -45,18 +45,16 @@ func TestLayoutFitsTerminalHeight(t *testing.T) {
 				t.Errorf("[%s %dx%d] Home overflow: got %d lines > %d", lang, sz.w, sz.h, h, sz.h)
 			}
 
-			// 2. Tutor List (top — must show Tier 1 & Lesson 1.1!)
+			// 2. Tutor List (top — must show first tier & first lesson!)
 			app.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'1'}})
 			tutorTop := app.View()
 			if h := lipgloss.Height(tutorTop); h > sz.h {
 				t.Errorf("[%s %dx%d] TutorList top overflow: got %d lines > %d", lang, sz.w, sz.h, h, sz.h)
 			}
-			wantTier1 := "Tier 1"
-			if lang == model.LangVI {
-				wantTier1 = "Chặng 1"
-			}
-			if !strings.Contains(tutorTop, wantTier1) || !strings.Contains(tutorTop, "1.1") {
-				t.Errorf("[%s %dx%d] TutorList top missing %q or '1.1'!\n%s", lang, sz.w, sz.h, wantTier1, tutorTop)
+			allLessons := curriculum.FlattenLessons(tiers)
+			firstPrefix := strings.Fields(allLessons[0].Title.Get(lang))[0]
+			if !strings.Contains(tutorTop, firstPrefix) {
+				t.Errorf("[%s %dx%d] TutorList top missing first lesson prefix %q!\n%s", lang, sz.w, sz.h, firstPrefix, tutorTop)
 			}
 
 			// 3. Tutor List (bottom — press G -> must show the final lesson and fit height!)
@@ -65,13 +63,11 @@ func TestLayoutFitsTerminalHeight(t *testing.T) {
 			if h := lipgloss.Height(tutorBot); h > sz.h {
 				t.Errorf("[%s %dx%d] TutorList bottom overflow: got %d lines > %d", lang, sz.w, sz.h, h, sz.h)
 			}
-			allLessons := curriculum.FlattenLessons(tiers)
 			lastPrefix := strings.Fields(allLessons[len(allLessons)-1].Title.Get(lang))[0]
 			if !strings.Contains(tutorBot, lastPrefix) {
 				t.Errorf("[%s %dx%d] TutorList bottom missing last lesson prefix %q", lang, sz.w, sz.h, lastPrefix)
 			}
-			// Cycle through every Tutor category tab (All -> VIM -> CKAD -> CKA -> CKS -> All):
-			// each tab must start at its own Tier 1 / Chặng 1 and fit terminal height!
+			// Cycle through every Tutor category tab dynamically: each tab must show its first lesson & fit terminal height!
 			tutorCats := app.tutorCategories()
 			for i := 1; i < len(tutorCats); i++ {
 				app.Update(tea.KeyMsg{Type: tea.KeyTab})
@@ -79,8 +75,12 @@ func TestLayoutFitsTerminalHeight(t *testing.T) {
 				if h := lipgloss.Height(tutorFiltered); h > sz.h {
 					t.Errorf("[%s %dx%d cat=%s] TutorList filtered overflow: got %d lines > %d", lang, sz.w, sz.h, app.tutorCategory, h, sz.h)
 				}
-				if !strings.Contains(tutorFiltered, wantTier1) || !strings.Contains(tutorFiltered, "1.1") {
-					t.Errorf("[%s %dx%d cat=%s] TutorList tab missing %q or '1.1'", lang, sz.w, sz.h, app.tutorCategory, wantTier1)
+				_, visLessons := app.filteredTutorData()
+				if len(visLessons) > 0 {
+					tabFirst := strings.Fields(visLessons[0].Title.Get(lang))[0]
+					if !strings.Contains(tutorFiltered, tabFirst) {
+						t.Errorf("[%s %dx%d cat=%s] TutorList tab missing first lesson %q", lang, sz.w, sz.h, app.tutorCategory, tabFirst)
+					}
 				}
 			}
 			app.Update(tea.KeyMsg{Type: tea.KeyTab}) // wrap back to All
@@ -100,9 +100,6 @@ func TestLayoutFitsTerminalHeight(t *testing.T) {
 			if h := lipgloss.Height(gameView); h > sz.h {
 				t.Errorf("[%s %dx%d] GameMenu overflow: got %d lines > %d", lang, sz.w, sz.h, h, sz.h)
 			}
-			if !strings.Contains(gameView, "60s") {
-				t.Errorf("[%s %dx%d] GameMenu missing '60s' Rush pack", lang, sz.w, sz.h)
-			}
 			if sz.w >= 120 && len(packs) > 0 && !strings.Contains(gameView, packs[0].Title.Get(lang)) {
 				t.Errorf("[%s %dx%d] GameMenu truncated full pack title %q!\n%s", lang, sz.w, sz.h, packs[0].Title.Get(lang), gameView)
 			}
@@ -114,7 +111,8 @@ func TestLayoutFitsTerminalHeight(t *testing.T) {
 			}
 			app.Update(tea.KeyMsg{Type: tea.KeyShiftTab})
 
-			// 6. Rush Pre-Game Setup Lobby + ephemeral reset check
+			// 6. Rush Pre-Game Setup Lobby + ephemeral reset check (pack-agnostic!)
+			defOpts := packs[0].DefaultRunOptions()
 			app.Update(tea.KeyMsg{Type: tea.KeyEnter})
 			if app.screen != screenRushSetup {
 				t.Fatalf("[%s %dx%d] expected screenRushSetup after Enter on GameMenu, got %d", lang, sz.w, sz.h, app.screen)
@@ -126,13 +124,13 @@ func TestLayoutFitsTerminalHeight(t *testing.T) {
 			// Mutate difficulty (l), duration (j, l), mode (j), order (j), hints (j, l)
 			app.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'l'}}) // Full -> Beginner
 			app.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'j'}})
-			app.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'l'}}) // 60s -> 90s
+			app.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'l'}}) // Next duration preset
 			app.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'j'}}) // Mode
 			app.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'j'}}) // Order
 			app.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'j'}}) // Hints
-			app.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'l'}}) // On -> Off
-			if app.rushOpts.Difficulty != model.FilterBeginner || app.rushOpts.DurationSec != 90 || app.rushOpts.ShowHints {
-				t.Errorf("[%s] expected Lobby edits to apply (beginner, 90s, hints=false), got %+v", lang, app.rushOpts)
+			app.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'l'}}) // Toggle hints
+			if app.rushOpts.Difficulty != model.FilterBeginner || app.rushOpts.DurationSec == defOpts.DurationSec || app.rushOpts.ShowHints == defOpts.ShowHints {
+				t.Errorf("[%s] expected Lobby edits to mutate defaults %+v, got %+v", lang, defOpts, app.rushOpts)
 			}
 			if app.progress.Lang != lang {
 				t.Errorf("[%s] pressing 'l' in RushSetup must NOT toggle language!", lang)
@@ -140,8 +138,8 @@ func TestLayoutFitsTerminalHeight(t *testing.T) {
 			// Exit Lobby and re-enter: settings MUST reset to pack defaults!
 			app.Update(tea.KeyMsg{Type: tea.KeyEsc})
 			app.Update(tea.KeyMsg{Type: tea.KeyEnter})
-			if app.rushOpts.Difficulty != model.FilterFull || app.rushOpts.DurationSec != 60 || !app.rushOpts.ShowHints {
-				t.Errorf("[%s] expected Lobby options to reset to defaults on re-enter, got %+v", lang, app.rushOpts)
+			if app.rushOpts != defOpts {
+				t.Errorf("[%s] expected Lobby options to reset to pack defaults %+v on re-enter, got %+v", lang, defOpts, app.rushOpts)
 			}
 			app.Update(tea.KeyMsg{Type: tea.KeyEsc})
 

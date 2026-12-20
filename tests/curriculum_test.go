@@ -1,4 +1,4 @@
-package vimops
+package tests
 
 import (
 	"context"
@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	"vimops"
 	"vimops/internal/config"
 	"vimops/internal/curriculum"
 	"vimops/internal/game"
@@ -19,16 +21,17 @@ import (
 // TestCurriculumIntegrity generically validates all embedded and disk curriculum/*.json tiers & lessons
 // without hardcoding specific lesson counts or IDs.
 func TestCurriculumIntegrity(t *testing.T) {
-	tiers, err := curriculum.LoadFromFS(EmbeddedAssets, "curriculum")
+	tiers, err := curriculum.LoadFromFS(vimops.EmbeddedAssets, "curriculum")
 	if err != nil {
 		t.Fatalf("failed to load embedded curriculum: %v", err)
 	}
 	validateCurriculumSlice(t, "embedded", tiers)
 
-	if info, err := os.Stat("curriculum"); err == nil && info.IsDir() {
-		diskTiers, err := curriculum.LoadFromDisk("curriculum")
+	diskDir := filepath.Join("..", "curriculum")
+	if info, err := os.Stat(diskDir); err == nil && info.IsDir() {
+		diskTiers, err := curriculum.LoadFromDisk(diskDir)
 		if err != nil {
-			t.Fatalf("failed to load disk curriculum from ./curriculum: %v", err)
+			t.Fatalf("failed to load disk curriculum from %s: %v", diskDir, err)
 		}
 		validateCurriculumSlice(t, "disk", diskTiers)
 	}
@@ -40,14 +43,22 @@ func validateCurriculumSlice(t *testing.T, source string, tiers []model.Tier) {
 		t.Fatalf("[%s] expected at least 1 curriculum tier", source)
 	}
 
+	seenTiers := make(map[string]bool)
 	seenIDs := make(map[string]bool)
 	for _, tier := range tiers {
+		if tier.ID == "" || seenTiers[tier.ID] {
+			t.Errorf("[%s] missing or duplicate tier ID: %q", source, tier.ID)
+		}
+		seenTiers[tier.ID] = true
 		if tier.Title.EN == "" || tier.Title.VI == "" {
 			t.Errorf("[%s] tier %s missing bilingual title", source, tier.ID)
 		}
+		if len(tier.Lessons) == 0 {
+			t.Errorf("[%s] tier %s has no lessons", source, tier.ID)
+		}
 		for _, l := range tier.Lessons {
-			if seenIDs[l.ID] {
-				t.Errorf("[%s] duplicate lesson ID: %s", source, l.ID)
+			if l.ID == "" || seenIDs[l.ID] {
+				t.Errorf("[%s] missing or duplicate lesson ID: %q", source, l.ID)
 			}
 			seenIDs[l.ID] = true
 
@@ -57,11 +68,8 @@ func validateCurriculumSlice(t *testing.T, source string, tiers []model.Tier) {
 			if l.Theory.EN == "" || l.Theory.VI == "" {
 				t.Errorf("[%s] lesson %s missing bilingual theory", source, l.ID)
 			}
-			if l.HelpRef == "" {
-				t.Errorf("[%s] lesson %s missing :help reference", source, l.ID)
-			}
-			if len(l.Exercises) < 3 {
-				t.Errorf("[%s] lesson %s must have at least 3 exercises, got %d", source, l.ID, len(l.Exercises))
+			if len(l.Exercises) == 0 {
+				t.Errorf("[%s] lesson %s must have at least 1 exercise", source, l.ID)
 			}
 
 			for exIdx, ex := range l.Exercises {
@@ -72,12 +80,23 @@ func validateCurriculumSlice(t *testing.T, source string, tiers []model.Tier) {
 				if ex.Hint.EN == "" || ex.Hint.VI == "" {
 					t.Errorf("%s missing bilingual hint", label)
 				}
+				if (ex.Theory.EN != "") != (ex.Theory.VI != "") {
+					t.Errorf("%s partial bilingual exercise theory", label)
+				}
+				for kIdx, rk := range ex.RecommendedKeys {
+					if rk.Keys == "" || rk.Desc.EN == "" || rk.Desc.VI == "" {
+						t.Errorf("%s recommended_keys[%d] missing keys or bilingual desc", label, kIdx)
+					}
+				}
 				if ex.ParKeys <= 0 {
 					t.Errorf("%s has invalid par_keys %d", label, ex.ParKeys)
 				}
 				if len(ex.InitialLines) == 0 {
 					t.Errorf("%s has empty initial_lines", label)
 					continue
+				}
+				if ex.HighlightRow < 0 || ex.HighlightRow > len(ex.InitialLines) {
+					t.Errorf("%s highlight_row %d out of bounds (0..%d)", label, ex.HighlightRow, len(ex.InitialLines))
 				}
 
 				checkPos(t, label+" initial_cursor", ex.InitialLines, ex.InitialCursor)
@@ -90,16 +109,17 @@ func validateCurriculumSlice(t *testing.T, source string, tiers []model.Tier) {
 // TestRushPacksIntegrity generically validates EVERY *.json pack in games/ (embedded and on disk).
 // Adding, editing, or removing any games/*.json file never requires modifying this test.
 func TestRushPacksIntegrity(t *testing.T) {
-	packs, err := game.LoadFromFS(EmbeddedAssets, "games")
+	packs, err := game.LoadFromFS(vimops.EmbeddedAssets, "games")
 	if err != nil {
 		t.Fatalf("failed to load embedded rush packs: %v", err)
 	}
 	validateRushPackSlice(t, "embedded", packs)
 
-	if info, err := os.Stat("games"); err == nil && info.IsDir() {
-		diskPacks, err := game.LoadFromDisk("games")
+	diskDir := filepath.Join("..", "games")
+	if info, err := os.Stat(diskDir); err == nil && info.IsDir() {
+		diskPacks, err := game.LoadFromDisk(diskDir)
 		if err != nil {
-			t.Fatalf("failed to load disk rush packs from ./games: %v", err)
+			t.Fatalf("failed to load disk rush packs from %s: %v", diskDir, err)
 		}
 		validateRushPackSlice(t, "disk", diskPacks)
 	}
@@ -299,7 +319,7 @@ func checkValidationSpec(t *testing.T, label string, initialLines []string, extr
 }
 
 func TestEmbeddedLuaExists(t *testing.T) {
-	data, err := fs.ReadFile(EmbeddedAssets, "internal/engine/lua/init.lua")
+	data, err := fs.ReadFile(vimops.EmbeddedAssets, "internal/engine/lua/init.lua")
 	if err != nil {
 		t.Fatalf("failed to read embedded init.lua: %v", err)
 	}

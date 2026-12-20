@@ -1,4 +1,4 @@
-package vimops
+package tests
 
 import (
 	"os"
@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"vimops"
 	"vimops/internal/config"
 	"vimops/internal/engine"
 	"vimops/internal/logger"
@@ -19,7 +20,7 @@ func runHeadlessNeovimWithConfig(t *testing.T, spec model.SessionSpec, cfg confi
 		t.Skip("nvim not installed, skipping integration test")
 	}
 
-	prep, err := engine.Prepare(EmbeddedAssets, spec, cfg, log)
+	prep, err := engine.Prepare(vimops.EmbeddedAssets, spec, cfg, log)
 	if err != nil {
 		t.Fatalf("engine.Prepare failed: %v", err)
 	}
@@ -513,6 +514,7 @@ assert(vim.g.vops_cfg_ok == 1, "extra_commands")
 		tmp := t.TempDir()
 		vopsBin := filepath.Join(tmp, "vops")
 		buildCmd := exec.Command("go", "build", "-o", vopsBin, "./cmd/vops")
+		buildCmd.Dir = ".."
 		if out, err := buildCmd.CombinedOutput(); err != nil {
 			t.Fatalf("build vops helper binary failed: %v\n%s", err, string(out))
 		}

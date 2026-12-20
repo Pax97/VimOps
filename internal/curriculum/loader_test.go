@@ -22,6 +22,24 @@ func TestLoadFromFSAndHelpers(t *testing.T) {
 			"title": {"en": "Tier 1: CKA", "vi": "Chặng 1: CKA"},
 			"lessons": [{"id": "cka-1", "order": 1, "title": {"en": "1.1 CKA", "vi": "1.1 CKA"}}]
 		}`)},
+		"curr/ckad/tier1.json": &fstest.MapFile{Data: []byte(`{
+			"id": "ckad-tier-1",
+			"number": 1,
+			"title": {"en": "Tier 1: CKAD", "vi": "Chặng 1: CKAD"},
+			"lessons": [{"id": "ckad-1", "order": 1, "title": {"en": "1.1 CKAD", "vi": "1.1 CKAD"}}]
+		}`)},
+		"curr/docker/tier1_b.json": &fstest.MapFile{Data: []byte(`{
+			"id": "docker-tier-1b",
+			"number": 1,
+			"title": {"en": "Tier 1B: Docker", "vi": "Chặng 1B: Docker"},
+			"lessons": [{"id": "dkr-2", "order": 1, "title": {"en": "1.1B Docker", "vi": "1.1B Docker"}}]
+		}`)},
+		"curr/docker/tier1_a.json": &fstest.MapFile{Data: []byte(`{
+			"id": "docker-tier-1a",
+			"number": 1,
+			"title": {"en": "Tier 1A: Docker", "vi": "Chặng 1A: Docker"},
+			"lessons": [{"id": "dkr-1", "order": 1, "title": {"en": "1.1A Docker", "vi": "1.1A Docker"}}]
+		}`)},
 		"curr/nginx/tier1.json": &fstest.MapFile{Data: []byte(`{
 			"id": "nginx-tier-1",
 			"number": 1,
@@ -51,17 +69,17 @@ func TestLoadFromFSAndHelpers(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadFromFS failed: %v", err)
 	}
-	if len(tiers) != 5 {
-		t.Fatalf("expected 5 tiers, got %d", len(tiers))
+	if len(tiers) != 8 {
+		t.Fatalf("expected 8 tiers, got %d", len(tiers))
 	}
-	// Sorted by Category priority (vim -> ckad -> cka -> cks -> other alphabetically), then Number ascending
-	wantOrder := []string{"tier-1", "tier-2", "cka-tier-1", "cks-tier-1", "nginx-tier-1"}
+	// Sorted by Category priority (vim -> ckad -> cka -> cks -> other alphabetically), then Number ascending, then ID ascending
+	wantOrder := []string{"tier-1", "tier-2", "ckad-tier-1", "cka-tier-1", "cks-tier-1", "docker-tier-1a", "docker-tier-1b", "nginx-tier-1"}
 	for i, wantID := range wantOrder {
 		if tiers[i].ID != wantID {
 			t.Errorf("tiers[%d].ID = %q, want %q", i, tiers[i].ID, wantID)
 		}
 	}
-	if tiers[2].EffectiveCategory() != "cka" || tiers[3].EffectiveCategory() != "cks" || tiers[4].EffectiveCategory() != "nginx" {
+	if tiers[2].EffectiveCategory() != "ckad" || tiers[3].EffectiveCategory() != "cka" || tiers[4].EffectiveCategory() != "cks" || tiers[5].EffectiveCategory() != "docker" || tiers[7].EffectiveCategory() != "nginx" {
 		t.Errorf("failed to infer categories from subdirectories: %+v", tiers)
 	}
 	if tiers[1].Lessons[0].ID != "l2-1" || tiers[1].Lessons[1].ID != "l2-2" {
@@ -72,7 +90,7 @@ func TestLoadFromFSAndHelpers(t *testing.T) {
 	}
 
 	flat := FlattenLessons(tiers)
-	if len(flat) != 6 || flat[0].ID != "l1-1" || flat[1].ID != "l2-1" || flat[2].ID != "l2-2" {
+	if len(flat) != 9 || flat[0].ID != "l1-1" || flat[1].ID != "l2-1" || flat[2].ID != "l2-2" {
 		t.Fatalf("unexpected FlattenLessons order: %+v", flat)
 	}
 

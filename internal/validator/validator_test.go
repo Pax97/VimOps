@@ -606,3 +606,443 @@ while true; do sleep 1; done
 		t.Errorf("expected context canceled error")
 	}
 }
+
+func TestBuiltInJSONTOMLAndTextPatternValidators(t *testing.T) {
+	reg := NewDefaultRegistry()
+	cfg := config.Default().Validators
+
+	for _, f := range []string{FormatK8sYAML, FormatYAML, FormatJSON, FormatTOML, FormatTextPattern} {
+		if !IsKnownFormat(f) || !reg.HasFormat(f) {
+			t.Errorf("expected format %q to be known and registered", f)
+		}
+	}
+	if !IsValidOperator("not_regex") {
+		t.Errorf("expected not_regex to be a valid operator")
+	}
+
+	// 1. JSON validator (strict syntax + path assertions + not_regex)
+	iamJSON := `{
+  "Version": "2012-10-17",
+  "Statement": [
+    {"Effect": "Allow", "Action": ["s3:GetObject"], "Resource": "arn:aws:s3:::logs-prod/*"}
+  ]
+}`
+	jsonSpec := model.ValidationSpec{
+		Type:   model.ValidateConfigSemantic,
+		Format: FormatJSON,
+		Assertions: []model.SemanticAssertion{
+			{Label: model.BilingualText{EN: "Version 2012-10-17"}, Path: "Version", Op: "equals", Value: "2012-10-17"},
+			{Label: model.BilingualText{EN: "Read-only S3"}, Path: "Statement[0].Action", Op: "contains", Value: "s3:GetObject"},
+			{Label: model.BilingualText{EN: "No wildcard action"}, Path: "Statement[0].Action[*]", Op: "not_regex", Value: `^\*$`},
+		},
+	}
+	repJSON := reg.Validate(context.Background(), iamJSON, jsonSpec, model.LangEN, cfg, "offline")
+	if !repJSON.Passed || !repJSON.SyntaxOK || repJSON.PassedCount != 3 {
+		t.Fatalf("JSON validator pass failed: %+v", repJSON)
+	}
+	repBadJSON := reg.Validate(context.Background(), "{\n  \"a\": 1,\n}", jsonSpec, model.LangVI, cfg, "offline")
+	if repBadJSON.SyntaxOK || repBadJSON.ErrorLine < 1 {
+		t.Errorf("expected invalid JSON syntax error with line, got %+v", repBadJSON)
+	}
+	if repEmptyJSON := reg.Validate(context.Background(), "  ", jsonSpec, model.LangEN, cfg, "offline"); repEmptyJSON.SyntaxOK {
+		t.Errorf("expected empty JSON failure")
+	}
+
+	// 2. TOML validator (strict syntax + path assertions)
+	tomlDoc := `
+[server]
+port = 8443
+tls = true
+allowed_hosts = ["api.example.com"]
+`
+	tomlSpec := model.ValidationSpec{
+		Type:   model.ValidateConfigSemantic,
+		Format: FormatTOML,
+		Assertions: []model.SemanticAssertion{
+			{Label: model.BilingualText{EN: "Port 8443"}, Path: "server.port", Op: "equals", Value: 8443},
+			{Label: model.BilingualText{EN: "TLS enabled"}, Path: "server.tls", Op: "equals", Value: true},
+			{Label: model.BilingualText{EN: "Host allowed"}, Path: "server.allowed_hosts", Op: "contains", Value: "api.example.com"},
+		},
+	}
+	repTOML := reg.Validate(context.Background(), tomlDoc, tomlSpec, model.LangEN, cfg, "offline")
+	if !repTOML.Passed || !repTOML.SyntaxOK || repTOML.PassedCount != 3 {
+		t.Fatalf("TOML validator pass failed: %+v", repTOML)
+	}
+	if repBadTOML := reg.Validate(context.Background(), "broken = [1, 2", tomlSpec, model.LangEN, cfg, "offline"); repBadTOML.SyntaxOK {
+		t.Errorf("expected invalid TOML syntax error")
+	}
+	if repEmptyTOML := reg.Validate(context.Background(), "", tomlSpec, model.LangVI, cfg, "offline"); repEmptyTOML.SyntaxOK {
+		t.Errorf("expected empty TOML failure")
+	}
+
+	// 3. TextPattern validator (e.g. Nginx / Dockerfile / Systemd / HCL zero-code authoring!)
+	nginxConf := `server {
+    listen 443 ssl http2;
+    server_name api.example.com;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    location /api/ {
+        proxy_pass http://backend_pool;
+    }
+}`
+	nginxSpec := model.ValidationSpec{
+		Type:   model.ValidateConfigSemantic,
+		Format: FormatTextPattern,
+		Assertions: []model.SemanticAssertion{
+			{Label: model.BilingualText{EN: "Listens on 443 ssl"}, Path: "content", Op: "regex", Value: `listen\s+443\s+ssl`},
+			{Label: model.BilingualText{EN: "No TLSv1.0/1.1"}, Path: "content", Op: "not_regex", Value: `TLSv1\.[01]\b`},
+			{Label: model.BilingualText{EN: "Proxies to backend_pool"}, Path: "lines", Op: "contains", Value: "proxy_pass http://backend_pool;"},
+			{Label: model.BilingualText{EN: "No server_tokens on"}, Path: "lines", Op: "not_contains", Value: "server_tokens on;"},
+			{Label: model.BilingualText{EN: "At least 5 lines"}, Path: "lines", Op: "len_gte", Value: 5},
+			{Label: model.BilingualText{EN: "Contains server_name"}, Path: "content", Op: "contains", Value: "server_name api.example.com;"},
+			{Label: model.BilingualText{EN: "Does not contain deprecated"}, Path: "content", Op: "not_contains", Value: "ssl_prefer_insecure"},
+		},
+	}
+	repNginx := reg.Validate(context.Background(), nginxConf, nginxSpec, model.LangEN, cfg, "offline")
+	if !repNginx.Passed || !repNginx.SyntaxOK || repNginx.PassedCount != len(nginxSpec.Assertions) {
+		t.Fatalf("TextPattern nginx validator pass failed: %+v", repNginx)
+	}
+	if repEmptyTxt := reg.Validate(context.Background(), " \n ", nginxSpec, model.LangVI, cfg, "offline"); repEmptyTxt.SyntaxOK {
+		t.Errorf("expected empty text_pattern failure")
+	}
+
+	// Failure paths for TextPattern & not_regex
+	failTextSpec := model.ValidationSpec{
+		Type:   model.ValidateConfigSemantic,
+		Format: FormatTextPattern,
+		Assertions: []model.SemanticAssertion{
+			{Path: "content", Op: "regex", Value: "[bad-re"},
+			{Path: "content", Op: "not_regex", Value: "listen"},
+			{Path: "lines", Op: "contains", Value: "missing;"},
+			{Path: "lines", Op: "not_contains", Value: "proxy_pass http://backend_pool;"},
+			{Path: "content", Op: "equals", Value: "other"},
+			{Path: "content", Op: "not_equals", Value: nginxConf},
+			{Path: "lines", Op: "len_eq", Value: 99},
+			{Path: "content", Op: "unsupported_op", Value: "x"},
+		},
+	}
+	repFailTxt := reg.Validate(context.Background(), nginxConf, failTextSpec, model.LangEN, cfg, "offline")
+	if repFailTxt.Passed || repFailTxt.PassedCount != 0 {
+		t.Errorf("expected all text_pattern failure cases to fail, got passed=%d", repFailTxt.PassedCount)
+	}
+
+	// Extra edge cases for text_pattern, JSON, TOML, and localizedSkipOff(EN)
+	extraTextSpec := model.ValidationSpec{
+		Type:   model.ValidateConfigSemantic,
+		Format: FormatTextPattern,
+		Assertions: []model.SemanticAssertion{
+			{Path: "", Op: "contains", Value: "server_name"},
+			{Path: "content", Op: "equals", Value: nginxConf},
+			{Path: "content", Op: "not_equals", Value: "different"},
+			{Path: "lines", Op: "len_eq", Value: 8},
+			{Path: "content", Op: "len_gte", Value: 10},
+		},
+	}
+	repExtraTxt := reg.Validate(context.Background(), nginxConf, extraTextSpec, model.LangEN, cfg, "offline")
+	if !repExtraTxt.Passed || repExtraTxt.PassedCount != len(extraTextSpec.Assertions) {
+		t.Errorf("expected extra text_pattern assertions to pass, got %+v", repExtraTxt.Assertions)
+	}
+
+	extraFailTextSpec := model.ValidationSpec{
+		Type:   model.ValidateConfigSemantic,
+		Format: FormatTextPattern,
+		Assertions: []model.SemanticAssertion{
+			{Path: "content", Op: "contains", Value: "not-present"},
+			{Path: "content", Op: "not_contains", Value: "server_name"},
+			{Path: "content", Op: "regex", Value: ""},
+			{Path: "content", Op: "len_gte", Value: "not-an-int"},
+			{Path: "content", Op: "len_eq", Value: 1},
+		},
+	}
+	repExtraFail := reg.Validate(context.Background(), nginxConf, extraFailTextSpec, model.LangEN, cfg, "offline")
+	if repExtraFail.Passed || repExtraFail.PassedCount != 0 {
+		t.Errorf("expected all extra text_pattern failure cases to fail, got %+v", repExtraFail.Assertions)
+	}
+
+	if line := lineFromJSONError("{}", fmt.Errorf("generic error")); line != 1 {
+		t.Errorf("lineFromJSONError fallback = %d, want 1", line)
+	}
+
+	// Registry mode=off in EN + disabled validator config + nil external checker
+	cfgOff := config.Default().Validators
+	cfgOff.K8s.Mode = "off"
+	specExt := model.ValidationSpec{
+		Type:          model.ValidateConfigSemantic,
+		Format:        FormatK8sYAML,
+		ExternalCheck: CheckK8sDryRunServer,
+		Assertions:    []model.SemanticAssertion{{Path: "kind", Op: "equals", Value: "Pod"}},
+	}
+	repOffEN := reg.Validate(context.Background(), "kind: Pod\n", specExt, model.LangEN, cfgOff, "full")
+	if !repOffEN.Passed || repOffEN.External == nil || !strings.Contains(repOffEN.External.Message, "disabled") {
+		t.Errorf("expected EN skip message when mode=off, got %+v", repOffEN)
+	}
+
+	cfgDisabled := config.Default().Validators
+	cfgDisabled.Enabled = false
+	cfgDisabled.K8s.Mode = "local"
+	repDisabled := reg.Validate(context.Background(), "kind: Pod\n", specExt, model.LangEN, cfgDisabled, "full")
+	if !repDisabled.Passed || repDisabled.External != nil {
+		t.Errorf("expected external check skipped entirely when cfg.Enabled=false, got %+v", repDisabled)
+	}
+
+	nilExtReg := NewRegistry(nil)
+	nilExtReg.RegisterFormat(NewK8sYAMLValidator(FormatK8sYAML))
+	cfgLocal := config.Default().Validators
+	cfgLocal.K8s.Mode = "local"
+	repNilExt := nilExtReg.Validate(context.Background(), "kind: Pod\n", specExt, model.LangEN, cfgLocal, "full")
+	if !repNilExt.Passed || repNilExt.External != nil {
+		t.Errorf("expected nil external checker to return offline report cleanly, got %+v", repNilExt)
+	}
+}
+
+func TestK8sYAMLHelpersDeepEqualityAndQuantities(t *testing.T) {
+	// 1. toFloat / toInt / toNumericValue (all types & K8s suffixes)
+	numCases := []struct {
+		in   any
+		want float64
+		ok   bool
+	}{
+		{int(4), 4, true},
+		{int64(8), 8, true},
+		{float32(1.5), 1.5, true},
+		{float64(2.5), 2.5, true},
+		{"42", 42, true},
+		{"2Ki", 2048, true},
+		{"1Mi", 1024 * 1024, true},
+		{"1Gi", 1024 * 1024 * 1024, true},
+		{"1Ti", 1024 * 1024 * 1024 * 1024, true},
+		{"500m", 0.5, true},
+		{"2k", 2000, true},
+		{"3M", 3e6, true},
+		{"4G", 4e9, true},
+		{"   ", 0, false},
+		{"badQty", 0, false},
+		{true, 0, false},
+	}
+	for _, tc := range numCases {
+		got, ok := toNumericValue(tc.in)
+		if ok != tc.ok || (ok && got != tc.want) {
+			t.Errorf("toNumericValue(%v) = (%v, %v), want (%v, %v)", tc.in, got, ok, tc.want, tc.ok)
+		}
+	}
+	if _, ok := toInt("nope"); ok {
+		t.Errorf("expected toInt(string) to return false")
+	}
+
+	// 2. valuesEqual / mapSuperset / toStringMap / toAnySlice
+	if !valuesEqual(nil, nil) || valuesEqual(nil, 1) || valuesEqual(1, nil) {
+		t.Errorf("valuesEqual nil handling failed")
+	}
+	if valuesEqual(true, false) || !valuesEqual(true, true) {
+		t.Errorf("valuesEqual bool handling failed")
+	}
+	if valuesEqual([]any{1, 2}, []any{1}) || valuesEqual([]any{1, 2}, []any{1, 3}) {
+		t.Errorf("valuesEqual slice mismatch check failed")
+	}
+	mA := map[string]any{"k": 1, "nested": map[string]any{"a": "x", "b": "y"}, "arr": []any{"one", "two"}}
+	mB := map[any]any{"k": 1, "nested": map[any]any{"a": "x", "b": "y"}, "arr": []string{"one", "two"}}
+	if !valuesEqual(mA, mB) {
+		t.Errorf("expected equal maps across map[string]any and map[any]any")
+	}
+	if valuesEqual(mA, map[string]any{"k": 1}) || valuesEqual(mA, map[string]any{"k": 1, "nested": "diff", "arr": []any{"one", "two"}}) ||
+		valuesEqual(mA, map[string]any{"k": 1, "other": 2, "arr": []any{"one", "two"}}) {
+		t.Errorf("valuesEqual map mismatch check failed")
+	}
+	if !mapSuperset(mA, map[string]any{"nested": map[string]any{"a": "x"}, "arr": []string{"two"}}) {
+		t.Errorf("expected nested map and slice superset to match")
+	}
+	supFailCases := []map[string]any{
+		{"missing": 1},
+		{"k": 2},
+		{"nested": map[string]any{"a": "wrong"}},
+		{"k": map[string]any{"a": "x"}},
+		{"arr": []string{"three"}},
+		{"k": []string{"one"}},
+	}
+	for i, sub := range supFailCases {
+		if mapSuperset(mA, sub) {
+			t.Errorf("supFailCases[%d] unexpectedly passed mapSuperset: %#v", i, sub)
+		}
+	}
+	if _, ok := toAnySlice(123); ok {
+		t.Errorf("expected toAnySlice(123) = false")
+	}
+	if valueContains(123, "1") {
+		t.Errorf("expected valueContains(int, str) = false")
+	}
+
+	// 3. nodeLength & decodeNodeValue edge cases
+	if decodeNodeValue(nil) != nil {
+		t.Errorf("decodeNodeValue(nil) should be nil")
+	}
+	if _, ok := nodeLength(nil); ok {
+		t.Errorf("nodeLength(nil) should be false")
+	}
+	if nodes, err := queryNode(nil, "a.b"); err != nil || len(nodes) != 0 {
+		t.Errorf("queryNode(nil) = (%v, %v), want nil", nodes, err)
+	}
+
+	// 4. formatDocMatch, docMatchesMeta, scalarAtPath, parseBracketSegment, mapping wildcard, evalOperator edge cases
+	idx := 2
+	if s := formatDocMatch(&model.DocMatch{}); s != "document" {
+		t.Errorf("formatDocMatch(empty) = %q, want document", s)
+	}
+	fullDM := formatDocMatch(&model.DocMatch{Kind: "Pod", APIVersion: "v1", Name: "web", Namespace: "prod", Index: &idx})
+	for _, want := range []string{"kind=Pod", "apiVersion=v1", "name=web", "namespace=prod", "index=2"} {
+		if !strings.Contains(fullDM, want) {
+			t.Errorf("formatDocMatch missing %q: %s", want, fullDM)
+		}
+	}
+
+	yamlDoc := `
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: prod
+  labels:
+    app: web
+    tier: frontend
+spec:
+  replicas: 2
+`
+	v := NewK8sYAMLValidator(FormatK8sYAML)
+	// Valid bracket forms: mapping wildcard [*], double-quoted key, unquoted bracket key, scalar len_eq
+	passSpec := model.ValidationSpec{
+		Type:   model.ValidateConfigSemantic,
+		Format: FormatK8sYAML,
+		Assertions: []model.SemanticAssertion{
+			{Path: "metadata.labels[*]", Op: "contains", Value: "frontend"},
+			{Path: `metadata.labels["app"]`, Op: "equals", Value: "web"},
+			{Path: "metadata.labels[tier]", Op: "equals", Value: "frontend"},
+			{Path: "metadata.name", Op: "len_eq", Value: 3},
+			{Path: "metadata.name", Op: "not_regex", Value: "^db-"},
+		},
+	}
+	if rep := v.Validate(yamlDoc, passSpec, model.LangEN); !rep.Passed {
+		t.Errorf("expected passSpec to pass, got %+v", rep.Assertions)
+	}
+
+	// Failure & edge paths: doc mismatch (apiVersion / namespace), invalid bracket syntax, missing fields & bad args on operators
+	failSpec := model.ValidationSpec{
+		Type:   model.ValidateConfigSemantic,
+		Format: FormatK8sYAML,
+		Assertions: []model.SemanticAssertion{
+			{DocMatch: &model.DocMatch{Kind: "Deployment", APIVersion: "v1"}, Path: "spec.replicas", Op: "exists"},
+			{DocMatch: &model.DocMatch{Kind: "Deployment", Namespace: "staging"}, Path: "spec.replicas", Op: "exists"},
+			{Path: "metadata.labels[]", Op: "exists"},
+			{Path: "metadata.labels[ =val]", Op: "exists"},
+			{Path: "metadata.missing", Op: "equals", Value: "x"},
+			{Path: "metadata.missing", Op: "not_equals", Value: "x"},
+			{Path: "metadata.missing", Op: "contains", Value: "x"},
+			{Path: "metadata.missing", Op: "regex", Value: "x"},
+			{Path: "metadata.missing", Op: "gte", Value: 1},
+			{Path: "metadata.missing", Op: "len_gte", Value: 1},
+			{Path: "metadata.name", Op: "regex", Value: ""},
+			{Path: "metadata.name", Op: "not_regex", Value: "^web$"},
+			{Path: "spec.replicas", Op: "lte", Value: 1},
+			{Path: "spec.replicas", Op: "gte", Value: "not-num"},
+			{Path: "metadata.labels", Op: "len_gte", Value: 5},
+			{Path: "metadata.labels", Op: "len_eq", Value: "not-int"},
+			{Path: "metadata.labels", Op: "contains", Value: "missing-key"},
+		},
+	}
+	repFail := v.Validate(yamlDoc, failSpec, model.LangEN)
+	if repFail.Passed || repFail.PassedCount != 0 {
+		t.Errorf("expected all %d failSpec assertions to fail, got passedCount=%d: %+v",
+			len(failSpec.Assertions), repFail.PassedCount, repFail.Assertions)
+	}
+
+	// Non-scalar node queried by scalarAtPath returns ""
+	docs, _, err := parseMultiDocYAML(yamlDoc)
+	if err != nil || len(docs) != 1 {
+		t.Fatalf("parseMultiDocYAML failed: %v", err)
+	}
+	if got := scalarAtPath(docs[0], "metadata.labels"); got != "" {
+		t.Errorf("scalarAtPath on mapping node = %q, want empty", got)
+	}
+}
+
+func TestExternalCheckerEdgeCasesAndSecurity(t *testing.T) {
+	tmp := t.TempDir()
+	checker := NewDefaultExternalChecker()
+	yamlBody := "apiVersion: v1\nkind: Pod\nmetadata:\n  name: demo\n"
+
+	// 1. Mode off & default timeout fallback
+	cfgOff := config.Default().Validators
+	cfgOff.ExternalTimeoutSec = 0
+	cfgOff.K8s.Mode = "off"
+	if res := checker.Check(context.Background(), yamlBody, CheckK8sDryRunServer, cfgOff); !res.Passed || !res.Skipped || res.Mode != "off" {
+		t.Errorf("expected off mode skip, got %+v", res)
+	}
+
+	// 2. Missing kubeconform binary + tool="kubeconform" override
+	cfgKC := config.Default().Validators
+	cfgKC.K8s.Mode = "local"
+	cfgKC.K8s.Tool = "kubeconform"
+	cfgKC.K8s.KubeconformPath = "vops-nonexistent-kubeconform-xyz"
+	if res := checker.Check(context.Background(), yamlBody, CheckK8sDryRunServer, cfgKC); res.Passed || !res.Skipped || res.Tool != "kubeconform" {
+		t.Errorf("expected skip on missing kubeconform, got %+v", res)
+	}
+
+	// 3. Missing ssh binary in ssh_exec mode
+	missingSSH := &DefaultExternalChecker{SSHBin: "vops-nonexistent-ssh-xyz"}
+	cfgSSH := config.Default().Validators
+	cfgSSH.K8s.Mode = "ssh_exec"
+	cfgSSH.K8s.SSH.Host = "cp1.lab"
+	if res := missingSSH.Check(context.Background(), yamlBody, CheckK8sDryRunServer, cfgSSH); res.Passed || !res.Skipped {
+		t.Errorf("expected skip on missing ssh binary, got %+v", res)
+	}
+
+	// 4. buildSafeRemoteK8sCommand matrix (kubeconform, client, default dry-run, unsafe tokens)
+	if cmd, err := buildSafeRemoteK8sCommand(CheckKubeconform, config.K8sValidatorConfig{}); err != nil || cmd != "kubeconform -strict -summary" {
+		t.Errorf("remote kubeconform cmd = (%q, %v)", cmd, err)
+	}
+	if cmd, err := buildSafeRemoteK8sCommand(CheckK8sDryRunClient, config.K8sValidatorConfig{Context: "dev", Namespace: "ns1"}); err != nil ||
+		!strings.Contains(cmd, "--dry-run=client") || !strings.Contains(cmd, "--context=dev") || !strings.Contains(cmd, "--namespace=ns1") {
+		t.Errorf("remote client cmd = (%q, %v)", cmd, err)
+	}
+	unsafeCases := []config.K8sValidatorConfig{
+		{SSH: config.SSHValidatorConfig{RemoteKubeconfig: "/tmp/a;whoami"}},
+		{Context: "ctx && id"},
+		{Namespace: "ns$(id)"},
+	}
+	for i, k8sCfg := range unsafeCases {
+		if _, err := buildSafeRemoteK8sCommand(CheckK8sDryRunServer, k8sCfg); err == nil {
+			t.Errorf("unsafeCases[%d] expected rejection, got nil error", i)
+		}
+	}
+
+	// 5. execWithStdin: timeout (context.DeadlineExceeded), network transport failure, quiet success, and output truncation
+	fakeSleep := writeFakeScript(t, tmp, "fake-sleep", "sleep 2")
+	shortCtx, cancel := context.WithTimeout(context.Background(), 80*time.Millisecond)
+	defer cancel()
+	resTO := execWithStdin(shortCtx, fakeSleep, nil, yamlBody, "kubectl", "local")
+	if resTO.Passed || !resTO.Skipped || !strings.Contains(resTO.Message, "timed out") {
+		t.Errorf("expected timeout skip result, got %+v", resTO)
+	}
+
+	fakeConnRefused := writeFakeScript(t, tmp, "fake-conn-refused", `
+echo "The connection to the server 127.0.0.1:6443 was refused - did you specify the right host or port?" >&2
+echo "unable to connect to the server: dial tcp 127.0.0.1:6443: connect: connection refused" >&2
+exit 1
+`)
+	resNet := execWithStdin(context.Background(), fakeConnRefused, nil, yamlBody, "kubectl", "local")
+	if resNet.Passed || !resNet.Skipped {
+		t.Errorf("expected network transport failure to mark Skipped=true, got %+v", resNet)
+	}
+
+	fakeSilentOK := writeFakeScript(t, tmp, "fake-silent-ok", "exit 0")
+	resSilent := execWithStdin(context.Background(), fakeSilentOK, nil, yamlBody, "kubectl", "local")
+	if !resSilent.Passed || resSilent.Message != "dry-run passed" {
+		t.Errorf("expected default dry-run passed message, got %+v", resSilent)
+	}
+
+	if firstLine("   \n  \n") != "" {
+		t.Errorf("firstLine on whitespace should be empty")
+	}
+	longOut := strings.Repeat("x", 700)
+	trunc := truncateOutput(longOut, 600)
+	if len(trunc) != 603 || !strings.HasSuffix(trunc, "...") {
+		t.Errorf("truncateOutput len=%d suffix=%q", len(trunc), trunc[len(trunc)-3:])
+	}
+}
