@@ -230,4 +230,4 @@ go test -v -run TestRushPacksIntegrity ./tests
 
 Tham khảo trực tiếp các file mẫu có sẵn:
 - `games/vim/yaml_devops_rush.json` — Endless Rush 60s (36 câu YAML, 4 cấp độ, đa dạng bộ chấm Vim)
-- `games/ckad/ckad_mock_exam.json`, `games/cka/cka_mock_exam.json`, `games/cks/cks_security_exam.json` — Đề thi thử 300s (`stop_on_complete: true`) dùng `config_semantic` kết hợp chấm điểm thao tác Vim!
+- `games/cka/cka_mock_exam.json` (36 câu chuẩn CNCF 2025/2026, 1200s), `games/ckad/ckad_mock_exam.json`, `games/cks/cks_security_exam.json` — Đề thi thử (`stop_on_complete: true`) dùng `config_semantic` kết hợp chấm điểm thao tác Vim!

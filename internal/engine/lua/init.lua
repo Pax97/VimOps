@@ -222,7 +222,7 @@ end
 vim.g.mapleader = " "
 vim.opt.termguicolors = true
 vim.opt.number = bool_opt(nvim_cfg.number, true)
-vim.opt.relativenumber = bool_opt(nvim_cfg.relativenumber, true)
+vim.opt.relativenumber = bool_opt(nvim_cfg.relativenumber, false)
 vim.opt.tabstop = nvim_cfg.tabstop or 2
 vim.opt.shiftwidth = nvim_cfg.shiftwidth or 2
 vim.opt.expandtab = bool_opt(nvim_cfg.expandtab, true)
@@ -473,6 +473,14 @@ local function render_theory_sidebar()
       push(full, "VimOpsKeyBadge", 0, #kstr)
     end
     push("")
+  elseif spec.keys and #spec.keys > 0 then
+    push(L.sidebar_keys, "VimOpsSidebarSection")
+    for _, ki in ipairs(spec.keys) do
+      local kstr = string.format("  %-14s", ki.keys or "")
+      local full = kstr .. " " .. (ki.desc or "")
+      push(full, "VimOpsKeyBadge", 0, #kstr)
+    end
+    push("")
   end
 
   -- Live Config Checks panel for config_semantic exercises (zero obstruction of edit_win!)
@@ -517,7 +525,27 @@ local function render_theory_sidebar()
     push("")
   end
 
-  -- Multi-exercise progress checklist (Tutor or Exam mode)
+  -- Theory / per-exercise explanation & reference (always ABOVE the multi-task roadmap!)
+  local active_theory = (cur and cur.theory and cur.theory ~= "") and cur.theory or spec.theory
+  if active_theory and active_theory ~= "" then
+    push(L.sidebar_theory, "VimOpsSidebarSection")
+    for _, raw_line in ipairs(vim.split(active_theory, "\n", { plain = true })) do
+      push(" " .. raw_line, nil)
+    end
+    push("")
+  end
+
+  local refs = {}
+  if spec.vimtutor_ref and spec.vimtutor_ref ~= "" then table.insert(refs, spec.vimtutor_ref) end
+  local active_help = (cur and cur.help_ref and cur.help_ref ~= "") and cur.help_ref or spec.help_ref
+  if active_help and active_help ~= "" then table.insert(refs, active_help) end
+  if #refs > 0 then
+    push(L.sidebar_ref, "VimOpsSidebarSection")
+    push("  " .. table.concat(refs, "  •  "), "VimOpsHint")
+    push("")
+  end
+
+  -- Multi-exercise progress roadmap (placed below Theory so long Exams never push Theory off-screen)
   if (not is_rush or is_exam) and #exercises > 1 then
     push(L.sidebar_exercises, "VimOpsSidebarSection")
     for idx, ex in ipairs(exercises) do
@@ -543,37 +571,6 @@ local function render_theory_sidebar()
       local t = (ex.title and ex.title ~= "") and ex.title or (L.exercise_label .. " " .. idx)
       push(string.format("%s%d/%d. %s (Par %d)", icon, idx, #exercises, t, ex.par_keys or 0), hl)
     end
-    push("")
-  end
-
-  -- Fallback to pack/lesson-level keys when the current Rush task doesn't define its own keys
-  if not has_task_keys and spec.keys and #spec.keys > 0 then
-    push(L.sidebar_keys, "VimOpsSidebarSection")
-    for _, ki in ipairs(spec.keys) do
-      local kstr = string.format("  %-14s", ki.keys or "")
-      local full = kstr .. " " .. (ki.desc or "")
-      push(full, "VimOpsKeyBadge", 0, #kstr)
-    end
-    push("")
-  end
-
-  -- Theory / per-exercise explanation (per-exercise theory takes priority over lesson/pack theory!)
-  local active_theory = (cur and cur.theory and cur.theory ~= "") and cur.theory or spec.theory
-  if active_theory and active_theory ~= "" then
-    push(L.sidebar_theory, "VimOpsSidebarSection")
-    for _, raw_line in ipairs(vim.split(active_theory, "\n", { plain = true })) do
-      push(" " .. raw_line, nil)
-    end
-    push("")
-  end
-
-  local refs = {}
-  if spec.vimtutor_ref and spec.vimtutor_ref ~= "" then table.insert(refs, spec.vimtutor_ref) end
-  local active_help = (cur and cur.help_ref and cur.help_ref ~= "") and cur.help_ref or spec.help_ref
-  if active_help and active_help ~= "" then table.insert(refs, active_help) end
-  if #refs > 0 then
-    push(L.sidebar_ref, "VimOpsSidebarSection")
-    push("  " .. table.concat(refs, "  •  "), "VimOpsHint")
   end
 
   vim.bo[state.theory_buf].modifiable = true

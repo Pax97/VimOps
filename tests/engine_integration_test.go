@@ -112,10 +112,21 @@ func TestNeovimSandboxIntegration(t *testing.T) {
 
 		spec := engine.LessonToSpec(lesson, model.LangVI, cfg)
 		// Toggle <Space>t Sidebar, <Space>h Hint, <Space>d Diff preview, and verify helper chords do NOT inflate Par!
+		// Also assert Theory section renders ABOVE the multi-exercise roadmap in the Sidebar.
 		lua := `
 vim.o.columns = 120
 vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Space>t<Space>h<Space>d<Space>d", true, false, true), "tx", false)
 vim.wait(40, function() return false end)
+local sb = ""
+for _, b in ipairs(vim.api.nvim_list_bufs()) do
+  if vim.api.nvim_buf_is_valid(b) then
+    local txt = table.concat(vim.api.nvim_buf_get_lines(b, 0, -1, false), "\n")
+    if txt:find("Lý thuyết mẫu", 1, true) then sb = txt; break end
+  end
+end
+local pos_theory = sb:find("Lý thuyết mẫu", 1, true)
+local pos_roadmap = sb:find("Lộ trình thực hành", 1, true)
+assert(pos_theory and pos_roadmap and pos_theory < pos_roadmap, "expected Theory above Roadmap in Sidebar:\n" .. sb)
 ` + runStepsLua(
 			":%s/foo/bar/g<CR>",
 			":g/DEBUG/d<CR>",

@@ -45,7 +45,7 @@ Toàn bộ học liệu được tổ chức theo thư mục từng Category kh�
 | `games/vim/yaml_devops_rush.json` | **VIM** | Endless Rush `60s` | 36 câu K8s YAML (4 cấp độ: Cơ bản → Master) |
 | `games/vim/yaml_devops_rush_v2.json` | **VIM** | Endless Rush `60s` | 36 câu K8s YAML v2 (4 cấp độ: Cơ bản → Master) |
 | `games/ckad/ckad_mock_exam.json` | **CKAD** | Timed Exam `300s` | 16 câu (4×4 cấp độ) — `config_semantic` + Vim Par |
-| `games/cka/cka_mock_exam.json` | **CKA** | Timed Exam `300s` | 16 câu (4×4 cấp độ) — `config_semantic` + Vim Par |
+| `games/cka/cka_mock_exam.json` | **CKA** | Timed Exam `1200s` | 36 câu (9×4 cấp độ, chuẩn CNCF 2025/2026) — `config_semantic` + Vim Par |
 | `games/cks/cks_security_exam.json` | **CKS** | Timed Exam `300s` | 16 câu (4×4 cấp độ) — `config_semantic` + Vim Par |
 
 *(Xem chi tiết cấu trúc 11 bộ chấm và cách tự soạn gói đề tại [games/AUTHORING_GUIDE.md](./games/AUTHORING_GUIDE.md).)*
