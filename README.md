@@ -18,9 +18,10 @@ VimOps kết hợp 3 thành phần gọn, không cần daemon nền:
    - **Chấm điểm kép (Đúng cấu hình DevOps + Chuẩn thao tác Vim):** Mọi bài Kubernetes vẫn chấm song song độ chính xác ngữ nghĩa YAML/K8s và độ gọn thao tác Vim (`par_keys`, Combo `x1..x5`, thưởng `PERFECT +150 × Combo`, Huy chương Vàng/Bạc/Đồng, cảnh báo phím mũi tên).
    - **Sidebar động (`<Space>t`):** Hiển thị song song **Bộ phím Vim trọng tâm**, **Kết quả kiểm tra cấu hình (`✓`/`✗`)** và **Lý thuyết K8s/Vim** ngay bên phải mà không che vùng soạn thảo.
 3. **Bộ kiểm tra Ngữ nghĩa Config 2 tầng (`internal/validator/` + `vops validate`):**
-   - **Tầng 1 (Offline Built-in):** Parse multi-document YAML (`---`) bằng `gopkg.in/yaml.v3`, báo chính xác dòng lỗi cú pháp và chấm 11 toán tử ngữ nghĩa (`exists`, `not_exists`, `equals`, `not_equals`, `contains`, `not_contains`, `regex`, `gte`, `lte`, `len_gte`, `len_eq`) — không ép thứ tự dòng hay comment.
+   - **Tầng 1 (Offline Built-in — 5 format tích hợp sẵn):**
+     - `k8s_yaml` / `yaml` (`gopkg.in/yaml.v3` multi-doc `---` + path query), `json` (strict JSON), `toml` (strict TOML), và `text_pattern` (`regex`/`not_regex`/`contains`/`lines` cho **Nginx, Dockerfile, Terraform HCL, Systemd, SQL, Bash** — mở rộng zero-code không cần sửa Go/Lua!), kèm 12 toán tử (`exists`, `not_exists`, `equals`, `not_equals`, `contains`, `not_contains`, `regex`, `not_regex`, `gte`, `lte`, `len_gte`, `len_eq`).
    - **Tầng 2 (External CLI & SSH Dry-run chỉ-đọc):** Kích hoạt bằng `<Space>c` (không tính vào Par Vim) hoặc `:w`. Hỗ trợ `kubectl --dry-run=client/server`, `kubeconform` ở máy local hoặc trên server lab từ xa qua **SSH Exec** / **SSH Tunnel (`ssh -N -L`)** cấu hình trong `config.vops` (chỉ chạy lệnh thuộc allowlist an toàn, không bao giờ apply thay đổi trạng thái server).
-   - **Mở rộng đa-domain:** Registry pluggable (`FormatValidator` + `ExternalChecker`) cho phép cắm thêm adapter cho `nginx`, `dockerfile`, `hcl` ở phía Go mà không cần sửa lõi Neovim Lua hay TUI.
+   - **Mở rộng đa-domain:** Registry pluggable (`FormatValidator` + `ExternalChecker`) cho phép cắm thêm parser AST chuyên sâu cho bất kỳ công cụ nào ở phía Go mà không cần sửa lõi Neovim Lua hay TUI.
 
 ---
 
@@ -58,6 +59,7 @@ Toàn bộ học liệu được tổ chức theo thư mục từng Category kh�
 ├── assets.go                 # go:embed curriculum games internal/engine/lua/init.lua
 ├── cmd/vops/                 # Entrypoint CLI (vops, --init-config, --print-config, vops validate)
 ├── curriculum/               # Giáo trình Tutor chia thư mục theo Category
+│   ├── AUTHORING_GUIDE.md    #   Hướng dẫn mở rộng khóa học & Chặng mới (zero-code)
 │   ├── vim/                  #   Chặng 1..6 Vim Mastery
 │   ├── ckad/                 #   Chặng 1 CKAD
 │   ├── cka/                  #   Chặng 1 CKA
@@ -78,8 +80,9 @@ Toàn bộ học liệu được tổ chức theo thư mục từng Category kh�
 │   ├── storage/              # Lưu nguyên tử progress.vops & phân tích thống kê
 │   ├── ui/                   # Bubble Tea TUI (lọc Category động, Lobby, Stats 3 tab)
 │   └── validator/            # Registry kiểm tra ngữ nghĩa YAML/K8s + CLI/SSH Exec & Tunnel
-├── curriculum_test.go        # Kiểm chứng tự động mọi JSON (kể cả self-proof config_semantic)
-└── engine_integration_test.go# Test tích hợp Neovim headless cho đủ 11 bộ chấm
+└── tests/
+    ├── curriculum_test.go    # Kiểm chứng tự động mọi JSON (kể cả self-proof config_semantic)
+    └── engine_integration_test.go # Test tích hợp Neovim headless cho đủ 11 bộ chấm
 ```
 
 ---
@@ -260,14 +263,15 @@ tunnel_remote_port = 6443
 
 ## Mở rộng Học liệu & Domain DevOps mới
 
-- **Thêm lộ trình hoặc gói đề mới (không cần sửa code Go/Lua):**
-  - Tạo thư mục con mới theo tên Category, ví dụ `curriculum/nginx/tier1_basics.json` hoặc `games/nginx/nginx_exam.json`.
-  - VimOps tự động nạp đệ quy, tự nhận diện tên thư mục làm `category` nếu JSON không khai báo, và **tự tạo tab `NGINX`** ngay trong TUI (hot-load trực tiếp từ `./curriculum` và `./games` mà không cần build lại!).
+- **Thêm lộ trình hoặc gói đề mới (không cần sửa 1 dòng code Go/Lua hay test):**
+  - Xem hướng dẫn đầy đủ kèm mẫu khởi tạo tại [curriculum/AUTHORING_GUIDE.md](./curriculum/AUTHORING_GUIDE.md) (cho khóa học Tutor) và [games/AUTHORING_GUIDE.md](./games/AUTHORING_GUIDE.md) (cho Rush & Mock Exam).
+  - Tạo thư mục con mới theo tên Category, ví dụ `curriculum/nginx/tier1_reverse_proxy.json` hoặc `games/nginx/nginx_exam.json` (dùng `format: "text_pattern"`, `"yaml"`, `"json"` hoặc `"toml"`).
+  - VimOps tự động nạp đệ quy, tự nhận diện tên thư mục làm `category` nếu JSON không khai báo, **tự tạo tab `NGINX`** (thanh tab trượt mượt kể cả với 10+ nhóm ở `80×24`), reset Chặng 1 riêng và hot-load trực tiếp từ `./curriculum` / `./games` mà không cần build lại!
 - **Kiểm tra tự động nội dung mới tạo:**
   ```bash
   # Kiểm tra nhanh các gói games/**/*.json
   python3 .agents/skills/author-rush-pack/scripts/validate_pack.py games/
 
   # Chạy bộ kiểm chứng chuẩn của Go (tự chứng minh đáp án config_semantic pass 100%)
-  go test -v -run "TestCurriculumIntegrity|TestRushPacksIntegrity" .
+  go test -v -run "TestCurriculumIntegrity|TestRushPacksIntegrity" ./tests
   ```
