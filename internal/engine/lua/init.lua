@@ -442,9 +442,9 @@ local function render_theory_sidebar()
   push("")
 
   local cur = current_ex()
-  local has_task_keys = is_rush and cur and cur.keys and #cur.keys > 0
+  local has_task_keys = cur and cur.keys and #cur.keys > 0
 
-  -- In Rush/Exam mode with per-task keys, show the current task's tailored keys FIRST at the very top!
+  -- When the current exercise/task defines tailored keys, show them FIRST at the top!
   if has_task_keys then
     push(L.sidebar_task_keys, "VimOpsSidebarSection")
     for _, ki in ipairs(cur.keys) do
@@ -537,8 +537,8 @@ local function render_theory_sidebar()
     push("")
   end
 
-  -- Theory / Rush task explanation (per-task theory takes priority in Rush/Exam!)
-  local active_theory = (is_rush and cur and cur.theory and cur.theory ~= "") and cur.theory or spec.theory
+  -- Theory / per-exercise explanation (per-exercise theory takes priority over lesson/pack theory!)
+  local active_theory = (cur and cur.theory and cur.theory ~= "") and cur.theory or spec.theory
   if active_theory and active_theory ~= "" then
     push(L.sidebar_theory, "VimOpsSidebarSection")
     for _, raw_line in ipairs(vim.split(active_theory, "\n", { plain = true })) do
@@ -549,7 +549,7 @@ local function render_theory_sidebar()
 
   local refs = {}
   if spec.vimtutor_ref and spec.vimtutor_ref ~= "" then table.insert(refs, spec.vimtutor_ref) end
-  local active_help = (is_rush and cur and cur.help_ref and cur.help_ref ~= "") and cur.help_ref or spec.help_ref
+  local active_help = (cur and cur.help_ref and cur.help_ref ~= "") and cur.help_ref or spec.help_ref
   if active_help and active_help ~= "" then table.insert(refs, active_help) end
   if #refs > 0 then
     push(L.sidebar_ref, "VimOpsSidebarSection")
@@ -715,12 +715,15 @@ local function setup_current_exercise()
   end
 
   if ex.use_real_file and real_file_path and real_file_path ~= "" then
-    local ext = "txt"
-    if ex.filetype == "yaml" or ex.filetype == "yml" then
-      ext = "yaml"
-    elseif ex.filetype == "json" then
-      ext = "json"
-    end
+    local ext_map = {
+      yaml = "yaml", yml = "yaml", json = "json", toml = "toml",
+      nginx = "conf", conf = "conf", dosini = "ini", ini = "ini",
+      dockerfile = "Dockerfile", terraform = "tf", hcl = "hcl",
+      sh = "sh", bash = "sh", zsh = "zsh", sql = "sql",
+      go = "go", python = "py", typescript = "ts", javascript = "js",
+      xml = "xml", markdown = "md",
+    }
+    local ext = (ex.filetype and ext_map[ex.filetype]) or "txt"
     local ex_file = string.format("%s/ex%d_practice.%s", session_dir, state.ex_idx, ext)
     if session_dir == "" then ex_file = real_file_path end
     state.prev_real_file = ex_file

@@ -90,37 +90,66 @@ func (a *App) viewHome() string {
 }
 
 func renderCategoryBar(s Strings, cats []string, active string, maxWidth int) string {
-	var parts []string
-	for _, c := range cats {
+	prefix := styleMuted.Render(s.CategoryLabel + ": ")
+	sep := styleMuted.Render(" · ")
+
+	formatItem := func(c string) string {
 		label := s.CategoryAll
 		if c != "" {
 			label = strings.ToUpper(c)
 		}
 		if c == active {
-			parts = append(parts, styleKeyBadge.Render("["+label+"]"))
-		} else {
-			parts = append(parts, styleMuted.Render(label))
+			return styleKeyBadge.Render("[" + label + "]")
+		}
+		return styleMuted.Render(label)
+	}
+
+	parts := make([]string, len(cats))
+	activeIdx := 0
+	for i, c := range cats {
+		parts[i] = formatItem(c)
+		if c == active {
+			activeIdx = i
 		}
 	}
-	prefix := styleMuted.Render(s.CategoryLabel + ": ")
-	line := prefix + strings.Join(parts, styleMuted.Render(" · "))
-	if lipgloss.Width(line) > maxWidth && maxWidth > 12 {
-		// Fall back to plain compact rendering when many categories exceed narrow terminal width
-		var plain []string
-		for _, c := range cats {
-			lbl := s.CategoryAll
-			if c != "" {
-				lbl = strings.ToUpper(c)
-			}
-			if c == active {
-				plain = append(plain, "["+lbl+"]")
-			} else {
-				plain = append(plain, lbl)
-			}
-		}
-		return styleMuted.Render(truncateText(s.CategoryLabel+": "+strings.Join(plain, " · "), maxWidth))
+
+	fullLine := prefix + strings.Join(parts, sep)
+	if lipgloss.Width(fullLine) <= maxWidth || maxWidth <= 12 {
+		return fullLine
 	}
-	return line
+
+	// Sliding window around activeIdx so 10+ category tabs always keep the active tab visible!
+	avail := maxWidth - lipgloss.Width(prefix)
+	if avail < 8 {
+		return truncateText(fullLine, maxWidth)
+	}
+	left, right := activeIdx, activeIdx
+	buildWindow := func(l, r int) string {
+		var segs []string
+		if l > 0 {
+			segs = append(segs, styleMuted.Render("◀"))
+		}
+		segs = append(segs, parts[l:r+1]...)
+		if r < len(parts)-1 {
+			segs = append(segs, styleMuted.Render("▶"))
+		}
+		return strings.Join(segs, sep)
+	}
+	for {
+		expanded := false
+		if right+1 < len(parts) && lipgloss.Width(buildWindow(left, right+1)) <= avail {
+			right++
+			expanded = true
+		}
+		if left-1 >= 0 && lipgloss.Width(buildWindow(left-1, right)) <= avail {
+			left--
+			expanded = true
+		}
+		if !expanded {
+			break
+		}
+	}
+	return prefix + buildWindow(left, right)
 }
 
 func (a *App) viewTutorList() string {

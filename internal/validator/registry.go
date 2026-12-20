@@ -88,6 +88,9 @@ func NewDefaultRegistry() *Registry {
 	r := NewRegistry(NewDefaultExternalChecker())
 	r.RegisterFormat(NewK8sYAMLValidator(FormatK8sYAML))
 	r.RegisterFormat(NewK8sYAMLValidator(FormatYAML))
+	r.RegisterFormat(JSONValidator{})
+	r.RegisterFormat(TOMLValidator{})
+	r.RegisterFormat(TextPatternValidator{})
 	return r
 }
 
@@ -196,8 +199,12 @@ func (r *Registry) Validate(
 
 // IsKnownFormat reports whether format is registered in the default built-in registry.
 func IsKnownFormat(format string) bool {
-	f := strings.ToLower(strings.TrimSpace(format))
-	return f == FormatK8sYAML || f == FormatYAML
+	switch strings.ToLower(strings.TrimSpace(format)) {
+	case FormatK8sYAML, FormatYAML, FormatJSON, FormatTOML, FormatTextPattern:
+		return true
+	default:
+		return false
+	}
 }
 
 // IsAllowlistedExternalCheck reports whether kind is an allowed, read-only external check identifier.
@@ -214,7 +221,7 @@ func IsAllowlistedExternalCheck(kind string) bool {
 func IsValidOperator(op string) bool {
 	switch strings.ToLower(strings.TrimSpace(op)) {
 	case "exists", "not_exists", "equals", "not_equals",
-		"contains", "not_contains", "regex",
+		"contains", "not_contains", "regex", "not_regex",
 		"gte", "lte", "len_gte", "len_eq":
 		return true
 	default:

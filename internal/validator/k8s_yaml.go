@@ -535,14 +535,23 @@ func evalOperator(nodes []*yaml.Node, op string, expected any, fallbackLine int)
 		}
 		return true, "", line
 
-	case "regex":
+	case "regex", "not_regex":
 		pattern, ok := expected.(string)
 		if !ok || pattern == "" {
-			return false, "regex operator requires non-empty string pattern", line
+			return false, fmt.Sprintf("%s operator requires non-empty string pattern", op), line
 		}
 		re, err := regexp.Compile(pattern)
 		if err != nil {
 			return false, fmt.Sprintf("invalid regex %q: %v", pattern, err), line
+		}
+		if op == "not_regex" {
+			for _, n := range nonNull {
+				s := fmt.Sprint(decodeNodeValue(n))
+				if re.MatchString(s) {
+					return false, fmt.Sprintf("got %q, must not match /%s/", s, pattern), n.Line
+				}
+			}
+			return true, "", line
 		}
 		if len(nonNull) == 0 {
 			return false, fmt.Sprintf("field missing (expected regex %q)", pattern), line

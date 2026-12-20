@@ -239,11 +239,23 @@ func LessonToSpec(lesson model.Lesson, lang model.Lang, cfg config.Config) model
 			ex.Validation.Type == model.ValidateMultiBuffer ||
 			ex.Validation.Type == model.ValidateConfigSemantic ||
 			len(ex.ExtraBuffers) > 0
+		exKeys := make([]model.SessionKeyItem, 0, len(ex.RecommendedKeys))
+		for _, ek := range ex.RecommendedKeys {
+			exKeys = append(exKeys, model.SessionKeyItem{
+				Keys: ek.Keys,
+				Desc: ek.Desc.Get(lang),
+			})
+		}
 		exercises = append(exercises, model.SessionExercise{
 			Title:         exTitle,
 			Objective:     ex.Objective.Get(lang),
 			Hint:          ex.Hint.Get(lang),
+			TipKeys:       ex.TipKeys,
+			Keys:          exKeys,
+			Theory:        ex.Theory.Get(lang),
+			HelpRef:       ex.HelpRef,
 			Filetype:      ft,
+			HighlightRow:  ex.HighlightRow,
 			InitialLines:  ex.InitialLines,
 			InitialCursor: ex.InitialCursor,
 			ExtraBuffers:  ex.ExtraBuffers,

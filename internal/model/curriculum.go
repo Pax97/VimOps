@@ -118,15 +118,20 @@ type ValidationSpec struct {
 
 // Exercise is a single progressive drill within a Tutor Lesson.
 type Exercise struct {
-	Title         BilingualText  `json:"title,omitempty"`
-	Objective     BilingualText  `json:"objective"`
-	Hint          BilingualText  `json:"hint"`
-	Filetype      string         `json:"filetype,omitempty"`
-	InitialLines  []string       `json:"initial_lines"`
-	InitialCursor CursorPos      `json:"initial_cursor"`
-	ExtraBuffers  []ExtraBuffer  `json:"extra_buffers,omitempty"`
-	Validation    ValidationSpec `json:"validation"`
-	ParKeys       int            `json:"par_keys"`
+	Title           BilingualText  `json:"title,omitempty"`
+	Objective       BilingualText  `json:"objective"`
+	Hint            BilingualText  `json:"hint"`
+	TipKeys         string         `json:"tip_keys,omitempty"`
+	RecommendedKeys []KeyItem      `json:"recommended_keys,omitempty"`
+	Theory          BilingualText  `json:"theory,omitempty"`
+	HelpRef         string         `json:"help_ref,omitempty"`
+	Filetype        string         `json:"filetype,omitempty"`
+	HighlightRow    int            `json:"highlight_row,omitempty"`
+	InitialLines    []string       `json:"initial_lines"`
+	InitialCursor   CursorPos      `json:"initial_cursor"`
+	ExtraBuffers    []ExtraBuffer  `json:"extra_buffers,omitempty"`
+	Validation      ValidationSpec `json:"validation"`
+	ParKeys         int            `json:"par_keys"`
 }
 
 // Lesson is a single Tutor unit with bilingual theory + >=3 progressive interactive exercises.
