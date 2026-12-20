@@ -2976,7 +2976,7 @@
       "id": "k8s-34-configmap-sort-keys",
       "title": {
         "en": "ConfigMap: Sort Data Keys A–Z",
-        "vi": "ConfigMap: Sắp xếp Key từ A–Z (:sort)"
+        "vi": "ConfigMap: Sắp xếp Key từ A–Z"
       },
       "difficulty": "master",
       "tags": ["k8s", "configmap", "sort", "ex-command"],
