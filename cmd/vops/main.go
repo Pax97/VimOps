@@ -45,11 +45,21 @@ func run(args []string, stdout, stderr io.Writer, runTUI func(*ui.App) error) in
 }
 
 func runWithIO(args []string, stdin io.Reader, stdout, stderr io.Writer, runTUI func(*ui.App) error) int {
-	if len(args) > 0 && args[0] == "validate" {
-		return runValidate(args[1:], stdin, stdout, stderr)
+	if len(args) > 0 {
+		switch args[0] {
+		case "validate":
+			return runValidate(args[1:], stdin, stdout, stderr)
+		case "help":
+			if len(args) > 1 && args[1] == "validate" {
+				printValidateUsage(stdout)
+				return 0
+			}
+			printMainUsage(stdout)
+			return 0
+		}
 	}
 
-	fs := flag.NewFlagSet("vops", flag.ContinueOnError)
+	fs := newMainFlagSet()
 	var flagErr bytes.Buffer
 	fs.SetOutput(&flagErr)
 
@@ -64,31 +74,31 @@ func runWithIO(args []string, stdin io.Reader, stdout, stderr io.Writer, runTUI 
 
 	langFlag := fs.String("lang", "", "Override UI/curriculum language: vi or en")
 	progressFlag := fs.String("progress", "", "Override path to user progress file (default: ./progress.vops)")
-	currDirFlag := fs.String("curriculum-dir", "", "Override external directory of curriculum JSON files")
-	gamesDirFlag := fs.String("games-dir", "", "Override external directory of Rush/Exam JSON packs")
+	currDirFlag := fs.String("curriculum-dir", "", "Override curriculum directory (default: ./curriculum, fallback: embedded)")
+	gamesDirFlag := fs.String("games-dir", "", "Override Rush/Exam games directory (default: ./games, fallback: embedded)")
 	nvimFlag := fs.String("nvim", "", "Override path to Neovim binary")
 
 	debugFlag := fs.Bool("debug", false, "Enable debug logging for Go TUI and Neovim Lua runtime")
-	logFlag := fs.String("log", "", "Override debug log file path (implies --debug)")
+	logFlag := fs.String("log", "", "Override debug log file path (default: ./vops.log, implies --debug)")
 	keepTempFlag := fs.Bool("keep-temp", false, "Keep temporary Neovim session files after exit")
 
 	strictArrowsFlag := fs.Bool("strict-arrows", false, "Hardcore mode: disable arrow keys inside Neovim")
 
-	printUsage := func(w io.Writer) {
-		fs.SetOutput(w)
-		_, _ = fmt.Fprintf(w, "VimOps (%s) v%s — Learn & Master Vim for DevOps & Engineering\n\n", fs.Name(), Version)
-		_, _ = fmt.Fprintf(w, "Usage:\n  %s [flags]\n\nFlags:\n", fs.Name())
-		fs.PrintDefaults()
-	}
 	fs.Usage = func() {}
 
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
-			printUsage(stdout)
+			printMainUsage(stdout)
 			return 0
 		}
 		_, _ = io.Copy(stderr, &flagErr)
-		printUsage(stderr)
+		printMainUsage(stderr)
+		return 2
+	}
+
+	if fs.NArg() > 0 {
+		_, _ = fmt.Fprintf(stderr, "Error: unknown command or argument %q\n\n", fs.Arg(0))
+		printMainUsage(stderr)
 		return 2
 	}
 
@@ -263,24 +273,32 @@ func runValidate(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("vops validate", flag.ContinueOnError)
 	var flagErr bytes.Buffer
 	fs.SetOutput(&flagErr)
+	fs.Usage = func() {}
 
-	specPath := fs.String("spec", "", "Path to session spec.vops JSON file")
+	specPath := fs.String("spec", "", "Path to session spec.vops JSON file (required)")
 	exIdx := fs.Int("exercise", 1, "1-based exercise index inside spec")
 	tier := fs.String("tier", "offline", "Validation tier: offline or full")
 	filePath := fs.String("file", "", "Optional config file path (defaults to stdin)")
 
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
-			fs.SetOutput(stdout)
-			fs.PrintDefaults()
+			printValidateUsage(stdout)
 			return 0
 		}
 		_, _ = io.Copy(stderr, &flagErr)
+		printValidateUsage(stderr)
+		return 2
+	}
+
+	if fs.NArg() > 0 {
+		_, _ = fmt.Fprintf(stderr, "Error: unexpected argument %q\n\n", fs.Arg(0))
+		printValidateUsage(stderr)
 		return 2
 	}
 
 	if *specPath == "" {
 		_, _ = fmt.Fprintln(stderr, "Error: --spec is required")
+		printValidateUsage(stderr)
 		return 1
 	}
 
@@ -327,6 +345,70 @@ func runValidate(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	}
 	_, _ = fmt.Fprintln(stdout, string(out))
 	return 0
+}
+
+func newMainFlagSet() *flag.FlagSet {
+	return flag.NewFlagSet("vops", flag.ContinueOnError)
+}
+
+func printMainUsage(w io.Writer) {
+	_, _ = fmt.Fprintf(w, `VimOps (vops) v%s — Learn & Master Vim & DevOps Config Authoring (VI / EN)
+
+Usage:
+  vops [flags]
+  vops validate --spec <path> [flags]
+  vops help [validate]
+
+Subcommands:
+  validate                  Evaluate config_semantic assertions & optional dry-run (JSON output)
+  help [subcommand]         Show help for vops or a subcommand
+
+General Flags:
+  -h, --help                Show this help message and exit
+  -v, --version             Print VimOps version and exit
+
+Config & Environment Flags:
+  --config <path>           Path to config.vops (default: ./config.vops or ~/.config/vops/config.vops)
+  --init-config             Generate a documented sample config.vops and exit
+  --force                   Overwrite existing config.vops when used with --init-config
+  --print-config            Print effective merged configuration (TOML) and exit
+  --check-env               Verify Neovim installation and exit
+
+Session & Content Flags:
+  --lang <vi|en>            Override UI and curriculum language: vi or en
+  --progress <path>         Override user progress file path (default: ./progress.vops)
+  --curriculum-dir <path>   Override curriculum directory (default: ./curriculum, fallback: embedded)
+  --games-dir <path>        Override Rush/Exam games directory (default: ./games, fallback: embedded)
+  --nvim <path>             Override path to Neovim binary
+  --strict-arrows           Hardcore mode: disable arrow keys inside Neovim
+
+Debug Flags:
+  --debug                   Enable debug logging for Go TUI ([GO]) and Neovim Lua ([LUA])
+  --log <path>              Override debug log file path (default: ./vops.log, implies --debug)
+  --keep-temp               Keep temporary Neovim session directory after exit
+
+Notes:
+  Precedence: CLI flags > config.vops > built-in defaults.
+  Editor ([neovim]), default_category, and validator/SSH ([validators]) options live in config.vops.
+`, Version)
+}
+
+func printValidateUsage(w io.Writer) {
+	_, _ = fmt.Fprintf(w, `VimOps (vops validate) v%s — Semantic Config Validator
+
+Usage:
+  vops validate --spec <path> [flags]
+
+Flags:
+  --spec <path>             Path to session spec.vops JSON file (required)
+  --exercise <n>            1-based exercise index inside spec (default: 1)
+  --tier <offline|full>     Validation tier: offline or full (default: offline)
+  --file <path>             Config file to validate (default: read from stdin)
+  -h, --help                Show this help message and exit
+
+Example:
+  vops validate --spec spec.vops --exercise 1 --tier full --file manifest.yaml
+`, Version)
 }
 
 // resolveLocalDir returns ./<name> if it exists as a directory in the current working directory.

@@ -22,17 +22,36 @@ func TestCLIHelpVersionAndUtilityFlags(t *testing.T) {
 	defer func() { _ = os.Chdir(origWD) }()
 	t.Setenv("HOME", tmp)
 
-	// 0. -h, --help, --version, -v
-	for _, flagArg := range []string{"-h", "--help"} {
+	// 0. -h, --help, help, help validate, --version, -v
+	for _, helpArgs := range [][]string{{"-h"}, {"--help"}, {"help"}} {
 		var out, errBuf bytes.Buffer
-		if code := run([]string{flagArg}, &out, &errBuf, nil); code != 0 {
-			t.Errorf("%s code = %d, want 0 (stderr=%s)", flagArg, code, errBuf.String())
+		if code := run(helpArgs, &out, &errBuf, nil); code != 0 {
+			t.Errorf("%v code = %d, want 0 (stderr=%s)", helpArgs, code, errBuf.String())
 		}
-		if !strings.Contains(out.String(), "VimOps (vops)") || !strings.Contains(out.String(), "-version") {
-			t.Errorf("%s output missing VimOps usage:\n%s", flagArg, out.String())
+		helpOut := out.String()
+		for _, want := range []string{
+			"VimOps (vops)", "vops validate", "-h, --help", "-v, --version",
+			"--config", "--init-config", "--force", "--print-config", "--check-env",
+			"--lang", "--progress", "--curriculum-dir", "--games-dir", "--nvim",
+			"--strict-arrows", "--debug", "--log", "--keep-temp",
+		} {
+			if !strings.Contains(helpOut, want) {
+				t.Errorf("%v output missing %q:\n%s", helpArgs, want, helpOut)
+			}
 		}
 		if errBuf.Len() != 0 {
-			t.Errorf("%s should not write to stderr, got: %q", flagArg, errBuf.String())
+			t.Errorf("%v should not write to stderr, got: %q", helpArgs, errBuf.String())
+		}
+	}
+	{
+		var out, errBuf bytes.Buffer
+		if code := run([]string{"help", "validate"}, &out, &errBuf, nil); code != 0 {
+			t.Errorf("help validate code = %d, want 0", code)
+		}
+		for _, want := range []string{"vops validate", "--spec", "--exercise", "--tier", "--file", "-h, --help"} {
+			if !strings.Contains(out.String(), want) {
+				t.Errorf("help validate missing %q:\n%s", want, out.String())
+			}
 		}
 	}
 	for _, flagArg := range []string{"--version", "-v"} {
@@ -45,10 +64,14 @@ func TestCLIHelpVersionAndUtilityFlags(t *testing.T) {
 		}
 	}
 
-	// 1. Unknown flag -> exit 2
+	// 1. Unknown flag or unknown positional subcommand -> exit 2
 	var out, errBuf bytes.Buffer
 	if code := run([]string{"--does-not-exist"}, &out, &errBuf, nil); code != 2 {
 		t.Errorf("unknown flag code = %d, want 2", code)
+	}
+	errBuf.Reset()
+	if code := run([]string{"unknown-subcmd"}, &out, &errBuf, nil); code != 2 || !strings.Contains(errBuf.String(), "unknown command") {
+		t.Errorf("unknown positional arg code = %d, err = %q", code, errBuf.String())
 	}
 
 	// 2. --init-config creates config.vops, second call fails, --force overwrites
@@ -215,13 +238,28 @@ func TestCLIValidateSubcommand(t *testing.T) {
 	validYAML := "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  replicas: 3\n"
 	_ = os.WriteFile(yamlPath, []byte(validYAML), 0o600)
 
-	// 1. Help & unknown flag
+	// 1. Help, unknown flag & unexpected positional arg
 	var out, errBuf bytes.Buffer
-	if code := runValidate([]string{"-h"}, strings.NewReader(""), &out, &errBuf); code != 0 {
-		t.Errorf("validate -h code = %d, want 0", code)
+	for _, helpArg := range []string{"-h", "--help"} {
+		out.Reset()
+		errBuf.Reset()
+		if code := runValidate([]string{helpArg}, strings.NewReader(""), &out, &errBuf); code != 0 {
+			t.Errorf("validate %s code = %d, want 0", helpArg, code)
+		}
+		for _, want := range []string{"vops validate", "--spec", "--exercise", "--tier", "--file", "-h, --help"} {
+			if !strings.Contains(out.String(), want) {
+				t.Errorf("validate %s missing %q:\n%s", helpArg, want, out.String())
+			}
+		}
+		if errBuf.Len() != 0 {
+			t.Errorf("validate %s should not write stderr, got %q", helpArg, errBuf.String())
+		}
 	}
 	if code := runValidate([]string{"--nope"}, strings.NewReader(""), &out, &errBuf); code != 2 {
 		t.Errorf("validate unknown flag code = %d, want 2", code)
+	}
+	if code := runValidate([]string{"--spec", specPath, "extra"}, strings.NewReader(""), &out, &errBuf); code != 2 {
+		t.Errorf("validate unexpected arg code = %d, want 2", code)
 	}
 
 	// 2. Missing spec / corrupt spec / out-of-range exercise / missing file
@@ -272,4 +310,17 @@ func TestCLIValidateSubcommand(t *testing.T) {
 	if !repFull.Passed || repFull.External == nil || !repFull.External.Skipped {
 		t.Errorf("expected passed full report with mode=off skip, got %+v", repFull)
 	}
+
+	// 5. Failing stdin reader returns exit code 1 cleanly
+	out.Reset()
+	errBuf.Reset()
+	if code := runValidate([]string{"--spec", specPath, "--exercise", "1"}, errReader{}, &out, &errBuf); code != 1 {
+		t.Errorf("validate failing stdin code = %d, want 1", code)
+	}
+}
+
+type errReader struct{}
+
+func (errReader) Read([]byte) (int, error) {
+	return 0, errors.New("simulated stdin read error")
 }
