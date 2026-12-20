@@ -4,8 +4,8 @@
   "category": "vim",
   "difficulty": "intermediate",
   "title": {
-    "en": "60s Kubernetes YAML Rush (36 Manifests — Basic -> Master)",
-    "vi": "60s Phản xạ Kubernetes YAML (36 Manifest — Cơ bản -> Master)"
+    "en": "Kubernetes YAML Rush (36 Manifests — Basic -> Master)",
+    "vi": "Phản xạ Kubernetes YAML (36 Manifest — Cơ bản -> Master)"
   },
   "description": {
     "en": "36 realistic production Kubernetes manifests (19–36 lines) across 4 tiers: Deployment, Service, Ingress, HPA, CronJob, PVC, RBAC, PDB, StatefulSet, NetworkPolicy, DaemonSet, Job, Secret, Quota, LimitRange, StorageClass, HTTPRoute & Multi-File YAML!",

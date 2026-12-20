@@ -4,8 +4,8 @@
   "category": "vim",
   "difficulty": "intermediate",
   "title": {
-    "en": "60s Kubernetes YAML Rush v2 — SkyRide & PulseAI (36 Manifests)",
-    "vi": "60s Phản xạ Kubernetes YAML v2 — SkyRide & PulseAI (36 Manifest)"
+    "en": "Kubernetes YAML Rush v2 — SkyRide & PulseAI (36 Manifests)",
+    "vi": "Phản xạ Kubernetes YAML v2 — SkyRide & PulseAI (36 Manifest)"
   },
   "description": {
     "en": "36 fresh production Kubernetes manifests (SkyRide Mobility, NovaPay FinTech & PulseAI) keeping the exact 4-tier skill curve: Deployment, Service, Ingress, HPA, CronJob, PVC, RBAC, PDB, StatefulSet, NetworkPolicy, DaemonSet, Job, Secret, Quota, LimitRange, StorageClass, HTTPRoute & Multi-File YAML!",
