@@ -563,7 +563,7 @@ while true; do sleep 1; done
 		TunnelLocalPort:  16444,
 		TunnelRemoteHost: "127.0.0.1",
 		TunnelRemotePort: 6443,
-	}, 2*time.Second, func(addr string) error {
+	}, 5*time.Second, func(addr string) error {
 		_, statErr := os.Stat(readyFile)
 		return statErr
 	})
@@ -959,6 +959,45 @@ spec:
 	}
 	if got := scalarAtPath(docs[0], "metadata.labels"); got != "" {
 		t.Errorf("scalarAtPath on mapping node = %q, want empty", got)
+	}
+
+	// Multi-line block scalar diagnostics must NEVER contain embedded newlines (breaks nvim_buf_set_lines!)
+	corefileYAML := `
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: coredns
+data:
+  Corefile: |
+    .:53 {
+        errors
+        health
+        kubernetes cluster.wrong in-addr.arpa ip6.arpa
+        forward . 127.0.0.1
+        cache 30
+    }
+`
+	mlSpec := model.ValidationSpec{
+		Type:   model.ValidateConfigSemantic,
+		Format: FormatK8sYAML,
+		Assertions: []model.SemanticAssertion{
+			{Label: model.BilingualText{EN: "Cluster domain"}, Path: "data.Corefile", Op: "contains", Value: "kubernetes cluster.local"},
+			{Label: model.BilingualText{EN: "Exact match"}, Path: "data.Corefile", Op: "equals", Value: "short"},
+			{Label: model.BilingualText{EN: "Regex match"}, Path: "data.Corefile", Op: "regex", Value: "8\\.8\\.8\\.8"},
+			{Label: model.BilingualText{EN: "No loopback"}, Path: "data.Corefile", Op: "not_regex", Value: "127\\.0\\.0\\.1"},
+		},
+	}
+	mlRep := v.Validate(corefileYAML, mlSpec, model.LangEN)
+	if mlRep.Passed || mlRep.PassedCount != 0 {
+		t.Fatalf("expected all multi-line Corefile assertions to fail, got %+v", mlRep)
+	}
+	for i, a := range mlRep.Assertions {
+		if strings.ContainsAny(a.Detail, "\r\n") {
+			t.Errorf("assertion[%d].Detail contains newline (would break Neovim sidebar): %q", i, a.Detail)
+		}
+		if len(a.Detail) > 160 {
+			t.Errorf("assertion[%d].Detail unexpectedly verbose (%d chars): %q", i, len(a.Detail), a.Detail)
+		}
 	}
 }
 

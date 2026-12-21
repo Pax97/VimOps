@@ -47,7 +47,7 @@ func (JSONValidator) Validate(content string, spec model.ValidationSpec, lang mo
 	var raw any
 	if err := json.Unmarshal([]byte(content), &raw); err != nil {
 		rep.SyntaxOK = false
-		rep.SyntaxError = err.Error()
+		rep.SyntaxError = singleLineError(err.Error())
 		rep.ErrorLine = lineFromJSONError(content, err)
 		return rep
 	}
@@ -95,7 +95,7 @@ func (TOMLValidator) Validate(content string, spec model.ValidationSpec, lang mo
 	var data map[string]any
 	if _, err := toml.Decode(content, &data); err != nil {
 		rep.SyntaxOK = false
-		rep.SyntaxError = err.Error()
+		rep.SyntaxError = singleLineError(err.Error())
 		rep.ErrorLine = extractYAMLErrorLine(err.Error())
 		return rep
 	}

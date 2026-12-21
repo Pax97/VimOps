@@ -47,7 +47,7 @@ func (v *K8sYAMLValidator) Validate(content string, spec model.ValidationSpec, l
 	docs, errLine, parseErr := parseMultiDocYAML(content)
 	if parseErr != nil {
 		rep.SyntaxOK = false
-		rep.SyntaxError = parseErr.Error()
+		rep.SyntaxError = singleLineError(parseErr.Error())
 		rep.ErrorLine = errLine
 		return rep
 	}
@@ -500,7 +500,7 @@ func evalOperator(nodes []*yaml.Node, op string, expected any, fallbackLine int)
 				return true, "", n.Line
 			}
 		}
-		return false, fmt.Sprintf("got %v, expected %v", decodeNodeValue(nonNull[0]), expected), line
+		return false, fmt.Sprintf("got %s, expected %s", briefValue(decodeNodeValue(nonNull[0])), briefValue(expected)), line
 
 	case "not_equals":
 		if len(nonNull) == 0 {
@@ -509,14 +509,14 @@ func evalOperator(nodes []*yaml.Node, op string, expected any, fallbackLine int)
 		for _, n := range nonNull {
 			val := decodeNodeValue(n)
 			if valuesEqual(val, expected) {
-				return false, fmt.Sprintf("value must not equal %v", expected), n.Line
+				return false, fmt.Sprintf("value must not equal %s", briefValue(expected)), n.Line
 			}
 		}
 		return true, "", line
 
 	case "contains":
 		if len(nonNull) == 0 {
-			return false, fmt.Sprintf("field missing (expected to contain %v)", expected), line
+			return false, fmt.Sprintf("field missing (expected to contain %s)", briefValue(expected)), line
 		}
 		for _, n := range nonNull {
 			val := decodeNodeValue(n)
@@ -524,13 +524,13 @@ func evalOperator(nodes []*yaml.Node, op string, expected any, fallbackLine int)
 				return true, "", n.Line
 			}
 		}
-		return false, fmt.Sprintf("got %v, expected to contain %v", decodeNodeValue(nonNull[0]), expected), line
+		return false, fmt.Sprintf("got %s, expected to contain %s", briefValue(decodeNodeValue(nonNull[0])), briefValue(expected)), line
 
 	case "not_contains":
 		for _, n := range nonNull {
 			val := decodeNodeValue(n)
 			if valueContains(val, expected) {
-				return false, fmt.Sprintf("must not contain %v", expected), n.Line
+				return false, fmt.Sprintf("must not contain %s", briefValue(expected)), n.Line
 			}
 		}
 		return true, "", line
@@ -548,7 +548,7 @@ func evalOperator(nodes []*yaml.Node, op string, expected any, fallbackLine int)
 			for _, n := range nonNull {
 				s := fmt.Sprint(decodeNodeValue(n))
 				if re.MatchString(s) {
-					return false, fmt.Sprintf("got %q, must not match /%s/", s, pattern), n.Line
+					return false, fmt.Sprintf("got %s, must not match /%s/", briefValue(s), pattern), n.Line
 				}
 			}
 			return true, "", line
@@ -562,15 +562,15 @@ func evalOperator(nodes []*yaml.Node, op string, expected any, fallbackLine int)
 				return true, "", n.Line
 			}
 		}
-		return false, fmt.Sprintf("got %q, did not match /%s/", fmt.Sprint(decodeNodeValue(nonNull[0])), pattern), line
+		return false, fmt.Sprintf("got %s, did not match /%s/", briefValue(decodeNodeValue(nonNull[0])), pattern), line
 
 	case "gte", "lte":
 		if len(nonNull) == 0 {
-			return false, fmt.Sprintf("field missing (expected %s %v)", op, expected), line
+			return false, fmt.Sprintf("field missing (expected %s %s)", op, briefValue(expected)), line
 		}
 		wantNum, ok := toNumericValue(expected)
 		if !ok {
-			return false, fmt.Sprintf("expected numeric threshold, got %v", expected), line
+			return false, fmt.Sprintf("expected numeric threshold, got %s", briefValue(expected)), line
 		}
 		for _, n := range nonNull {
 			gotNum, gok := toNumericValue(decodeNodeValue(n))
@@ -584,7 +584,7 @@ func evalOperator(nodes []*yaml.Node, op string, expected any, fallbackLine int)
 				return true, "", n.Line
 			}
 		}
-		return false, fmt.Sprintf("got %v, expected %s %v", decodeNodeValue(nonNull[0]), op, expected), line
+		return false, fmt.Sprintf("got %s, expected %s %s", briefValue(decodeNodeValue(nonNull[0])), op, briefValue(expected)), line
 
 	case "len_gte", "len_eq":
 		if len(nonNull) == 0 {
@@ -831,6 +831,20 @@ func toAnySlice(v any) ([]any, bool) {
 	default:
 		return nil, false
 	}
+}
+
+func singleLineError(s string) string {
+	fields := strings.Fields(strings.ReplaceAll(strings.ReplaceAll(s, "\r\n", " "), "\n", " "))
+	return strings.Join(fields, " ")
+}
+
+func briefValue(v any) string {
+	s := singleLineError(fmt.Sprint(v))
+	runes := []rune(s)
+	if len(runes) > 64 {
+		return string(runes[:61]) + "..."
+	}
+	return s
 }
 
 func toStringMap(v any) (map[string]any, bool) {
