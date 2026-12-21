@@ -45,8 +45,9 @@ type Strings struct {
 	RushClearedLabel  string
 	RushComboLabel    string
 	RushSkipsLabel    string
-	RushFinishedTitle string
-	RushKeysLabel     string
+	RushFinishedTitle      string
+	RushPausedTitleFmt     string
+	RushKeysLabel          string
 	DifficultyLabel    string
 	DiffFull           string
 	DiffBeginner       string
@@ -61,15 +62,19 @@ type Strings struct {
 	SetupHints         string
 	SetupHintsOn       string
 	SetupHintsOff      string
-	SetupModeRush      string
-	SetupModeExam      string
-	SetupOrderShuffle  string
-	SetupOrderSeq      string
-	SetupUntimed       string
-	SetupMatchingTasks string
-	SetupEmptyWarn     string
-	SetupResetHint     string
-	SetupStartPrompt   string
+	SetupModeRush          string
+	SetupModeExam          string
+	SetupModeExamPerTask   string
+	SetupOrderShuffle      string
+	SetupOrderSeq          string
+	SetupUntimed           string
+	SetupMatchingTasks     string
+	SetupEmptyWarn         string
+	SetupResetHint         string
+	SetupCheckpointFmt     string
+	SetupCheckpointDiffFmt string
+	SetupStartPrompt       string
+	SetupResumePromptFmt   string
 	ResultPassed         string
 	ResultPausedFmt      string
 	ResultAborted        string
@@ -82,6 +87,7 @@ type Strings struct {
 	ActionNext           string
 	ActionRetry          string
 	ActionResumeFmt      string
+	ActionResumeTaskFmt  string
 	ActionBack           string
 	StatsHeader        string
 	StatsTabOverview   string
@@ -130,7 +136,7 @@ func getStrings(lang model.Lang) Strings {
 			FooterTutorList:    "↑/↓ j/k: Chọn  •  Tab: Lọc nhóm  •  Enter: Lý thuyết  •  p: Thực hành  •  L: VI/EN  •  Esc/b: Menu",
 			FooterTheory:       "Enter: Bắt đầu thực hành trong Neovim  •  L: Đổi VI/EN  •  Esc/b: Danh sách bài",
 			FooterGameMenu:     "↑/↓ j/k: Chọn gói  •  Tab: Lọc nhóm  •  Enter: Cấu hình & Chơi  •  L: VI/EN  •  Esc/b: Menu",
-			FooterRushSetup:    "↑/↓: Chọn mục  •  ←/→ hoặc h/l: Đổi giá trị  •  Enter: Bắt đầu  •  r: Mặc định  •  Esc/b: Quay lại",
+			FooterRushSetup:    "↑/↓: Chọn  •  ←/→ h/l: Đổi  •  Enter: Chạy/Tiếp  •  n: Phiên mới  •  r: Mặc định  •  Esc/b: Quay lại",
 			FooterResult:       "n: Gói/Bài kế tiếp  •  r: Chơi lại  •  Enter/b: Quay lại",
 			FooterStats:        "Tab hoặc 1/2/3 hoặc ←/→: Đổi tab  •  j/k: Cuộn  •  L: VI/EN  •  Esc/b: Về Menu",
 			FooterStatsHistory: "Tab hoặc 1/2/3: Đổi tab  •  m: Nguồn  •  f: Lọc Rush  •  j/k: Cuộn  •  L: VI/EN  •  Esc/b: Menu",
@@ -151,8 +157,9 @@ func getStrings(lang model.Lang) Strings {
 			RushClearedLabel:  "Số câu hoàn thành",
 			RushComboLabel:    "Max Combo",
 			RushSkipsLabel:    "Bỏ qua (Skip)",
-			RushFinishedTitle: "HOÀN TẤT PHIÊN RUSH / EXAM!",
-			RushKeysLabel:     "Bộ phím 80/20 khuyên dùng",
+			RushFinishedTitle:      "HOÀN TẤT PHIÊN RUSH / EXAM!",
+			RushPausedTitleFmt:     "ĐÃ LƯU CHECKPOINT (CÂU %d/%d)",
+			RushKeysLabel:          "Bộ phím 80/20 khuyên dùng",
 			DifficultyLabel:    "Độ khó",
 			DiffFull:           "Full (Tất cả)",
 			DiffBeginner:       "Cơ bản",
@@ -167,15 +174,19 @@ func getStrings(lang model.Lang) Strings {
 			SetupHints:         "Gợi ý (Hint)",
 			SetupHintsOn:       "Bật (Hiện gợi ý)",
 			SetupHintsOff:      "Tắt (Tự nhớ phím)",
-			SetupModeRush:      "Endless Rush (Liên tục)",
-			SetupModeExam:      "Exam (Làm đủ 1 lượt)",
-			SetupOrderShuffle:  "Xáo trộn (Shuffle)",
-			SetupOrderSeq:      "Tuần tự (Sequential)",
-			SetupUntimed:       "∞ (Không giới hạn)",
-			SetupMatchingTasks: "Số câu phù hợp",
-			SetupEmptyWarn:     "Không có câu hỏi nào ở cấp độ này trong gói hiện tại — hãy chọn cấp độ khác!",
-			SetupResetHint:     "Cấu hình tạm thời cho phiên này — tự trở về mặc định của gói khi thoát Rush.",
-			SetupStartPrompt:   "▶ Nhấn [Enter] để bắt đầu trong Neovim!",
+			SetupModeRush:          "Endless Rush",
+			SetupModeExam:          "Exam (Tổng giờ)",
+			SetupModeExamPerTask:   "Exam (Từng câu)",
+			SetupOrderShuffle:      "Xáo trộn (Shuffle)",
+			SetupOrderSeq:          "Tuần tự (Sequential)",
+			SetupUntimed:           "∞ (Không giới hạn)",
+			SetupMatchingTasks:     "Số câu phù hợp",
+			SetupEmptyWarn:         "Không có câu hỏi nào ở cấp độ này trong gói hiện tại — hãy chọn cấp độ khác!",
+			SetupResetHint:         "Cấu hình tạm thời cho phiên này — tự trở về mặc định của gói khi thoát Rush.",
+			SetupCheckpointFmt:     "🔖 Checkpoint: Câu %d/%d (%d đã qua • %d pts • x%d)  •  [n] Phiên mới",
+			SetupCheckpointDiffFmt: "🔖 Có Checkpoint (Câu %d/%d) — [c] Tiếp tục  •  [Enter] Chơi mới",
+			SetupStartPrompt:       "▶ Nhấn [Enter] để bắt đầu trong Neovim!",
+			SetupResumePromptFmt:   "▶ Nhấn [Enter] để tiếp tục từ Checkpoint (Câu %d/%d)!",
 			ResultPassed:         "HOÀN THÀNH XUẤT SẮC!",
 			ResultPausedFmt:      "TẠM DỪNG PHIÊN HỌC (%d/%d bài tập)",
 			ResultAborted:        "ĐÃ DỪNG PHIÊN LUYỆN TẬP",
@@ -188,6 +199,7 @@ func getStrings(lang model.Lang) Strings {
 			ActionNext:           "[n] Bài tiếp theo",
 			ActionRetry:          "[r] Thử lại để lấy Huy chương Vàng",
 			ActionResumeFmt:      "[r] Tiếp tục từ bài %d/%d",
+			ActionResumeTaskFmt:  "[r] Tiếp tục từ Checkpoint (Câu %d/%d)",
 			ActionBack:           "[b] Quay lại",
 			StatsHeader:          "THỐNG KÊ HỌC TẬP, PHÂN TÍCH & LỊCH SỬ",
 			StatsTabOverview:     "1. Tổng quan",
@@ -235,7 +247,7 @@ func getStrings(lang model.Lang) Strings {
 		FooterTutorList:    "↑/↓ j/k: Select  •  Tab: Filter track  •  Enter: Theory  •  p: Practice  •  L: VI/EN  •  Esc/b: Home",
 		FooterTheory:       "Enter: Launch Practice in Neovim  •  L: Toggle VI/EN  •  Esc/b: Lesson list",
 		FooterGameMenu:     "↑/↓ j/k: Select pack  •  Tab: Filter track  •  Enter: Setup & Play  •  L: VI/EN  •  Esc/b: Home",
-		FooterRushSetup:    "↑/↓: Select option  •  ←/→ or h/l: Change value  •  Enter: Start  •  r: Reset  •  Esc/b: Back",
+		FooterRushSetup:    "↑/↓: Select  •  ←/→ h/l: Change  •  Enter: Start/Resume  •  n: New Run  •  r: Reset  •  Esc/b: Back",
 		FooterResult:       "n: Next  •  r: Retry  •  Enter/b: Back",
 		FooterStats:        "Tab or 1/2/3 or ←/→: Switch tab  •  j/k: Scroll  •  L: VI/EN  •  Esc/b: Home",
 		FooterStatsHistory: "Tab or 1/2/3: Switch tab  •  m: Source  •  f: Filter Rush  •  j/k: Scroll  •  L: VI/EN  •  Esc/b: Home",
@@ -256,8 +268,9 @@ func getStrings(lang model.Lang) Strings {
 		RushClearedLabel:  "Tasks Cleared",
 		RushComboLabel:    "Max Combo",
 		RushSkipsLabel:    "Skips",
-		RushFinishedTitle: "RUSH / EXAM SESSION COMPLETE!",
-		RushKeysLabel:     "Recommended 80/20 Keys",
+		RushFinishedTitle:      "RUSH / EXAM SESSION COMPLETE!",
+		RushPausedTitleFmt:     "CHECKPOINT SAVED (TASK %d/%d)",
+		RushKeysLabel:          "Recommended 80/20 Keys",
 		DifficultyLabel:    "Difficulty",
 		DiffFull:           "Full (All)",
 		DiffBeginner:       "Beginner",
@@ -272,15 +285,19 @@ func getStrings(lang model.Lang) Strings {
 		SetupHints:         "Hints",
 		SetupHintsOn:       "On (Show hints)",
 		SetupHintsOff:      "Off (No spoilers)",
-		SetupModeRush:      "Endless Rush (Loop)",
-		SetupModeExam:      "Exam (1 Pass Complete)",
-		SetupOrderShuffle:  "Shuffle",
-		SetupOrderSeq:      "Sequential",
-		SetupUntimed:       "∞ (Untimed)",
-		SetupMatchingTasks: "Matching Tasks",
-		SetupEmptyWarn:     "No tasks match this difficulty in this pack — pick another difficulty!",
-		SetupResetHint:     "Temporary session settings — automatically reset to pack defaults on exit.",
-		SetupStartPrompt:   "▶ Press [Enter] to launch in Neovim!",
+		SetupModeRush:          "Endless Rush",
+		SetupModeExam:          "Exam (Total)",
+		SetupModeExamPerTask:   "Exam (Per-Task)",
+		SetupOrderShuffle:      "Shuffle",
+		SetupOrderSeq:          "Sequential",
+		SetupUntimed:           "∞ (Untimed)",
+		SetupMatchingTasks:     "Matching Tasks",
+		SetupEmptyWarn:         "No tasks match this difficulty in this pack — pick another difficulty!",
+		SetupResetHint:         "Temporary session settings — automatically reset to pack defaults on exit.",
+		SetupCheckpointFmt:     "🔖 Checkpoint: Task %d/%d (%d cleared • %d pts • x%d)  •  [n] New Run",
+		SetupCheckpointDiffFmt: "🔖 Saved Checkpoint (Task %d/%d) — [c] Resume  •  [Enter] Start New",
+		SetupStartPrompt:       "▶ Press [Enter] to launch in Neovim!",
+		SetupResumePromptFmt:   "▶ Press [Enter] to resume Checkpoint (Task %d/%d)!",
 		ResultPassed:         "CHALLENGE PASSED!",
 		ResultPausedFmt:      "SESSION PAUSED (%d/%d exercises)",
 		ResultAborted:        "SESSION EXITED EARLY",
@@ -293,6 +310,7 @@ func getStrings(lang model.Lang) Strings {
 		ActionNext:           "[n] Next Lesson",
 		ActionRetry:          "[r] Retry for Gold Medal",
 		ActionResumeFmt:      "[r] Resume at Exercise %d/%d",
+		ActionResumeTaskFmt:  "[r] Resume from Checkpoint (Task %d/%d)",
 		ActionBack:           "[b] Back",
 		StatsHeader:          "LEARNING STATS, ANALYTICS & HISTORY",
 		StatsTabOverview:     "1. Overview",

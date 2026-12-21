@@ -29,17 +29,40 @@ type LessonRunRecord struct {
 	Medal              Medal     `json:"medal"`
 }
 
-// GameRecord tracks high scores for a  Game pack.
+// GameCheckpoint stores an in-progress Exam/Rush session so the user can resume seamlessly.
+type GameCheckpoint struct {
+	Difficulty     DifficultyFilter `json:"difficulty"`
+	DurationSec    int              `json:"duration_sec"`
+	StopOnComplete bool             `json:"stop_on_complete"`
+	PerTaskTimer   bool             `json:"per_task_timer"`
+	Shuffle        bool             `json:"shuffle"`
+	ShowHints      bool             `json:"show_hints"`
+	Deck           []string         `json:"deck"`
+	DeckPos        int              `json:"deck_pos"`
+	ClearedIDs     []string         `json:"cleared_ids,omitempty"`
+	Score          int              `json:"score"`
+	TasksCleared   int              `json:"tasks_cleared"`
+	PerfectClears  int              `json:"perfect_clears"`
+	Combo          int              `json:"combo"`
+	MaxCombo       int              `json:"max_combo"`
+	Skips          int              `json:"skips"`
+	Keystrokes     int              `json:"keystrokes"`
+	ElapsedMs      int64            `json:"elapsed_ms"`
+	SavedAt        time.Time        `json:"saved_at"`
+}
+
+// GameRecord tracks high scores and optional active checkpoint for a Game/Exam pack.
 type GameRecord struct {
-	Completed   bool      `json:"completed"`
-	BestScore   int       `json:"best_score"`
-	BestCleared int       `json:"best_cleared"`
-	BestCombo   int       `json:"best_combo"`
-	BestKeys    int       `json:"best_keys"`
-	BestTimeMs  int64     `json:"best_time_ms"`
-	BestMedal   Medal     `json:"best_medal"`
-	Plays       int       `json:"plays"`
-	LastPlayed  time.Time `json:"last_played"`
+	Completed   bool            `json:"completed"`
+	BestScore   int             `json:"best_score"`
+	BestCleared int             `json:"best_cleared"`
+	BestCombo   int             `json:"best_combo"`
+	BestKeys    int             `json:"best_keys"`
+	BestTimeMs  int64           `json:"best_time_ms"`
+	BestMedal   Medal           `json:"best_medal"`
+	Plays       int             `json:"plays"`
+	LastPlayed  time.Time       `json:"last_played"`
+	Checkpoint  *GameCheckpoint `json:"checkpoint,omitempty"`
 }
 
 // GameRunRecord captures a single Rush/Exam session for match history and attribute analytics.

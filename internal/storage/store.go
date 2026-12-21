@@ -194,15 +194,18 @@ func RecordLessonSession(p *model.UserProgress, res model.SessionResult, lessonT
 	return xpGained
 }
 
-// RecordGameResult updates high scores, XP, and GameHistory inside progress.json for a Rush/Exam session.
+// RecordGameResult updates high scores, XP, GameHistory, and active Checkpoint inside progress.vops.
 func RecordGameResult(p *model.UserProgress, res model.SessionResult, packTitle string, opts model.RushRunOptions) int {
 	now := time.Now()
 	rec := p.Games[res.ID]
+	prevCP := rec.Checkpoint
 	rec.Plays++
 	rec.LastPlayed = now
 	xpGained := 0
 
-	if res.Completed || res.TasksCleared > 0 || res.Score > 0 {
+	// Avoid duplicate XP/history when a user resumes a saved checkpoint and exits without clearing anything new.
+	resumedNoOp := !res.Completed && prevCP != nil && res.SessionCleared == 0 && res.TasksCleared <= prevCP.TasksCleared && res.Score <= prevCP.Score
+	if !resumedNoOp && (res.Completed || res.TasksCleared > 0 || res.Score > 0) {
 		rec.Completed = true
 		if res.Score > rec.BestScore {
 			rec.BestScore = res.Score
@@ -216,7 +219,15 @@ func RecordGameResult(p *model.UserProgress, res model.SessionResult, packTitle 
 		if model.MedalRank(res.Medal) > model.MedalRank(rec.BestMedal) {
 			rec.BestMedal = res.Medal
 		}
-		xpGained = res.TasksCleared*15 + res.PerfectClears*10
+		xpTasks := res.TasksCleared
+		xpPerfect := res.PerfectClears
+		if prevCP != nil && res.SessionCleared > 0 && res.SessionCleared < res.TasksCleared {
+			xpTasks = res.SessionCleared
+			if deltaPerf := res.PerfectClears - prevCP.PerfectClears; deltaPerf >= 0 && deltaPerf < xpPerfect {
+				xpPerfect = deltaPerf
+			}
+		}
+		xpGained = xpTasks*15 + xpPerfect*10
 		if res.Medal == model.MedalGold {
 			xpGained += 40
 		}
@@ -253,6 +264,24 @@ func RecordGameResult(p *model.UserProgress, res model.SessionResult, packTitle 
 		if len(p.GameHistory) > MaxGameHistory {
 			p.GameHistory = p.GameHistory[:MaxGameHistory]
 		}
+	}
+
+	if res.Completed {
+		rec.Checkpoint = nil
+	} else if res.Checkpoint != nil && len(res.Checkpoint.Deck) > 0 && res.Checkpoint.DeckPos >= 1 {
+		diff := opts.Difficulty
+		if diff == "" {
+			diff = model.FilterFull
+		}
+		cp := *res.Checkpoint
+		cp.Difficulty = diff
+		cp.DurationSec = opts.DurationSec
+		cp.StopOnComplete = opts.StopOnComplete
+		cp.PerTaskTimer = opts.PerTaskTimer
+		cp.Shuffle = opts.Shuffle
+		cp.ShowHints = opts.ShowHints
+		cp.SavedAt = now
+		rec.Checkpoint = &cp
 	}
 
 	p.Games[res.ID] = rec

@@ -356,4 +356,16 @@ func TestLessonToSpecAndRushPackToSpec(t *testing.T) {
 	if clampedHigh := LessonToSpecAt(lesson, model.LangVI, cfg, 99); clampedHigh.StartExercise != 1 {
 		t.Errorf("LessonToSpecAt(99).StartExercise = %d, want 1", clampedHigh.StartExercise)
 	}
+
+	// RushPackToSpecWithResume propagates PerTaskTimer and Resume checkpoint
+	cp := &model.GameCheckpoint{Deck: []string{"t-beg", "t-int"}, DeckPos: 2, TasksCleared: 1, Score: 150}
+	resumedRush := RushPackToSpecWithResume(pack, model.RushRunOptions{
+		Difficulty:     model.FilterFull,
+		DurationSec:    90,
+		StopOnComplete: true,
+		PerTaskTimer:   true,
+	}, model.LangVI, cfg, cp)
+	if !resumedRush.PerTaskTimer || resumedRush.Resume == nil || resumedRush.Resume.DeckPos != 2 {
+		t.Errorf("RushPackToSpecWithResume mismatch: perTask=%v resume=%+v", resumedRush.PerTaskTimer, resumedRush.Resume)
+	}
 }

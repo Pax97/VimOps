@@ -61,6 +61,7 @@ local lang = spec.lang or "en"
 local is_rush = (spec.mode == "game_rush")
 local is_exam = is_rush and (spec.stop_on_complete == true)
 local is_timed = is_rush and ((spec.duration_sec or 0) > 0)
+local is_per_task_timer = is_rush and is_timed and (spec.per_task_timer == true)
 local exercises = spec.exercises or {}
 if #exercises == 0 then
   vim.api.nvim_err_writeln("VimOps: spec.exercises is empty")
@@ -83,11 +84,11 @@ if lang == "vi" then
     hint_label = "Gợi ý",
     tip_label = "Phím nhanh",
     exercise_label = "Bài tập",
-    controls = "<Space>h Gợi ý  |  <Space>d Đáp án  |  <Space>t Lý thuyết  |  <Space>r Làm lại  |  :q Thoát",
-    controls_motion = "<Space>h Gợi ý  |  <Space>t Lý thuyết  |  <Space>r Làm lại  |  :q Thoát",
-    controls_config = "<Space>c Kiểm tra  |  <Space>h Gợi ý  |  <Space>d Đáp án  |  <Space>t Lý thuyết  |  <Space>r Làm lại  |  :q Thoát",
-    controls_rush = "<Space>s Bỏ qua  |  <Space>r Đặt lại  |  <Space>h Gợi ý: %s  |  <Space>d Đáp án  |  <Space>t Bộ phím  |  :q Dừng",
-    controls_rush_config = "<Space>c Kiểm tra  |  <Space>s Bỏ qua  |  <Space>r Đặt lại  |  <Space>h Gợi ý: %s  |  <Space>d Đáp án  |  <Space>t Bộ phím  |  :q Dừng",
+    controls = "<Space>h Gợi ý  |  <Space>d Đáp án  |  <Space>t Lý thuyết  |  <Space>p Trước  |  <Space>r Lại  |  :q Thoát",
+    controls_motion = "<Space>h Gợi ý  |  <Space>t Lý thuyết  |  <Space>p Trước  |  <Space>r Lại  |  :q Thoát",
+    controls_config = "<Space>c Kiểm tra  |  <Space>h Gợi ý  |  <Space>d Đáp án  |  <Space>t Lý thuyết  |  <Space>p Trước  |  <Space>r Lại  |  :q",
+    controls_rush = "<Space>p Trước  |  <Space>s Bỏ qua  |  <Space>r Lại  |  <Space>h Gợi ý: %s  |  <Space>d Đáp án  |  <Space>t Bộ phím  |  :q Lưu",
+    controls_rush_config = "<Space>c Check  |  <Space>p Trước  |  <Space>s Bỏ qua  |  <Space>r Lại  |  <Space>h Gợi ý: %s  |  <Space>d Đáp án  |  <Space>t Mẹo  |  :q Lưu",
     sidebar_checks = "▸ Kiểm tra cấu hình (<Space>c):",
     config_checking = "⏳ Đang kiểm tra cấu hình...",
     config_yaml_err = "⚠ Lỗi cú pháp YAML (dòng %d): %s",
@@ -103,7 +104,7 @@ if lang == "vi" then
     arrow_strict = "⛔ Chế độ Strict: Phím mũi tên đã bị khóa! Hãy dùng h / j / k / l.",
     target_progress = "Điểm",
     step_passed_title = " HOÀN THÀNH BÀI TẬP %d/%d! ",
-    step_passed_hint = "Nhấn <Enter> để sang Bài tập %d/%d  |  r: Làm lại  |  q: Thoát",
+    step_passed_hint = "<Enter>: Bài %d/%d  |  r: Làm lại  |  p: Câu trước  |  q: Thoát",
     passed_title = " HOÀN THÀNH XUẤT SẮC! ",
     passed_hint = "Nhấn <Enter> hoặc q để tiếp tục  |  Nhấn r để luyện lại từ đầu",
     rush_over_title = " HẾT GIỜ! KẾT QUẢ RUSH ",
@@ -117,10 +118,17 @@ if lang == "vi" then
     rush_flash_perfect = "✓ +%d PERFECT! (Combo x%d 🔥) — Nhiệm vụ tiếp theo!",
     rush_flash_clear = "✓ +%d ĐÚNG! (Combo x%d) — Nhiệm vụ tiếp theo!",
     rush_flash_skip = "⏭ Đã bỏ qua câu (Combo đặt lại x1) — Câu tiếp theo!",
+    rush_task_timeout = "⏱ Hết giờ câu hiện tại — chuyển sang câu tiếp theo!",
     rush_step_perfect_title = " ✓ HOÀN THÀNH! +%d PERFECT (Combo x%d 🔥) ",
     rush_step_clear_title = " ✓ HOÀN THÀNH! +%d ĐIỂM (Combo x%d) ",
+    rush_step_redo_title = " ✓ ĐÃ LÀM LẠI! (Phím: %d/%d) ",
+    rush_step_improved_title = " ★ CẢI THIỆN! +%d PERFECT (Phím: %d/%d) ",
     rush_step_paused = "⏸ TẠM DỪNG",
-    rush_step_hint = "[Enter / Space]: Câu tiếp theo  •  [j/k]: Cuộn xem lại bài  •  [q]: Dừng",
+    rush_step_hint = "[Enter/Space] Tiếp  •  [r] Làm lại câu  •  [p] Câu trước  •  [j/k] Cuộn  •  [q] Lưu & Dừng",
+    task_time_label = "Câu",
+    prev_at_first = "Đã ở câu đầu tiên (1/%d)",
+    prev_returned = "↩ Quay lại câu %d/%d để thử cách làm khác",
+    redo_current = "↺ Đang làm lại câu %d/%d — thử cách thao tác mới!",
     rush_fix_tag = " ◄ SỬA TẠI ĐÂY ",
     json_invalid = "⚠ Cú pháp JSON chưa hợp lệ (kiểm tra dấu phẩy / dấu ngoặc)!",
     reset_msg = "Đã đặt lại bài tập hiện tại!",
@@ -152,11 +160,11 @@ else
     hint_label = "Hint",
     tip_label = "Fast keys",
     exercise_label = "Exercise",
-    controls = "<Space>h Hint  |  <Space>d Expected  |  <Space>t Theory  |  <Space>r Reset  |  :q Quit",
-    controls_motion = "<Space>h Hint  |  <Space>t Theory  |  <Space>r Reset  |  :q Quit",
-    controls_config = "<Space>c Check  |  <Space>h Hint  |  <Space>d Expected  |  <Space>t Theory  |  <Space>r Reset  |  :q Quit",
-    controls_rush = "<Space>s Skip  |  <Space>r Reset  |  <Space>h Hints: %s  |  <Space>d Expected  |  <Space>t Keys  |  :q Stop",
-    controls_rush_config = "<Space>c Check  |  <Space>s Skip  |  <Space>r Reset  |  <Space>h Hints: %s  |  <Space>d Expected  |  <Space>t Keys  |  :q Stop",
+    controls = "<Space>h Hint  |  <Space>d Expected  |  <Space>t Theory  |  <Space>p Prev  |  <Space>r Reset  |  :q Quit",
+    controls_motion = "<Space>h Hint  |  <Space>t Theory  |  <Space>p Prev  |  <Space>r Reset  |  :q Quit",
+    controls_config = "<Space>c Check  |  <Space>h Hint  |  <Space>d Expected  |  <Space>t Theory  |  <Space>p Prev  |  <Space>r Reset  |  :q",
+    controls_rush = "<Space>p Prev  |  <Space>s Skip  |  <Space>r Reset  |  <Space>h Hints: %s  |  <Space>d Expected  |  <Space>t Keys  |  :q Save",
+    controls_rush_config = "<Space>c Check  |  <Space>p Prev  |  <Space>s Skip  |  <Space>r Reset  |  <Space>h Hints: %s  |  <Space>d Expected  |  <Space>t Keys  |  :q Save",
     sidebar_checks = "▸ Config Checks (<Space>c):",
     config_checking = "⏳ Validating config...",
     config_yaml_err = "⚠ YAML syntax error (line %d): %s",
@@ -172,7 +180,7 @@ else
     arrow_strict = "⛔ Strict mode: Arrow keys are disabled! Use h / j / k / l.",
     target_progress = "Target",
     step_passed_title = " EXERCISE %d/%d PASSED! ",
-    step_passed_hint = "Press <Enter> for Exercise %d/%d  |  r: Retry  |  q: Quit",
+    step_passed_hint = "<Enter>: Exercise %d/%d  |  r: Retry  |  p: Prev  |  q: Quit",
     passed_title = " LESSON COMPLETED! ",
     passed_hint = "Press <Enter> or q to continue  |  Press r to restart lesson",
     rush_over_title = " TIME'S UP! RUSH SUMMARY ",
@@ -186,10 +194,17 @@ else
     rush_flash_perfect = "✓ +%d PERFECT! (Combo x%d 🔥) — Next task!",
     rush_flash_clear = "✓ +%d CLEARED! (Combo x%d) — Next task!",
     rush_flash_skip = "⏭ Task skipped (Combo reset x1) — Next task!",
+    rush_task_timeout = "⏱ Task timer expired — advancing to next task!",
     rush_step_perfect_title = " ✓ CLEARED! +%d PERFECT (Combo x%d 🔥) ",
     rush_step_clear_title = " ✓ CLEARED! +%d PTS (Combo x%d) ",
+    rush_step_redo_title = " ✓ REDO COMPLETE! (Keys: %d/%d) ",
+    rush_step_improved_title = " ★ IMPROVED! +%d PERFECT (Keys: %d/%d) ",
     rush_step_paused = "⏸ PAUSED",
-    rush_step_hint = "[Enter / Space]: Next task  •  [j/k]: Scroll to review  •  [q]: Stop",
+    rush_step_hint = "[Enter/Space] Next  •  [r] Redo task  •  [p] Prev task  •  [j/k] Scroll  •  [q] Save & Stop",
+    task_time_label = "Task",
+    prev_at_first = "Already at first task (1/%d)",
+    prev_returned = "↩ Returned to %d/%d — try another approach",
+    redo_current = "↺ Redoing %d/%d — try another approach!",
     rush_fix_tag = " ◄ FIX HERE ",
     json_invalid = "⚠ Invalid JSON syntax (check commas / quotes / braces)!",
     reset_msg = "Current exercise reset!",
@@ -315,6 +330,39 @@ local function build_deck(prev_last_idx)
   return deck
 end
 
+local function task_key(idx)
+  local ex = exercises[idx]
+  if ex and ex.id and ex.id ~= "" then
+    return ex.id
+  end
+  return tostring(idx)
+end
+
+local function build_resumed_deck(resume_deck)
+  local id_to_idx = {}
+  for i = 1, #exercises do
+    id_to_idx[task_key(i)] = i
+  end
+  local deck = {}
+  local seen = {}
+  for _, tid in ipairs(resume_deck or {}) do
+    local idx = id_to_idx[tid]
+    if idx and not seen[idx] then
+      seen[idx] = true
+      table.insert(deck, idx)
+    end
+  end
+  for i = 1, #exercises do
+    if not seen[i] then
+      table.insert(deck, i)
+    end
+  end
+  if #deck == 0 then
+    return build_deck(nil)
+  end
+  return deck
+end
+
 local duration_ms = (spec.duration_sec or 0) * 1000
 
 local start_ex = 1
@@ -334,13 +382,17 @@ local state = {
   ex_keys = 0,
   total_keys = 0,
   exercises_completed = is_rush and 0 or (start_ex - 1),
-  -- Rush scoring state
+  cleared_exercises = {},
+  ex_key_history = {},
+  -- Rush / Exam scoring & checkpoint state
   score = 0,
   tasks_cleared = 0,
+  session_cleared = 0,
   perfect_clears = 0,
   combo = 1,
   max_combo = 1,
   skips = 0,
+  cleared_map = {},
   -- Lifecycle state
   step_passed = false,
   completed = false,
@@ -348,9 +400,12 @@ local state = {
   arrow_warnings = 0,
   recent_keys = {},
   start_hrtime = uv.hrtime(),
+  base_elapsed_ms = 0,
   elapsed_ms = 0,
   paused_total_ms = 0,
   pause_start_hrtime = nil,
+  task_start_hrtime = uv.hrtime(),
+  task_paused_ms = 0,
   show_hint = is_rush and (spec.show_hints == true) or false,
   status_msg = "",
   status_hl = "VimOpsMuted",
@@ -373,7 +428,45 @@ local state = {
   last_val_text = nil,
   last_val_tier = nil,
 }
-state.ex_idx = is_rush and state.deck[1] or start_ex
+
+if not is_rush then
+  for i = 1, start_ex - 1 do
+    state.cleared_exercises[i] = true
+  end
+  state.ex_idx = start_ex
+else
+  if spec.resume and type(spec.resume) == "table" and spec.resume.deck and #spec.resume.deck > 0 then
+    state.deck = build_resumed_deck(spec.resume.deck)
+    local rpos = math.floor(tonumber(spec.resume.deck_pos) or 1)
+    if rpos < 1 then rpos = 1 end
+    if rpos > #state.deck then rpos = #state.deck end
+    state.deck_pos = rpos
+    state.score = tonumber(spec.resume.score) or 0
+    state.tasks_cleared = tonumber(spec.resume.tasks_cleared) or 0
+    state.perfect_clears = tonumber(spec.resume.perfect_clears) or 0
+    state.combo = math.max(1, tonumber(spec.resume.combo) or 1)
+    state.max_combo = math.max(1, tonumber(spec.resume.max_combo) or 1)
+    state.skips = tonumber(spec.resume.skips) or 0
+    state.total_keys = tonumber(spec.resume.keystrokes) or 0
+    state.base_elapsed_ms = math.max(0, tonumber(spec.resume.elapsed_ms) or 0)
+    if spec.resume.cleared_ids and type(spec.resume.cleared_ids) == "table" then
+      for _, cid in ipairs(spec.resume.cleared_ids) do
+        state.cleared_map[cid] = { perfect = false, keys = 0, score = 0 }
+      end
+    end
+  end
+  state.ex_idx = state.deck[state.deck_pos]
+end
+
+local function count_cleared_exercises()
+  local cnt = 0
+  for i = 1, #exercises do
+    if state.cleared_exercises[i] then
+      cnt = cnt + 1
+    end
+  end
+  return cnt
+end
 
 local function effective_total_par()
   if is_rush or state.start_exercise <= 1 then
@@ -442,6 +535,15 @@ local function count_practice_windows()
   return count
 end
 
+local function sanitize_single_line(s, max_len)
+  if s == nil then return "" end
+  local out = tostring(s):gsub("\r\n", " "):gsub("[\r\n]", " ")
+  if max_len and max_len > 3 and #out > max_len then
+    out = out:sub(1, max_len - 3) .. "..."
+  end
+  return out
+end
+
 -- Theory & Keybinding Reference Sidebar
 local function render_theory_sidebar()
   if not state.theory_buf or not vim.api.nvim_buf_is_valid(state.theory_buf) then
@@ -451,9 +553,12 @@ local function render_theory_sidebar()
   local hls = {}
 
   local function push(text, hl, c1, c2)
-    table.insert(lines, text)
-    if hl then
-      table.insert(hls, { #lines - 1, hl, c1 or 0, c2 or -1 })
+    local clean = tostring(text or ""):gsub("\r\n", "\n"):gsub("\r", "\n")
+    for _, sub in ipairs(vim.split(clean, "\n", { plain = true })) do
+      table.insert(lines, sub)
+      if hl then
+        table.insert(hls, { #lines - 1, hl, c1 or 0, c2 or -1 })
+      end
     end
   end
 
@@ -488,14 +593,14 @@ local function render_theory_sidebar()
     local rep = state.last_val_report
     if rep then
       if not rep.syntax_ok then
-        push("  ✗ " .. string.format(L.config_yaml_err, rep.error_line or 1, rep.syntax_error or ""), "VimOpsDiffBad")
+        push("  ✗ " .. string.format(L.config_yaml_err, rep.error_line or 1, sanitize_single_line(rep.syntax_error, 140)), "VimOpsDiffBad")
       elseif rep.assertions and #rep.assertions > 0 then
         for _, a in ipairs(rep.assertions) do
           local mark = a.passed and "  ✓ " or "  ✗ "
           local hl = a.passed and "VimOpsDiffOk" or "VimOpsDiffBad"
-          local txt = mark .. (a.label or "")
+          local txt = mark .. sanitize_single_line(a.label, 120)
           if not a.passed and a.detail and a.detail ~= "" then
-            txt = txt .. " (" .. a.detail .. ")"
+            txt = txt .. " (" .. sanitize_single_line(a.detail, 120) .. ")"
           end
           push(txt, hl)
         end
@@ -503,11 +608,11 @@ local function render_theory_sidebar()
       if rep.external then
         local ext = rep.external
         if ext.passed and not ext.skipped then
-          push("  " .. string.format(L.config_ext_ok, ext.tool or ext.mode or "cli"), "VimOpsDiffOk")
+          push("  " .. string.format(L.config_ext_ok, sanitize_single_line(ext.tool or ext.mode or "cli", 40)), "VimOpsDiffOk")
         elseif ext.skipped then
-          push("  " .. string.format(L.config_ext_skip, ext.message or ""), "VimOpsMuted")
+          push("  " .. string.format(L.config_ext_skip, sanitize_single_line(ext.message, 120)), "VimOpsMuted")
         else
-          push("  " .. string.format(L.config_ext_fail, ext.tool or ext.mode or "cli", ext.message or ""), "VimOpsDiffBad")
+          push("  " .. string.format(L.config_ext_fail, sanitize_single_line(ext.tool or ext.mode or "cli", 40), sanitize_single_line(ext.message, 140)), "VimOpsDiffBad")
         end
       end
     elseif cur.validation.assertions and #cur.validation.assertions > 0 then
@@ -547,28 +652,35 @@ local function render_theory_sidebar()
   -- Multi-exercise progress roadmap (placed below Theory so long Exams never push Theory off-screen)
   if (not is_rush or is_exam) and #exercises > 1 then
     push(L.sidebar_exercises, "VimOpsSidebarSection")
-    for idx, ex in ipairs(exercises) do
-      local icon = " ○ "
-      local hl = "VimOpsMuted"
-      if is_exam then
-        if idx < state.deck_pos or state.completed then
-          icon = " ✓ "
-          hl = "VimOpsDiffOk"
-        elseif idx == state.deck_pos then
+    if is_exam then
+      for pos, eidx in ipairs(state.deck) do
+        local ex = exercises[eidx]
+        local icon = " ○ "
+        local hl = "VimOpsMuted"
+        if pos == state.deck_pos and not state.completed then
           icon = " ▶ "
           hl = "VimOpsKeyBadge"
-        end
-      else
-        if idx < state.ex_idx or (idx == state.ex_idx and (state.step_passed or state.completed)) then
+        elseif state.cleared_map[task_key(eidx)] or state.completed then
           icon = " ✓ "
           hl = "VimOpsDiffOk"
-        elseif idx == state.ex_idx then
-          icon = " ▶ "
-          hl = "VimOpsKeyBadge"
         end
+        local t = (ex and ex.title and ex.title ~= "") and ex.title or (L.exercise_label .. " " .. pos)
+        push(string.format("%s%d/%d. %s (Par %d)", icon, pos, #state.deck, t, (ex and ex.par_keys) or 0), hl)
       end
-      local t = (ex.title and ex.title ~= "") and ex.title or (L.exercise_label .. " " .. idx)
-      push(string.format("%s%d/%d. %s (Par %d)", icon, idx, #exercises, t, ex.par_keys or 0), hl)
+    else
+      for idx, ex in ipairs(exercises) do
+        local icon = " ○ "
+        local hl = "VimOpsMuted"
+        if idx == state.ex_idx and not state.completed then
+          icon = " ▶ "
+          hl = "VimOpsKeyBadge"
+        elseif state.cleared_exercises[idx] or state.completed then
+          icon = " ✓ "
+          hl = "VimOpsDiffOk"
+        end
+        local t = (ex.title and ex.title ~= "") and ex.title or (L.exercise_label .. " " .. idx)
+        push(string.format("%s%d/%d. %s (Par %d)", icon, idx, #exercises, t, ex.par_keys or 0), hl)
+      end
     end
   end
 
@@ -705,6 +817,8 @@ local function setup_current_exercise()
   state.ex_keys = 0
   state.target_index = 1
   state.wrote_file = false
+  state.task_start_hrtime = uv.hrtime()
+  state.task_paused_ms = 0
   clear_semantic_state()
 
   close_extra_practice_windows()
@@ -803,7 +917,12 @@ end
 
 local function active_elapsed_ms()
   local now = state.pause_start_hrtime or uv.hrtime()
-  return math.max(0, ((now - state.start_hrtime) / 1e6) - (state.paused_total_ms or 0))
+  return math.max(0, (state.base_elapsed_ms or 0) + ((now - state.start_hrtime) / 1e6) - (state.paused_total_ms or 0))
+end
+
+local function task_elapsed_ms()
+  local now = state.pause_start_hrtime or uv.hrtime()
+  return math.max(0, ((now - state.task_start_hrtime) / 1e6) - (state.task_paused_ms or 0))
 end
 
 local function pause_rush_timer()
@@ -814,12 +933,17 @@ end
 
 local function resume_rush_timer()
   if state.pause_start_hrtime then
-    state.paused_total_ms = (state.paused_total_ms or 0) + ((uv.hrtime() - state.pause_start_hrtime) / 1e6)
+    local delta = (uv.hrtime() - state.pause_start_hrtime) / 1e6
+    state.paused_total_ms = (state.paused_total_ms or 0) + delta
+    state.task_paused_ms = (state.task_paused_ms or 0) + delta
     state.pause_start_hrtime = nil
   end
 end
 
 local function rush_remaining_ms()
+  if is_per_task_timer then
+    return math.max(0, duration_ms - task_elapsed_ms())
+  end
   return math.max(0, duration_ms - active_elapsed_ms())
 end
 
@@ -869,7 +993,44 @@ local function compute_medal(keys, par)
   end
 end
 
-local function save_result(aborted)
+local function build_game_checkpoint(advance_next)
+  if not is_rush or state.completed then
+    return nil
+  end
+  local save_pos = state.deck_pos
+  if advance_next and save_pos < #state.deck then
+    save_pos = save_pos + 1
+  end
+  if state.tasks_cleared <= 0 and save_pos <= 1 then
+    return nil
+  end
+  local deck_ids = {}
+  for _, eidx in ipairs(state.deck) do
+    table.insert(deck_ids, task_key(eidx))
+  end
+  local cleared_ids = {}
+  for _, eidx in ipairs(state.deck) do
+    local tid = task_key(eidx)
+    if state.cleared_map[tid] then
+      table.insert(cleared_ids, tid)
+    end
+  end
+  return {
+    deck = deck_ids,
+    deck_pos = save_pos,
+    cleared_ids = cleared_ids,
+    score = state.score,
+    tasks_cleared = state.tasks_cleared,
+    perfect_clears = state.perfect_clears,
+    combo = state.combo,
+    max_combo = state.max_combo,
+    skips = state.skips,
+    keystrokes = state.total_keys,
+    elapsed_ms = math.floor(state.elapsed_ms),
+  }
+end
+
+local function save_result(aborted, advance_checkpoint)
   if not result_path or result_path == "" then return end
   if state.saved_result and not state.completed then return end
   if not state.completed then
@@ -880,6 +1041,7 @@ local function save_result(aborted)
   if state.completed or (is_rush and state.tasks_cleared > 0) then
     medal = compute_medal(state.total_keys, total_par)
   end
+  local cp = build_game_checkpoint(advance_checkpoint == true or (state.step_passed == true))
   local payload = {
     id = spec.id or "",
     mode = spec.mode or "tutor",
@@ -890,6 +1052,7 @@ local function save_result(aborted)
     exercises_total = #exercises,
     score = state.score,
     tasks_cleared = state.tasks_cleared,
+    session_cleared = state.session_cleared,
     perfect_clears = state.perfect_clears,
     max_combo = state.max_combo,
     skips = state.skips,
@@ -899,13 +1062,15 @@ local function save_result(aborted)
     medal = medal,
     arrow_warnings = state.arrow_warnings,
     recent_keys = state.recent_keys,
+    checkpoint = cp,
   }
   write_file(result_path, vim.json.encode(payload))
   state.saved_result = true
   if is_rush then
-    debug_log(string.format("saved result mode=%s completed=%s score=%d cleared=%d max_combo=%d keys=%d medal=%s",
+    debug_log(string.format("saved result mode=%s completed=%s score=%d cleared=%d session=%d max_combo=%d keys=%d medal=%s cp_pos=%s",
       tostring(payload.mode), tostring(payload.completed), payload.score, payload.tasks_cleared,
-      payload.max_combo, payload.keystrokes, tostring(payload.medal)))
+      payload.session_cleared, payload.max_combo, payload.keystrokes, tostring(payload.medal),
+      cp and tostring(cp.deck_pos) or "none"))
   else
     debug_log(string.format("saved result mode=%s completed=%s exercises=%d/%d start=%d keys=%d par=%d medal=%s",
       tostring(payload.mode), tostring(payload.completed), payload.exercises_completed, payload.exercises_total,
@@ -999,7 +1164,15 @@ local function render_hud()
 
     local combo_badge = state.combo >= 3 and string.format("x%d 🔥", state.combo) or string.format("x%d", state.combo)
     local stat_parts = {}
-    if is_timed then
+    if is_per_task_timer then
+      local rem_ms = state.completed and 0 or rush_remaining_ms()
+      local rem_sec = math.ceil(rem_ms / 1000)
+      local bar = render_countdown_bar(rem_ms, duration_ms, 10)
+      if rem_sec <= 10 and not state.completed then
+        line3_hl = "VimOpsWarn"
+      end
+      table.insert(stat_parts, string.format("⏱ %s %2ds %s (%s)", L.task_time_label, rem_sec, bar, format_time(state.elapsed_ms)))
+    elseif is_timed then
       local rem_ms = state.completed and 0 or rush_remaining_ms()
       local rem_sec = math.ceil(rem_ms / 1000)
       local bar = render_countdown_bar(rem_ms, duration_ms, 12)
@@ -1007,8 +1180,9 @@ local function render_hud()
         line3_hl = "VimOpsWarn"
       end
       table.insert(stat_parts, string.format("⏱ %2ds %s", rem_sec, bar))
+      table.insert(stat_parts, string.format("%s: %s", L.task_time_label, format_time(task_elapsed_ms())))
     else
-      table.insert(stat_parts, string.format("⏱ %s", format_time(state.elapsed_ms)))
+      table.insert(stat_parts, string.format("⏱ %s (%s: %s)", format_time(state.elapsed_ms), L.task_time_label, format_time(task_elapsed_ms())))
     end
     table.insert(stat_parts, string.format("Score: %d", state.score))
     if is_exam then
@@ -1088,7 +1262,13 @@ local function render_hud()
     line5 = " " .. state.status_msg
   end
 
-  local lines = { line1, line2, line3, line4, line5 }
+  local lines = {
+    sanitize_single_line(line1),
+    sanitize_single_line(line2),
+    sanitize_single_line(line3),
+    sanitize_single_line(line4),
+    sanitize_single_line(line5),
+  }
 
   vim.bo[hud_buf].modifiable = true
   vim.api.nvim_buf_set_lines(hud_buf, 0, -1, false, lines)
@@ -1218,13 +1398,54 @@ local function advance_rush_task()
   render_hud()
 end
 
-local function open_rush_step_modal(gained, earned_combo, is_perfect, par, keys_used)
+local function go_prev_rush_task()
+  if state.deck_pos <= 1 then
+    state.status_msg = string.format(L.prev_at_first, #state.deck)
+    state.status_hl = "VimOpsMuted"
+    render_hud()
+    return
+  end
+  close_modal()
+  close_preview()
+  resume_rush_timer()
+  state.deck_pos = state.deck_pos - 1
+  state.ex_idx = state.deck[state.deck_pos]
+  state.recent_keys = {}
+  state.status_msg = string.format(L.prev_returned, state.deck_pos, #state.deck)
+  state.status_hl = "VimOpsStats"
+  setup_current_exercise()
+  render_targets()
+  render_hud()
+end
+
+local function redo_current_rush_task()
+  close_modal()
+  close_preview()
+  resume_rush_timer()
+  state.recent_keys = {}
+  state.status_msg = string.format(L.redo_current, state.deck_pos, #state.deck)
+  state.status_hl = "VimOpsStats"
+  setup_current_exercise()
+  render_targets()
+  render_hud()
+end
+
+local function open_rush_step_modal(gained, earned_combo, is_perfect, par, keys_used, is_redo, is_improved)
   close_preview()
   pcall(vim.cmd, "redraw")
 
-  local title = is_perfect
-    and string.format(L.rush_step_perfect_title, gained, earned_combo)
-    or string.format(L.rush_step_clear_title, gained, earned_combo)
+  local title
+  if is_redo then
+    if is_improved then
+      title = string.format(L.rush_step_improved_title, gained, keys_used, par)
+    else
+      title = string.format(L.rush_step_redo_title, keys_used, par)
+    end
+  else
+    title = is_perfect
+      and string.format(L.rush_step_perfect_title, gained, earned_combo)
+      or string.format(L.rush_step_clear_title, gained, earned_combo)
+  end
 
   local next_combo_badge = state.combo >= 3 and string.format("x%d 🔥", state.combo) or string.format("x%d", state.combo)
   local cleared_str = is_exam
@@ -1238,8 +1459,8 @@ local function open_rush_step_modal(gained, earned_combo, is_perfect, par, keys_
   end
 
   local lines = {
-    string.format("  %s: %d/%d  •  Score: %d  •  %s: %s  •  Combo: %s  •  %s",
-      L.keys, keys_used, par, state.score, L.rush_cleared, cleared_str, next_combo_badge, timer_str),
+    string.format("  %s: %d/%d  •  %s: %s  •  Score: %d  •  %s: %s  •  Combo: %s  •  %s",
+      L.keys, keys_used, par, L.task_time_label, format_time(task_elapsed_ms()), state.score, L.rush_cleared, cleared_str, next_combo_badge, timer_str),
     "",
     "  " .. L.rush_step_hint,
   }
@@ -1290,6 +1511,9 @@ local function open_rush_step_modal(gained, earned_combo, is_perfect, par, keys_
   vim.keymap.set("n", "<CR>", advance_rush_task, { buffer = buf, silent = true })
   vim.keymap.set("n", "<Space>", advance_rush_task, { buffer = buf, silent = true })
   vim.keymap.set("n", "n", advance_rush_task, { buffer = buf, silent = true })
+  vim.keymap.set("n", "r", redo_current_rush_task, { buffer = buf, silent = true })
+  vim.keymap.set("n", "p", go_prev_rush_task, { buffer = buf, silent = true })
+  vim.keymap.set("n", "b", go_prev_rush_task, { buffer = buf, silent = true })
   vim.keymap.set("n", "j", function() scroll_edit("\5") end, { buffer = buf, silent = true })
   vim.keymap.set("n", "<Down>", function() scroll_edit("\5") end, { buffer = buf, silent = true })
   vim.keymap.set("n", "k", function() scroll_edit("\25") end, { buffer = buf, silent = true })
@@ -1301,9 +1525,36 @@ local function open_rush_step_modal(gained, earned_combo, is_perfect, par, keys_
   vim.keymap.set("n", "q", function()
     close_modal()
     resume_rush_timer()
-    save_result(false)
+    save_result(false, true)
     vim.cmd("qa!")
   end, { buffer = buf, silent = true })
+end
+
+local function go_prev_exercise()
+  if state.ex_idx <= 1 then
+    state.status_msg = string.format(L.prev_at_first, #exercises)
+    state.status_hl = "VimOpsMuted"
+    render_hud()
+    return
+  end
+  close_modal()
+  close_preview()
+  if not state.step_passed then
+    state.total_keys = math.max(0, state.total_keys - state.ex_keys)
+  end
+  state.ex_idx = state.ex_idx - 1
+  local prev_keys = state.ex_key_history[state.ex_idx]
+  if prev_keys and prev_keys > 0 then
+    state.total_keys = math.max(0, state.total_keys - prev_keys)
+    state.ex_key_history[state.ex_idx] = nil
+  end
+  state.show_hint = false
+  state.recent_keys = {}
+  state.status_msg = string.format(L.prev_returned, state.ex_idx, #exercises)
+  state.status_hl = "VimOpsStats"
+  setup_current_exercise()
+  render_targets()
+  render_hud()
 end
 
 local function advance_to_next_exercise()
@@ -1371,10 +1622,10 @@ local function open_step_modal()
   vim.keymap.set("n", "<Space>", advance_to_next_exercise, { buffer = buf, silent = true })
   vim.keymap.set("n", "r", function()
     close_modal()
-    state.total_keys = math.max(0, state.total_keys - state.ex_keys)
-    state.exercises_completed = math.max(0, state.exercises_completed - 1)
     reset_current_exercise()
   end, { buffer = buf, silent = true })
+  vim.keymap.set("n", "p", go_prev_exercise, { buffer = buf, silent = true })
+  vim.keymap.set("n", "b", go_prev_exercise, { buffer = buf, silent = true })
   vim.keymap.set("n", "q", function()
     save_result(true)
     vim.cmd("qa!")
@@ -1535,7 +1786,7 @@ end
 local function trigger_exercise_pass()
   if state.completed then return end
 
-  -- Rush / Exam Mode: award score + combo, pause timer, and show non-obstructing top-docked confirmation popup
+  -- Rush / Exam Mode: award score + combo (no duplicate farming on redo), pause timer, show top-docked confirmation popup
   if is_rush then
     if state.step_passed then return end
     state.step_passed = true
@@ -1543,32 +1794,55 @@ local function trigger_exercise_pass()
     vim.api.nvim_buf_clear_namespace(edit_buf, ns_target, 0, -1)
 
     local ex = current_ex()
+    local tid = task_key(state.ex_idx)
     local par = ex.par_keys or 0
     local keys_used = state.ex_keys
     local is_perfect = (par > 0 and keys_used <= par)
-    local base_pts = is_perfect and 150 or 100
-    local gained = base_pts * state.combo
-
-    state.score = state.score + gained
-    state.tasks_cleared = state.tasks_cleared + 1
-    if is_perfect then
-      state.perfect_clears = state.perfect_clears + 1
-    end
+    local prev_rec = state.cleared_map[tid]
+    local is_redo = is_exam and (prev_rec ~= nil)
+    local is_improved = false
     local earned_combo = state.combo
-    state.combo = math.min(5, state.combo + 1)
-    if state.combo > state.max_combo then
-      state.max_combo = state.combo
-    end
+    local gained = 0
 
-    if is_perfect then
-      state.status_msg = string.format(L.rush_flash_perfect, gained, earned_combo)
+    if is_redo then
+      if is_perfect and not prev_rec.perfect then
+        is_improved = true
+        gained = 50 * earned_combo
+        state.score = state.score + gained
+        state.perfect_clears = state.perfect_clears + 1
+        prev_rec.perfect = true
+        prev_rec.score = (prev_rec.score or 0) + gained
+      end
+      if prev_rec.keys == 0 or keys_used < prev_rec.keys then
+        prev_rec.keys = keys_used
+      end
+      state.status_msg = is_improved
+        and string.format(L.rush_step_improved_title, gained, keys_used, par)
+        or string.format(L.rush_step_redo_title, keys_used, par)
     else
-      state.status_msg = string.format(L.rush_flash_clear, gained, earned_combo)
+      local base_pts = is_perfect and 150 or 100
+      gained = base_pts * state.combo
+      state.score = state.score + gained
+      state.tasks_cleared = state.tasks_cleared + 1
+      state.session_cleared = state.session_cleared + 1
+      if is_perfect then
+        state.perfect_clears = state.perfect_clears + 1
+      end
+      state.cleared_map[tid] = { perfect = is_perfect, keys = keys_used, score = gained }
+      state.combo = math.min(5, state.combo + 1)
+      if state.combo > state.max_combo then
+        state.max_combo = state.combo
+      end
+      if is_perfect then
+        state.status_msg = string.format(L.rush_flash_perfect, gained, earned_combo)
+      else
+        state.status_msg = string.format(L.rush_flash_clear, gained, earned_combo)
+      end
     end
     state.status_hl = "VimOpsPass"
 
-    debug_log(string.format("rush task cleared id=%s keys=%d par=%d perfect=%s +%d score=%d next_combo=x%d",
-      tostring(ex.id), keys_used, par, tostring(is_perfect), gained, state.score, state.combo))
+    debug_log(string.format("rush task cleared id=%s redo=%s keys=%d par=%d perfect=%s +%d score=%d next_combo=x%d",
+      tostring(ex.id), tostring(is_redo), keys_used, par, tostring(is_perfect), gained, state.score, state.combo))
 
     -- If this was the final task of an Exam, go straight to the final Exam summary
     if is_exam and state.deck_pos >= #state.deck then
@@ -1581,7 +1855,7 @@ local function trigger_exercise_pass()
     pcall(vim.cmd, "stopinsert")
     vim.schedule(function()
       if state.step_passed and not state.completed then
-        open_rush_step_modal(gained, earned_combo, is_perfect, par, keys_used)
+        open_rush_step_modal(gained, earned_combo, is_perfect, par, keys_used, is_redo, is_improved)
       end
     end)
     return
@@ -1589,7 +1863,9 @@ local function trigger_exercise_pass()
 
   if state.step_passed then return end
   state.step_passed = true
-  state.exercises_completed = state.ex_idx
+  state.cleared_exercises[state.ex_idx] = true
+  state.ex_key_history[state.ex_idx] = state.ex_keys
+  state.exercises_completed = count_cleared_exercises()
   vim.api.nvim_buf_clear_namespace(edit_buf, ns_target, 0, -1)
 
   if state.ex_idx < #exercises then
@@ -1665,20 +1941,20 @@ local function apply_semantic_report(rep, text, tier, my_ex_idx)
   local need_full = requires_explicit_external_pass(v)
 
   if not rep.syntax_ok then
-    state.status_msg = string.format(L.config_yaml_err, rep.error_line or 1, rep.syntax_error or "")
+    state.status_msg = string.format(L.config_yaml_err, rep.error_line or 1, sanitize_single_line(rep.syntax_error, 140))
     state.status_hl = "VimOpsWarn"
   elseif rep.external and not rep.external.passed and not rep.external.skipped then
-    state.status_msg = string.format(L.config_ext_fail, rep.external.tool or rep.external.mode or "cli", rep.external.message or "")
+    state.status_msg = string.format(L.config_ext_fail, sanitize_single_line(rep.external.tool or rep.external.mode or "cli", 40), sanitize_single_line(rep.external.message, 140))
     state.status_hl = "VimOpsWarn"
   elseif rep.external and rep.external.skipped and tier == "full" and not rep.passed then
-    state.status_msg = string.format(L.config_ext_skip, rep.external.message or "")
+    state.status_msg = string.format(L.config_ext_skip, sanitize_single_line(rep.external.message, 120))
     state.status_hl = "VimOpsWarn"
   elseif rep.passed then
     if need_full and tier ~= "full" then
       state.status_msg = L.config_need_full
       state.status_hl = "VimOpsStats"
     elseif rep.external and rep.external.skipped and tier == "full" then
-      state.status_msg = string.format(L.config_ext_skip, rep.external.message or "")
+      state.status_msg = string.format(L.config_ext_skip, sanitize_single_line(rep.external.message, 120))
       state.status_hl = "VimOpsStats"
     else
       state.status_msg = ""
@@ -1688,9 +1964,9 @@ local function apply_semantic_report(rep, text, tier, my_ex_idx)
     if tier == "full" and rep.assertions then
       for _, a in ipairs(rep.assertions) do
         if not a.passed then
-          local msg = "✗ " .. (a.label or "")
+          local msg = "✗ " .. sanitize_single_line(a.label, 120)
           if a.detail and a.detail ~= "" then
-            msg = msg .. " (" .. a.detail .. ")"
+            msg = msg .. " (" .. sanitize_single_line(a.detail, 120) .. ")"
           end
           state.status_msg = msg
           state.status_hl = "VimOpsWarn"
@@ -1945,6 +2221,7 @@ end
 reset_current_exercise = function()
   close_preview()
   state.total_keys = math.max(0, state.total_keys - state.ex_keys)
+  state.ex_key_history[state.ex_idx] = nil
   state.recent_keys = {}
   state.status_msg = L.reset_msg
   state.status_hl = "VimOpsStats"
@@ -1962,21 +2239,28 @@ restart_all_exercises = function()
   state.ex_keys = 0
   state.total_keys = 0
   state.exercises_completed = 0
+  state.cleared_exercises = {}
+  state.ex_key_history = {}
   state.score = 0
   state.tasks_cleared = 0
+  state.session_cleared = 0
   state.perfect_clears = 0
   state.combo = 1
   state.max_combo = 1
   state.skips = 0
+  state.cleared_map = {}
   state.step_passed = false
   state.completed = false
   state.saved_result = false
   state.arrow_warnings = 0
   state.recent_keys = {}
   state.start_hrtime = uv.hrtime()
+  state.base_elapsed_ms = 0
   state.elapsed_ms = 0
   state.paused_total_ms = 0
   state.pause_start_hrtime = nil
+  state.task_start_hrtime = uv.hrtime()
+  state.task_paused_ms = 0
   state.show_hint = is_rush and (spec.show_hints == true) or false
   state.status_msg = L.reset_msg
   state.status_hl = "VimOpsStats"
@@ -2091,7 +2375,18 @@ end, { silent = true })
 
 vim.keymap.set("n", "<leader>r", function()
   if state.completed or state.step_passed then return end
+  rollback_helper_keys(2)
   reset_current_exercise()
+end, { silent = true })
+
+vim.keymap.set("n", "<leader>p", function()
+  if state.completed or state.step_passed then return end
+  rollback_helper_keys(2)
+  if is_rush then
+    go_prev_rush_task()
+  else
+    go_prev_exercise()
+  end
 end, { silent = true })
 
 if is_rush then
@@ -2184,7 +2479,7 @@ vim.api.nvim_create_autocmd("VimLeavePre", {
   end,
 })
 
--- Periodic timer for live clock & 60s Rush countdown expiration
+-- Periodic timer for live clock, total countdown, and per-task countdown expiration
 local timer = uv.new_timer()
 if timer then
   timer:start(200, 200, vim.schedule_wrap(function()
@@ -2192,7 +2487,16 @@ if timer then
       return
     end
     if is_timed and rush_remaining_ms() <= 0 then
-      finish_rush_session()
+      if is_per_task_timer then
+        state.skips = state.skips + 1
+        state.combo = 1
+        state.status_msg = L.rush_task_timeout
+        state.status_hl = "VimOpsWarn"
+        debug_log("per-task timer expired id=" .. tostring(current_ex().id) .. " skips=" .. tostring(state.skips))
+        advance_rush_task()
+      else
+        finish_rush_session()
+      end
       return
     end
     render_hud()

@@ -77,10 +77,12 @@ type SessionSpec struct {
 	ParKeys          int                     `json:"par_keys"`
 	StartExercise    int                     `json:"start_exercise,omitempty"`
 	DurationSec      int                     `json:"duration_sec"`
+	PerTaskTimer     bool                    `json:"per_task_timer"`
 	RushShuffle      bool                    `json:"rush_shuffle"`
 	StopOnComplete   bool                    `json:"stop_on_complete"`
 	ShowHints        bool                    `json:"show_hints"`
 	DiscourageArrows bool                    `json:"discourage_arrows"`
+	Resume           *GameCheckpoint         `json:"resume,omitempty"`
 	Exercises        []SessionExercise       `json:"exercises"`
 	Neovim           config.NeovimConfig     `json:"neovim"`
 	Practice         config.PracticeConfig   `json:"practice"`
@@ -96,17 +98,19 @@ type SessionResult struct {
 	StartExercise      int      `json:"start_exercise,omitempty"`
 	ExercisesCompleted int      `json:"exercises_completed"`
 	ExercisesTotal     int      `json:"exercises_total"`
-	Score              int      `json:"score"`
-	TasksCleared       int      `json:"tasks_cleared"`
-	PerfectClears      int      `json:"perfect_clears"`
+	Score              int             `json:"score"`
+	TasksCleared       int             `json:"tasks_cleared"`
+	SessionCleared     int             `json:"session_cleared,omitempty"`
+	PerfectClears      int             `json:"perfect_clears"`
 	MaxCombo           int      `json:"max_combo"`
 	Skips              int      `json:"skips"`
 	Keystrokes         int      `json:"keystrokes"`
 	ParKeys            int      `json:"par_keys"`
 	ElapsedMs          int64    `json:"elapsed_ms"`
 	Medal              Medal    `json:"medal"`
-	ArrowWarnings      int      `json:"arrow_warnings"`
-	RecentKeys         []string `json:"recent_keys,omitempty"`
+	ArrowWarnings      int             `json:"arrow_warnings"`
+	RecentKeys         []string        `json:"recent_keys,omitempty"`
+	Checkpoint         *GameCheckpoint `json:"checkpoint,omitempty"`
 }
 
 // GameDifficulty categorizes Rush packs and individual tasks.
@@ -141,6 +145,7 @@ type RushRunOptions struct {
 	Difficulty     DifficultyFilter `json:"difficulty"`
 	DurationSec    int              `json:"duration_sec"`
 	StopOnComplete bool             `json:"stop_on_complete"`
+	PerTaskTimer   bool             `json:"per_task_timer"`
 	Shuffle        bool             `json:"shuffle"`
 	ShowHints      bool             `json:"show_hints"`
 }

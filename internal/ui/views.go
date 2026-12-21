@@ -507,7 +507,14 @@ func (a *App) viewGameMenu() string {
 	for i, pack := range visPacks {
 		rec := a.progress.Games[pack.ID]
 		bestStr := styleMuted.Render("—")
-		if rec.Completed {
+		if cp := a.activePackCheckpoint(pack.ID); cp != nil {
+			cpBadge := styleGold.Render(fmt.Sprintf("▶ %d/%d", cp.TasksCleared, len(cp.Deck)))
+			if rec.Completed {
+				bestStr = fmt.Sprintf("%s %s %dp", cpBadge, renderCompactMedal(rec.BestMedal), rec.BestScore)
+			} else {
+				bestStr = cpBadge
+			}
+		} else if rec.Completed {
 			bestStr = fmt.Sprintf("%s %d pts (x%d)", renderMedalBadge(rec.BestMedal), rec.BestScore, rec.BestCombo)
 		}
 		catBadge := strings.ToUpper(pack.Category)
@@ -674,15 +681,24 @@ func (a *App) viewRushSetup() string {
 	}
 	durValue := strings.Join(durChips, "  ")
 
-	// Build Mode option chips
+	// Build Mode option chips (Endless Rush / Exam Total / Exam Per-Task)
 	modeRushChip := styleSubtitle.Render(s.SetupModeRush)
 	modeExamChip := styleSubtitle.Render(s.SetupModeExam)
-	if !a.rushOpts.StopOnComplete {
-		modeRushChip = styleSelected.Render(" " + s.SetupModeRush + " ")
-	} else {
+	modePerTaskChip := styleSubtitle.Render(s.SetupModeExamPerTask)
+	activeModeLbl := s.SetupModeRush
+	if a.rushOpts.StopOnComplete && a.rushOpts.PerTaskTimer {
+		modePerTaskChip = styleSelected.Render(" " + s.SetupModeExamPerTask + " ")
+		activeModeLbl = s.SetupModeExamPerTask
+	} else if a.rushOpts.StopOnComplete {
 		modeExamChip = styleSelected.Render(" " + s.SetupModeExam + " ")
+		activeModeLbl = s.SetupModeExam
+	} else {
+		modeRushChip = styleSelected.Render(" " + s.SetupModeRush + " ")
 	}
-	modeValue := modeRushChip + "   " + modeExamChip
+	modeValue := modeRushChip + "  " + modeExamChip + "  " + modePerTaskChip
+	if lipgloss.Width(modeValue)+22 > innerW {
+		modeValue = fmt.Sprintf("◀ %s ▶", styleSelected.Render(" "+activeModeLbl+" "))
+	}
 
 	// Build Order option chips
 	orderShufChip := styleSubtitle.Render(s.SetupOrderShuffle)
@@ -728,6 +744,7 @@ func (a *App) viewRushSetup() string {
 	}
 
 	// Summary & launch bar inside setup card
+	cp := a.activePackCheckpoint(pack.ID)
 	optLines = append(optLines, "")
 	if matchedCount == 0 {
 		optLines = append(optLines, styleDanger.Render("⚠ "+truncateText(s.SetupEmptyWarn, innerW-2)))
@@ -735,24 +752,40 @@ func (a *App) viewRushSetup() string {
 		durTxt := formatDurationPreset(a.rushOpts.DurationSec)
 		if a.rushOpts.DurationSec == 0 {
 			durTxt = s.SetupUntimed
-		}
-		modeTxt := s.SetupModeRush
-		if a.rushOpts.StopOnComplete {
-			modeTxt = s.SetupModeExam
+		} else if a.rushOpts.PerTaskTimer {
+			if lang == model.LangVI {
+				durTxt = durTxt + "/câu"
+			} else {
+				durTxt = durTxt + "/task"
+			}
 		}
 		summaryLine := fmt.Sprintf("%s: %s  •  %s  •  %s",
 			styleMuted.Render(s.SetupMatchingTasks),
 			styleGold.Render(fmt.Sprintf("%d/%d", matchedCount, len(pack.Tasks))),
 			styleSubtitle.Render(durTxt),
-			styleSubtitle.Render(modeTxt),
+			styleSubtitle.Render(activeModeLbl),
 		)
+		startLine := s.SetupStartPrompt
+		if cp != nil && a.checkpointMatchesOpts(cp) {
+			startLine = fmt.Sprintf(s.SetupResumePromptFmt, cp.DeckPos, len(cp.Deck))
+		}
 		optLines = append(optLines, summaryLine)
-		optLines = append(optLines, styleSuccess.Render(s.SetupStartPrompt))
+		optLines = append(optLines, styleSuccess.Render(truncateText(startLine, innerW)))
 	}
 	if a.lastErr != "" && matchedCount > 0 {
 		optLines = append(optLines, styleDanger.Render("⚠ "+truncateText(a.lastErr, innerW-2)))
 	}
-	optLines = append(optLines, styleMuted.Render("↺ "+truncateText(s.SetupResetHint, innerW-2)))
+	if cp != nil {
+		if a.checkpointMatchesOpts(cp) {
+			cpLine := fmt.Sprintf(s.SetupCheckpointFmt, cp.DeckPos, len(cp.Deck), cp.TasksCleared, cp.Score, cp.MaxCombo)
+			optLines = append(optLines, styleGold.Render(truncateText(cpLine, innerW)))
+		} else {
+			cpLine := fmt.Sprintf(s.SetupCheckpointDiffFmt, cp.DeckPos, len(cp.Deck))
+			optLines = append(optLines, styleGold.Render(truncateText(cpLine, innerW)))
+		}
+	} else {
+		optLines = append(optLines, styleMuted.Render("↺ "+truncateText(s.SetupResetHint, innerW-2)))
+	}
 
 	cardStyle := styleHighlightCard
 	if compact {
@@ -787,7 +820,13 @@ func (a *App) viewResult() string {
 	var cardStyle lipgloss.Style
 	var headline string
 	if isRushResult {
-		if a.lastResult.Completed || a.lastResult.TasksCleared > 0 {
+		if a.lastResult.Completed {
+			cardStyle = styleSuccessCard
+			headline = styleSuccess.Render("⚡ " + s.RushFinishedTitle)
+		} else if a.lastResult.Checkpoint != nil {
+			cardStyle = styleHighlightCard
+			headline = styleGold.Render("⏸ " + fmt.Sprintf(s.RushPausedTitleFmt, a.lastResult.Checkpoint.DeckPos, len(a.lastResult.Checkpoint.Deck)))
+		} else if a.lastResult.TasksCleared > 0 {
 			cardStyle = styleSuccessCard
 			headline = styleSuccess.Render("⚡ " + s.RushFinishedTitle)
 		} else {
@@ -810,11 +849,16 @@ func (a *App) viewResult() string {
 	var rows []string
 	rows = append(rows, headline, "")
 	if isRushResult {
-		modeTxt := "Endless Rush"
-		if a.rushOpts.StopOnComplete {
-			modeTxt = "Exam"
+		modeTxt := s.SetupModeRush
+		if a.rushOpts.StopOnComplete && a.rushOpts.PerTaskTimer {
+			modeTxt = s.SetupModeExamPerTask
+		} else if a.rushOpts.StopOnComplete {
+			modeTxt = s.SetupModeExam
 		}
 		durTxt := formatDurationPreset(a.rushOpts.DurationSec)
+		if a.rushOpts.PerTaskTimer && a.rushOpts.DurationSec > 0 {
+			durTxt = durTxt + "/t"
+		}
 		metaLine := fmt.Sprintf("%s • %s • %s", a.formatShortFilter(a.rushOpts.Difficulty, s), durTxt, modeTxt)
 		rows = append(rows,
 			styleMuted.Render("["+metaLine+"]"),
@@ -878,6 +922,10 @@ func (a *App) viewResult() string {
 	if a.activeLesson != nil {
 		if resumeEx := a.lessonResumeExercise(*a.activeLesson); resumeEx > 1 {
 			retryLabel = fmt.Sprintf(s.ActionResumeFmt, resumeEx, len(a.activeLesson.Exercises))
+		}
+	} else if a.activePack != nil {
+		if cp := a.activePackCheckpoint(a.activePack.ID); cp != nil {
+			retryLabel = fmt.Sprintf(s.ActionResumeTaskFmt, cp.DeckPos, len(cp.Deck))
 		}
 	}
 	rows = append(rows,

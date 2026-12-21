@@ -472,6 +472,113 @@ func TestTutorPartialProgressResumeAndHistoryUI(t *testing.T) {
 	}
 }
 
+func TestExamCheckpointLobbyPerTaskModeAndResumeUI(t *testing.T) {
+	app, _ := makeSyntheticApp(t, model.LangVI)
+	p1 := app.rushPacks[0]
+	cp := &model.GameCheckpoint{
+		Difficulty:     model.FilterFull,
+		DurationSec:    90,
+		StopOnComplete: true,
+		PerTaskTimer:   true,
+		Shuffle:        false,
+		ShowHints:      false,
+		Deck:           []string{"t1", "t2", "t3"},
+		DeckPos:        2,
+		ClearedIDs:     []string{"t1"},
+		Score:          150,
+		TasksCleared:   1,
+		MaxCombo:       2,
+	}
+	app.progress.Games[p1.ID] = model.GameRecord{
+		Completed:  false,
+		Checkpoint: cp,
+	}
+
+	// 1. GameMenu renders checkpoint badge both when not yet completed and when previously completed
+	app.screen = screenGameMenu
+	vMenu := app.View()
+	if !strings.Contains(vMenu, "1/3") {
+		t.Errorf("expected checkpoint badge 1/3 in GameMenu:\n%s", vMenu)
+	}
+	rec := app.progress.Games[p1.ID]
+	rec.Completed = true
+	rec.BestScore = 500
+	rec.BestMedal = model.MedalSilver
+	app.progress.Games[p1.ID] = rec
+	if vMenu2 := app.View(); !strings.Contains(vMenu2, "500p") {
+		t.Errorf("expected checkpoint + best score in GameMenu:\n%s", vMenu2)
+	}
+
+	// 2. openRushSetup pre-populates checkpoint options & shows matching checkpoint resume prompt
+	app.openRushSetup(p1)
+	if !app.rushOpts.PerTaskTimer || app.rushOpts.DurationSec != 90 || !app.checkpointMatchesOpts(cp) {
+		t.Fatalf("openRushSetup did not restore checkpoint opts: %+v", app.rushOpts)
+	}
+	for _, lang := range []model.Lang{model.LangVI, model.LangEN} {
+		app.progress.Lang = lang
+		vSetup := app.View()
+		if !strings.Contains(vSetup, "2/3") {
+			t.Errorf("expected Checkpoint Task 2/3 in RushSetup (%s):\n%s", lang, vSetup)
+		}
+	}
+	// Narrow width fallback for 3-mode chips
+	app.width = 76
+	app.height = 24
+	_ = app.View()
+	app.width = 100
+	app.height = 32
+
+	// 3. Cycle Mode 3-way (Per-Task -> Endless -> Exam Total -> Per-Task) + mismatching checkpoint banner + 'c'/'n'/'enter'
+	app.setupCursor = 2
+	sendKey(app, "right") // Per-Task (2) -> Endless Rush (0)
+	if app.rushOpts.StopOnComplete || app.rushOpts.PerTaskTimer || app.checkpointMatchesOpts(cp) {
+		t.Errorf("expected Endless Rush after right from Per-Task: %+v", app.rushOpts)
+	}
+	if vDiff := app.View(); !strings.Contains(vDiff, "[c]") {
+		t.Errorf("expected [c] Resume hint when opts differ from checkpoint:\n%s", vDiff)
+	}
+	sendKey(app, "right") // Endless (0) -> Exam Total (1)
+	if !app.rushOpts.StopOnComplete || app.rushOpts.PerTaskTimer {
+		t.Errorf("expected Exam Total: %+v", app.rushOpts)
+	}
+	sendKey(app, "right") // Exam Total (1) -> Exam Per-Task (2)
+	if !app.rushOpts.StopOnComplete || !app.rushOpts.PerTaskTimer {
+		t.Errorf("expected Exam Per-Task: %+v", app.rushOpts)
+	}
+	// 'c' resumes saved checkpoint, 'n' starts fresh, 'enter' resumes matching checkpoint
+	sendKey(app, "c")
+	sendKey(app, "n")
+	sendKey(app, "enter")
+	// 'n' with empty difficulty shows SetupEmptyWarn
+	app.rushOpts.Difficulty = model.FilterMaster
+	sendKey(app, "n")
+	if app.lastErr == "" {
+		t.Errorf("expected empty filter warning on 'n'")
+	}
+
+	// 4. Result screen shows paused checkpoint banner, per-task duration tag, and [r] Resume action
+	app.rushOpts.Difficulty = model.FilterFull
+	app.rushOpts.PerTaskTimer = true
+	app.rushOpts.DurationSec = 90
+	app.lastResult = model.SessionResult{
+		ID:           p1.ID,
+		Completed:    false,
+		TasksCleared: 1,
+		Score:        150,
+		MaxCombo:     2,
+		Checkpoint:   cp,
+	}
+	app.screen = screenResult
+	vRes := app.View()
+	if !strings.Contains(vRes, "2/3") || !strings.Contains(vRes, "90s/t") {
+		t.Errorf("expected paused checkpoint 2/3 & 90s/t in Result view:\n%s", vRes)
+	}
+	sendKey(app, "r") // resumes from checkpoint
+	if app.checkpointMatchesOpts(nil) {
+		t.Errorf("checkpointMatchesOpts(nil) must be false")
+	}
+}
+
 func TestUIFormattingAndStyleHelpers(t *testing.T) {
 	app, _ := makeSyntheticApp(t, model.LangVI)
 	sVI := getStrings(model.LangVI)

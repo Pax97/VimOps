@@ -426,11 +426,52 @@ func (a *App) handleGameMenuKey(k string) (tea.Model, tea.Cmd) {
 	return a, nil
 }
 
+func (a *App) activePackCheckpoint(packID string) *model.GameCheckpoint {
+	rec, ok := a.progress.Games[packID]
+	if !ok || rec.Checkpoint == nil || len(rec.Checkpoint.Deck) == 0 || rec.Checkpoint.DeckPos < 1 {
+		return nil
+	}
+	return rec.Checkpoint
+}
+
+func (a *App) checkpointMatchesOpts(cp *model.GameCheckpoint) bool {
+	if cp == nil {
+		return false
+	}
+	cpDiff := cp.Difficulty
+	if cpDiff == "" {
+		cpDiff = model.FilterFull
+	}
+	optDiff := a.rushOpts.Difficulty
+	if optDiff == "" {
+		optDiff = model.FilterFull
+	}
+	return cpDiff == optDiff &&
+		cp.DurationSec == a.rushOpts.DurationSec &&
+		cp.StopOnComplete == a.rushOpts.StopOnComplete &&
+		cp.PerTaskTimer == a.rushOpts.PerTaskTimer &&
+		cp.Shuffle == a.rushOpts.Shuffle
+}
+
 func (a *App) openRushSetup(pack model.RushPack) {
 	p := pack
 	a.activePack = &p
 	a.activeLesson = nil
 	a.rushOpts = p.DefaultRunOptions()
+	if cp := a.activePackCheckpoint(p.ID); cp != nil {
+		diff := cp.Difficulty
+		if diff == "" {
+			diff = model.FilterFull
+		}
+		a.rushOpts = model.RushRunOptions{
+			Difficulty:     diff,
+			DurationSec:    cp.DurationSec,
+			StopOnComplete: cp.StopOnComplete,
+			PerTaskTimer:   cp.PerTaskTimer,
+			Shuffle:        cp.Shuffle,
+			ShowHints:      cp.ShowHints,
+		}
+	}
 	a.setupCursor = 0
 	a.lastErr = ""
 	a.returnScreen = screenGameMenu
@@ -465,6 +506,32 @@ func (a *App) handleRushSetupKey(k string) (tea.Model, tea.Cmd) {
 	case "r":
 		a.rushOpts = a.activePack.DefaultRunOptions()
 		a.lastErr = ""
+	case "c":
+		if cp := a.activePackCheckpoint(a.activePack.ID); cp != nil {
+			diff := cp.Difficulty
+			if diff == "" {
+				diff = model.FilterFull
+			}
+			a.rushOpts = model.RushRunOptions{
+				Difficulty:     diff,
+				DurationSec:    cp.DurationSec,
+				StopOnComplete: cp.StopOnComplete,
+				PerTaskTimer:   cp.PerTaskTimer,
+				Shuffle:        cp.Shuffle,
+				ShowHints:      cp.ShowHints,
+			}
+			a.lastErr = ""
+			return a.launchRushPackWithResume(*a.activePack, a.rushOpts, cp)
+		}
+	case "n":
+		matched := game.FilterPackTasks(*a.activePack, a.rushOpts.Difficulty)
+		if len(matched) == 0 {
+			s := getStrings(a.progress.Lang)
+			a.lastErr = s.SetupEmptyWarn
+			return a, nil
+		}
+		a.lastErr = ""
+		return a.launchRushPack(*a.activePack, a.rushOpts)
 	case "enter", " ":
 		matched := game.FilterPackTasks(*a.activePack, a.rushOpts.Difficulty)
 		if len(matched) == 0 {
@@ -473,6 +540,9 @@ func (a *App) handleRushSetupKey(k string) (tea.Model, tea.Cmd) {
 			return a, nil
 		}
 		a.lastErr = ""
+		if cp := a.activePackCheckpoint(a.activePack.ID); cp != nil && a.checkpointMatchesOpts(cp) {
+			return a.launchRushPackWithResume(*a.activePack, a.rushOpts, cp)
+		}
 		return a.launchRushPack(*a.activePack, a.rushOpts)
 	}
 	return a, nil
@@ -488,8 +558,25 @@ func (a *App) adjustRushOption(delta int) {
 		a.rushOpts.Difficulty = cycleDifficultyFilter(a.rushOpts.Difficulty, delta)
 	case 1: // Duration
 		a.rushOpts.DurationSec = cycleDurationPreset(a.rushOpts.DurationSec, a.activePack.EffectiveDuration(), delta)
-	case 2: // Mode (Endless Rush vs Exam)
-		a.rushOpts.StopOnComplete = !a.rushOpts.StopOnComplete
+	case 2: // Mode (Endless Rush -> Exam Total -> Exam Per-Task)
+		curMode := 0
+		if a.rushOpts.StopOnComplete && a.rushOpts.PerTaskTimer {
+			curMode = 2
+		} else if a.rushOpts.StopOnComplete {
+			curMode = 1
+		}
+		nextMode := (curMode + delta + 3) % 3
+		switch nextMode {
+		case 0:
+			a.rushOpts.StopOnComplete = false
+			a.rushOpts.PerTaskTimer = false
+		case 1:
+			a.rushOpts.StopOnComplete = true
+			a.rushOpts.PerTaskTimer = false
+		case 2:
+			a.rushOpts.StopOnComplete = true
+			a.rushOpts.PerTaskTimer = true
+		}
 	case 3: // Order (Shuffle vs Sequential)
 		a.rushOpts.Shuffle = !a.rushOpts.Shuffle
 	case 4: // Hints (On vs Off)
@@ -582,6 +669,9 @@ func (a *App) handleResultKey(k string) (tea.Model, tea.Cmd) {
 			return a.launchLesson(*a.activeLesson)
 		}
 		if a.activePack != nil {
+			if cp := a.activePackCheckpoint(a.activePack.ID); cp != nil {
+				return a.launchRushPackWithResume(*a.activePack, a.rushOpts, cp)
+			}
 			return a.launchRushPack(*a.activePack, a.rushOpts)
 		}
 	case "n":
@@ -680,7 +770,11 @@ func (a *App) launchLessonAt(lesson model.Lesson, startExercise int) (tea.Model,
 }
 
 func (a *App) launchRushPack(pack model.RushPack, opts model.RushRunOptions) (tea.Model, tea.Cmd) {
-	spec := engine.RushPackToSpec(pack, opts, a.progress.Lang, a.cfg)
+	return a.launchRushPackWithResume(pack, opts, nil)
+}
+
+func (a *App) launchRushPackWithResume(pack model.RushPack, opts model.RushRunOptions, resume *model.GameCheckpoint) (tea.Model, tea.Cmd) {
+	spec := engine.RushPackToSpecWithResume(pack, opts, a.progress.Lang, a.cfg, resume)
 	return a.launchSpec(spec)
 }
 

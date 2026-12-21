@@ -346,3 +346,119 @@ func TestLessonPartialProgressResumeAndHistory(t *testing.T) {
 		t.Errorf("LessonHistory cap failed: len=%d newestKeys=%d", len(capProg.LessonHistory), capProg.LessonHistory[0].Keystrokes)
 	}
 }
+
+func TestGameCheckpointSaveResumeNoOpAndClear(t *testing.T) {
+	tmp := t.TempDir()
+	store, err := NewStore(filepath.Join(tmp, "progress.vops"))
+	if err != nil {
+		t.Fatalf("NewStore: %v", err)
+	}
+	prog := model.NewUserProgress(model.LangVI)
+	opts := model.RushRunOptions{
+		Difficulty:     model.FilterFull,
+		DurationSec:    90,
+		StopOnComplete: true,
+		PerTaskTimer:   true,
+		Shuffle:        true,
+		ShowHints:      false,
+	}
+
+	// 1. Mid-exam exit saves checkpoint & logs 1 history record
+	xp1 := RecordGameResult(prog, model.SessionResult{
+		ID:             "cka-exam",
+		Completed:      false,
+		Aborted:        true,
+		Score:          150,
+		TasksCleared:   1,
+		SessionCleared: 1,
+		PerfectClears:  1,
+		MaxCombo:       2,
+		ElapsedMs:      20000,
+		Medal:          model.MedalBronze,
+		Checkpoint: &model.GameCheckpoint{
+			Deck:          []string{"t1", "t2", "t3"},
+			DeckPos:       2,
+			ClearedIDs:    []string{"t1"},
+			Score:         150,
+			TasksCleared:  1,
+			PerfectClears: 1,
+			Combo:         2,
+			MaxCombo:      2,
+			ElapsedMs:     20000,
+		},
+	}, "CKA Exam", opts)
+	if xp1 != 25 || len(prog.GameHistory) != 1 || prog.Games["cka-exam"].Checkpoint == nil || !prog.Games["cka-exam"].Checkpoint.PerTaskTimer {
+		t.Fatalf("checkpoint save failed: xp=%d hist=%d cp=%+v", xp1, len(prog.GameHistory), prog.Games["cka-exam"].Checkpoint)
+	}
+
+	// Persist roundtrip
+	if err := store.Save(prog); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+	loaded, err := store.Load(model.LangVI)
+	if err != nil || loaded.Games["cka-exam"].Checkpoint == nil || loaded.Games["cka-exam"].Checkpoint.DeckPos != 2 {
+		t.Fatalf("checkpoint roundtrip failed: err=%v rec=%+v", err, loaded.Games["cka-exam"])
+	}
+
+	// 2. Resume and quit immediately with 0 new tasks cleared -> 0 XP, no duplicate history, checkpoint preserved
+	xpNoOp := RecordGameResult(loaded, model.SessionResult{
+		ID:             "cka-exam",
+		Completed:      false,
+		Aborted:        true,
+		Score:          150,
+		TasksCleared:   1,
+		SessionCleared: 0,
+		PerfectClears:  1,
+		MaxCombo:       2,
+		Checkpoint: &model.GameCheckpoint{
+			Deck:          []string{"t1", "t2", "t3"},
+			DeckPos:       2,
+			ClearedIDs:    []string{"t1"},
+			Score:         150,
+			TasksCleared:  1,
+			PerfectClears: 1,
+		},
+	}, "CKA Exam", opts)
+	if xpNoOp != 0 || len(loaded.GameHistory) != 1 || loaded.Games["cka-exam"].Checkpoint == nil {
+		t.Errorf("resumed no-op should yield 0 XP & no duplicate history: xp=%d hist=%d", xpNoOp, len(loaded.GameHistory))
+	}
+
+	// 3. Resume and clear 1 more task -> delta XP only (1 task + 1 perfect = 25 XP), checkpoint advances to DeckPos=3
+	xp2 := RecordGameResult(loaded, model.SessionResult{
+		ID:             "cka-exam",
+		Completed:      false,
+		Aborted:        true,
+		Score:          450,
+		TasksCleared:   2,
+		SessionCleared: 1,
+		PerfectClears:  2,
+		MaxCombo:       3,
+		Medal:          model.MedalSilver,
+		Checkpoint: &model.GameCheckpoint{
+			Deck:          []string{"t1", "t2", "t3"},
+			DeckPos:       3,
+			ClearedIDs:    []string{"t1", "t2"},
+			Score:         450,
+			TasksCleared:  2,
+			PerfectClears: 2,
+		},
+	}, "CKA Exam", model.RushRunOptions{StopOnComplete: true})
+	if xp2 != 25 || len(loaded.GameHistory) != 2 || loaded.Games["cka-exam"].Checkpoint.DeckPos != 3 || loaded.Games["cka-exam"].Checkpoint.Difficulty != model.FilterFull {
+		t.Errorf("resumed partial failed: xp=%d hist=%d cp=%+v", xp2, len(loaded.GameHistory), loaded.Games["cka-exam"].Checkpoint)
+	}
+
+	// 4. Resume and finish final task (Completed=true, Gold) -> checkpoint cleared to nil
+	xp3 := RecordGameResult(loaded, model.SessionResult{
+		ID:             "cka-exam",
+		Completed:      true,
+		Score:          900,
+		TasksCleared:   3,
+		SessionCleared: 1,
+		PerfectClears:  3,
+		MaxCombo:       4,
+		Medal:          model.MedalGold,
+	}, "CKA Exam", opts)
+	if xp3 != 65 || loaded.Games["cka-exam"].Checkpoint != nil || loaded.Games["cka-exam"].BestMedal != model.MedalGold {
+		t.Errorf("final resumed completion failed: xp=%d cp=%+v medal=%q", xp3, loaded.Games["cka-exam"].Checkpoint, loaded.Games["cka-exam"].BestMedal)
+	}
+}

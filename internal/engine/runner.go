@@ -295,6 +295,11 @@ func LessonToSpecAt(lesson model.Lesson, lang model.Lang, cfg config.Config, sta
 
 // RushPackToSpec builds a continuous Rush or Timed/Untimed Exam SessionSpec from a RushPack and ephemeral Lobby options.
 func RushPackToSpec(pack model.RushPack, opts model.RushRunOptions, lang model.Lang, cfg config.Config) model.SessionSpec {
+	return RushPackToSpecWithResume(pack, opts, lang, cfg, nil)
+}
+
+// RushPackToSpecWithResume builds a Rush/Exam SessionSpec with an optional saved GameCheckpoint to resume.
+func RushPackToSpecWithResume(pack model.RushPack, opts model.RushRunOptions, lang model.Lang, cfg config.Config, resume *model.GameCheckpoint) model.SessionSpec {
 	filter := opts.Difficulty
 	if filter == "" {
 		filter = model.FilterFull
@@ -371,11 +376,13 @@ func RushPackToSpec(pack model.RushPack, opts model.RushRunOptions, lang model.L
 		Keys:             keys,
 		HelpRef:          pack.HelpRef,
 		DurationSec:      durSec,
+		PerTaskTimer:     opts.PerTaskTimer,
 		RushShuffle:      opts.Shuffle,
 		StopOnComplete:   opts.StopOnComplete,
 		ShowHints:        opts.ShowHints,
 		ParKeys:          totalPar,
 		DiscourageArrows: pack.DiscourageArrows,
+		Resume:           resume,
 		Exercises:        exercises,
 		Neovim:           cfg.Neovim,
 		Practice:         cfg.Practice,

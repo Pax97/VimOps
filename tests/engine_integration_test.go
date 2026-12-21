@@ -601,6 +601,55 @@ send('<Space>c', 500)
 		if res.Keystrokes > 16 || res.Medal != model.MedalGold {
 			t.Errorf("expected Gold medal and <=16 keys (<Space>c must roll back helper keys), got medal=%q keys=%d par=%d", res.Medal, res.Keystrokes, res.ParKeys)
 		}
+
+		// Regression: multi-line YAML block scalar (e.g. CoreDNS Corefile) failing config_semantic
+		// must render cleanly in Sidebar + HUD without `'lines' item contains newlines` Lua crash.
+		mlLesson := model.Lesson{
+			ID:       "fixture-multiline-yaml-diag",
+			Title:    model.BilingualText{EN: "Multi-line Diag Fixture", VI: "Bài mẫu YAML nhiều dòng"},
+			Theory:   model.BilingualText{EN: "Corefile line 1\nCorefile line 2", VI: "Lý thuyết dòng 1\nLý thuyết dòng 2"},
+			Filetype: "yaml",
+			Exercises: []model.Exercise{
+				{
+					Title:         model.BilingualText{EN: "Fix Corefile", VI: "Sửa Corefile"},
+					Objective:     model.BilingualText{EN: "Fix cluster.wrong -> cluster.local", VI: "Đổi cluster.wrong -> cluster.local"},
+					Hint:          model.BilingualText{EN: ":%s/wrong/local/g", VI: ":%s/wrong/local/g"},
+					Filetype:      "yaml",
+					InitialLines:  []string{"apiVersion: v1", "kind: ConfigMap", "metadata:", "  name: coredns", "data:", "  Corefile: |", "    .:53 {", "        errors", "        kubernetes cluster.wrong in-addr.arpa", "        cache 30", "    }"},
+					InitialCursor: model.CursorPos{Row: 1, Col: 0},
+					Validation: model.ValidationSpec{
+						Type:          model.ValidateConfigSemantic,
+						Format:        "k8s_yaml",
+						RequireNormal: true,
+						ExpectedLines: []string{"apiVersion: v1", "kind: ConfigMap", "metadata:", "  name: coredns", "data:", "  Corefile: |", "    .:53 {", "        errors", "        kubernetes cluster.local in-addr.arpa", "        cache 30", "    }"},
+						Assertions: []model.SemanticAssertion{
+							{
+								Label: model.BilingualText{EN: "Serves cluster.local", VI: "Phục vụ cluster.local"},
+								Path:  "data.Corefile",
+								Op:    "contains",
+								Value: "kubernetes cluster.local",
+							},
+						},
+					},
+					ParKeys: 30,
+				},
+			},
+		}
+		mlSpec := engine.LessonToSpec(mlLesson, model.LangVI, customCfg)
+		mlLua := `
+vim.o.columns = 120
+local function send(s, wait_ms)
+  vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(s, true, false, true), 'tx', false)
+  vim.wait(wait_ms or 150, function() return false end)
+end
+send('<Space>c', 350)
+send(':%s/wrong/local/g<CR>', 150)
+send('<Space>c', 350)
+`
+		mlRes := runHeadlessNeovimWithConfig(t, mlSpec, customCfg, nil, mlLua)
+		if !mlRes.Completed || mlRes.ExercisesCompleted != 1 {
+			t.Fatalf("expected multi-line Corefile config_semantic exercise to complete without Lua crash, got %+v", mlRes)
+		}
 	})
 
 	t.Run("TutorPartialExitAndResume", func(t *testing.T) {
@@ -673,6 +722,168 @@ send('<Space>c', 500)
 		}
 		if res2.ParKeys != 8 || res2.Medal != model.MedalGold {
 			t.Errorf("expected resumed ParKeys=8 (ex2+ex3) and Gold medal, got par=%d medal=%q keys=%d", res2.ParKeys, res2.Medal, res2.Keystrokes)
+		}
+	})
+
+	t.Run("TutorBackPreviousAndRedo", func(t *testing.T) {
+		lesson := model.Lesson{
+			ID:       "fixture-tutor-back",
+			Title:    model.BilingualText{EN: "Back Fixture", VI: "Bài mẫu Quay lại"},
+			Theory:   model.BilingualText{EN: "Back theory", VI: "Lý thuyết quay lại"},
+			HelpRef:  ":help r",
+			Filetype: "text",
+			Exercises: []model.Exercise{
+				{
+					Objective:     model.BilingualText{EN: "A -> B", VI: "A -> B"},
+					Hint:          model.BilingualText{EN: "rB", VI: "rB"},
+					InitialLines:  []string{"A"},
+					InitialCursor: model.CursorPos{Row: 1, Col: 0},
+					Validation:    model.ValidationSpec{Type: model.ValidateText, RequireNormal: true, ExpectedLines: []string{"B"}},
+					ParKeys:       4,
+				},
+				{
+					Objective:     model.BilingualText{EN: "C -> D", VI: "C -> D"},
+					Hint:          model.BilingualText{EN: "rD", VI: "rD"},
+					InitialLines:  []string{"C"},
+					InitialCursor: model.CursorPos{Row: 1, Col: 0},
+					Validation:    model.ValidationSpec{Type: model.ValidateText, RequireNormal: true, ExpectedLines: []string{"D"}},
+					ParKeys:       4,
+				},
+				{
+					Objective:     model.BilingualText{EN: "E -> F", VI: "E -> F"},
+					Hint:          model.BilingualText{EN: "rF", VI: "rF"},
+					InitialLines:  []string{"E"},
+					InitialCursor: model.CursorPos{Row: 1, Col: 0},
+					Validation:    model.ValidationSpec{Type: model.ValidateText, RequireNormal: true, ExpectedLines: []string{"F"}},
+					ParKeys:       4,
+				},
+			},
+		}
+		spec := engine.LessonToSpec(lesson, model.LangVI, cfg)
+		// Solve Ex 1 suboptimally (8 keys), advance to Ex 2, press <Space>p to return to Ex 1,
+		// redo Ex 1 cleanly in 2 keys (rB), then finish Ex 2 (rD) and Ex 3 (rF).
+		lua := `
+local function send(s)
+  vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(s, true, false, true), 'tx', false)
+  vim.wait(70, function() return false end)
+end
+send('hhhhhhrB'); send('<CR>')
+send('<Space>p')
+send('rB'); send('<CR>')
+send('rD'); send('<CR>')
+send('rF')
+`
+		res := runHeadlessNeovim(t, spec, lua)
+		if !res.Completed || res.ExercisesCompleted != 3 || res.ExercisesTotal != 3 {
+			t.Fatalf("expected Tutor Back+Redo to complete 3/3, got %+v", res)
+		}
+		if res.Keystrokes > 12 || res.Medal != model.MedalGold {
+			t.Errorf("expected Gold medal & <=12 keys after replacing Ex1 attempt via <Space>p, got keys=%d medal=%q", res.Keystrokes, res.Medal)
+		}
+	})
+
+	t.Run("ExamCheckpointResumeBackRedoAndPerTaskTimer", func(t *testing.T) {
+		dur := 0
+		shuffle := false
+		examPack := model.RushPack{
+			ID:             "fixture-exam-checkpoint",
+			Category:       "cka",
+			Difficulty:     model.DiffIntermediate,
+			Title:          model.BilingualText{EN: "Exam Checkpoint Fixture", VI: "Đề mẫu Checkpoint"},
+			Description:    model.BilingualText{EN: "Checkpoint + Back + Redo + Per-Task Timer", VI: "Kiểm thử Checkpoint + Back + Redo + Per-Task Timer"},
+			DurationSec:    &dur,
+			Shuffle:        &shuffle,
+			StopOnComplete: true,
+			Filetype:       "text",
+			Tasks: []model.RushTask{
+				{
+					ID:            "cp-t1",
+					Title:         model.BilingualText{EN: "Task 1", VI: "Câu 1"},
+					Difficulty:    model.DiffBeginner,
+					Prompt:        model.BilingualText{EN: "A -> B", VI: "A -> B"},
+					Hint:          model.BilingualText{EN: "rB", VI: "rB"},
+					InitialLines:  []string{"A"},
+					InitialCursor: model.CursorPos{Row: 1, Col: 0},
+					Validation:    model.ValidationSpec{Type: model.ValidateText, RequireNormal: true, ExpectedLines: []string{"B"}},
+					ParKeys:       4,
+				},
+				{
+					ID:            "cp-t2",
+					Title:         model.BilingualText{EN: "Task 2", VI: "Câu 2"},
+					Difficulty:    model.DiffBeginner,
+					Prompt:        model.BilingualText{EN: "C -> D", VI: "C -> D"},
+					Hint:          model.BilingualText{EN: "rD", VI: "rD"},
+					InitialLines:  []string{"C"},
+					InitialCursor: model.CursorPos{Row: 1, Col: 0},
+					Validation:    model.ValidationSpec{Type: model.ValidateText, RequireNormal: true, ExpectedLines: []string{"D"}},
+					ParKeys:       4,
+				},
+				{
+					ID:            "cp-t3",
+					Title:         model.BilingualText{EN: "Task 3", VI: "Câu 3"},
+					Difficulty:    model.DiffBeginner,
+					Prompt:        model.BilingualText{EN: "E -> F", VI: "E -> F"},
+					Hint:          model.BilingualText{EN: "rF", VI: "rF"},
+					InitialLines:  []string{"E"},
+					InitialCursor: model.CursorPos{Row: 1, Col: 0},
+					Validation:    model.ValidationSpec{Type: model.ValidateText, RequireNormal: true, ExpectedLines: []string{"F"}},
+					ParKeys:       4,
+				},
+			},
+		}
+
+		// Run 1: Pass t1, press 'r' in popup to redo t1 (no duplicate score/cleared!),
+		// advance to t2, press <Space>p to return to t1, redo t1 again, advance to t2,
+		// pass t2, then press 'q' in popup to save Checkpoint at deck_pos=3!
+		opts := examPack.DefaultRunOptions()
+		spec1 := engine.RushPackToSpec(examPack, opts, model.LangVI, cfg)
+		lua1 := `
+local function send(s)
+  vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(s, true, false, true), 'tx', false)
+  vim.wait(70, function() return false end)
+end
+send('rB')          -- pass t1 (+150*1 = 150, cleared=1)
+send('r')           -- redo t1 from step popup
+send('rB')          -- pass t1 again (redo -> 0 extra score, cleared still 1!)
+send('<CR>')        -- advance to t2
+send('<Space>p')    -- back to t1
+send('rB')          -- pass t1 again (redo)
+send('<CR>')        -- advance to t2
+send('rD')          -- pass t2 (+150*2 = 300 -> total 450, cleared=2)
+send('q')           -- save checkpoint at task 3/3 and quit!
+`
+		res1 := runHeadlessNeovim(t, spec1, lua1)
+		if res1.Completed || res1.TasksCleared != 2 || res1.SessionCleared != 2 || res1.Score != 450 {
+			t.Fatalf("expected 2 cleared & score=450 (no redo farming), got %+v", res1)
+		}
+		if res1.Checkpoint == nil || res1.Checkpoint.DeckPos != 3 || len(res1.Checkpoint.ClearedIDs) != 2 {
+			t.Fatalf("expected checkpoint at DeckPos=3 with 2 ClearedIDs, got %+v", res1.Checkpoint)
+		}
+
+		// Run 2: Resume directly from res1.Checkpoint -> starts at t3, solves t3 -> 3/3 GOLD!
+		spec2 := engine.RushPackToSpecWithResume(examPack, opts, model.LangVI, cfg, res1.Checkpoint)
+		res2 := runHeadlessNeovim(t, spec2, runStepsLua("rF"))
+		if !res2.Completed || res2.TasksCleared != 3 || res2.SessionCleared != 1 || res2.Checkpoint != nil || res2.Medal != model.MedalGold {
+			t.Fatalf("expected resumed exam completion 3/3 Gold with nil checkpoint, got %+v", res2)
+		}
+
+		// Run 3: Per-task timer (1s per task) expires on t1 -> auto-skips to t2 -> solve t2 & t3!
+		ptOpts := opts
+		ptOpts.DurationSec = 1
+		ptOpts.PerTaskTimer = true
+		spec3 := engine.RushPackToSpec(examPack, ptOpts, model.LangEN, cfg)
+		lua3 := `
+vim.wait(1350, function() return false end) -- let 1s per-task timer expire on t1 -> auto-skip to t2
+local function send(s)
+  vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(s, true, false, true), 'tx', false)
+  vim.wait(70, function() return false end)
+end
+send('rD'); send('<CR>')
+send('rF')
+`
+		res3 := runHeadlessNeovim(t, spec3, lua3)
+		if !res3.Completed || res3.TasksCleared != 2 || res3.Skips != 1 {
+			t.Fatalf("expected per-task timer auto-skip on t1 then clear t2+t3, got %+v", res3)
 		}
 	})
 }
